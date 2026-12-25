@@ -23,17 +23,49 @@ export interface GlobeOptions {
   engraving: string;
 }
 
+/** What the engine needs from a way into the next world, be it a glass globe or an air bubble. */
+export interface Gate {
+  readonly group: THREE.Group;
+  readonly portal: Portal;
+  readonly optics: GlassOptics;
+  readonly glass: THREE.Mesh;
+  readonly hole: THREE.Mesh;
+  /** refractive index going in: water in glass, or air in water */
+  readonly ior: number;
+  /** true when the gate moves during the dive and takes the camera with it */
+  readonly rides: boolean;
+  readonly held: boolean;
+  energy: number;
+  thump: number;
+  readonly localSpin: THREE.Vector3;
+  readonly localDown: THREE.Vector3;
+  readonly localSlosh: THREE.Vector3;
+  grab(): void;
+  drag(dx: number, dy: number, right: THREE.Vector3, up: THREE.Vector3): void;
+  release(): void;
+  jolt(strength?: number): void;
+  /**
+   * @param settle 0..1, pulls the gate to its resting place during a dive
+   * @param u progress of the dive
+   * @param approach progress through the world in front of the gate
+   */
+  update(dt: number, settle: number, u: number, approach?: number): void;
+  dispose(): void;
+}
+
 /**
  * The physical object: glass, brass and walnut, and how it moves in your hand.
  * It hangs on springs: a grabbed globe follows the pointer with weight, a released one
  * swings upright and settles back on the desk.
  */
-export class Globe {
+export class Globe implements Gate {
   readonly group = new THREE.Group();
   readonly portal: Portal;
   readonly optics: GlassOptics;
   readonly glass: THREE.Mesh;
   readonly hole: THREE.Mesh;
+  readonly ior = CONFIG.globe.ior;
+  readonly rides = false;
   held = false;
 
   private readonly rest = new THREE.Vector3();

@@ -69,6 +69,8 @@ export interface World {
   /** light on a flake inside the globe */
   flakeLight(p: N): N;
   cue?: SoundCue;
+  /** something worth turning your head for; the camera leans towards it by `weight` */
+  attention?: { point: THREE.Vector3; weight: number };
 
   preload(ctx: WorldContext): Promise<void>;
   /** the camera has just come through the glass */

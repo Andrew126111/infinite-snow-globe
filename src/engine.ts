@@ -6,7 +6,8 @@ import { clamp, damp, lerp, lookQuat, noise1, Pose, smoothstep, Spring } from '.
 import { Portal } from './core/portal';
 import { DivePath, diveState, type DiveState } from './globe/dive';
 import { GlobeFlakes, heightTexture } from './globe/flakes';
-import { Globe } from './globe/globe';
+import { Bubble } from './globe/bubble';
+import { type Gate, Globe } from './globe/globe';
 import { Shards, ShardUniforms } from './globe/shards';
 import { AssetScope } from './materials/assets';
 import { Lens } from './post/lens';
@@ -28,7 +29,7 @@ interface Link {
   outer: Slot;
   inner: Slot;
   scope: AssetScope;
-  globe: Globe;
+  globe: Gate;
   flakes: GlobeFlakes;
   path: DivePath;
   shardState: ShardUniforms;
@@ -139,15 +140,13 @@ export class Engine {
     const wood = await scope.textures('dark_wood');
     const { gate } = outer.world;
     const { dome } = inner.world;
-    const globe = new Globe(
-      this.gpu, scope,
-      { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: gate.engraving ?? '' },
-      wood,
-    );
+    const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: gate.engraving ?? '' };
+    const water = gate.kind === 'bubble';
+    const globe: Gate = water ? new Bubble(scope, options) : new Globe(this.gpu, scope, options, wood);
     outer.world.scene.add(globe.group);
     const heights = scope.own(heightTexture((x, z) => inner.world.heightAt(x, z), dome.centre, dome.radius));
-    const flakes = new GlobeFlakes(this.gpu.quality.globeFlakes, dome.centre, dome.radius, heights, (p) => inner.world.flakeLight(p));
-    inner.world.scene.add(flakes.sprite);
+    const flakes = new GlobeFlakes(water ? 64 : this.gpu.quality.globeFlakes, dome.centre, dome.radius, heights, (p) => inner.world.flakeLight(p));
+    if (!water) inner.world.scene.add(flakes.sprite);
 
     const rest = new Portal(gate.radius, dome.centre, dome.radius);
     rest.position.copy(globe.portal.position);
@@ -159,8 +158,8 @@ export class Engine {
 
     const shardState = new ShardUniforms();
     shardState.impact.value.copy(path.impact);
-    const outerShards = new Shards(shardState, this.gpu.quality.shards, gate.radius, inner.cube.texture, globe.optics);
-    const innerShards = new Shards(shardState, this.gpu.quality.shards, dome.radius, inner.cube.texture, null, outerShards.pieces);
+    const outerShards = new Shards(shardState, this.gpu.quality.shards, gate.radius, inner.cube.texture, globe.optics, undefined, water);
+    const innerShards = new Shards(shardState, this.gpu.quality.shards, dome.radius, inner.cube.texture, null, outerShards.pieces, water);
     globe.group.add(...outerShards.parts);
     for (const part of innerShards.parts) part.position.copy(dome.centre);
     inner.world.scene.add(...innerShards.parts);
@@ -169,7 +168,7 @@ export class Engine {
   }
 
   /** Builds the dive's shaders ahead of time; compiling them at the moment of impact would stutter. */
-  private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Globe): Promise<void> {
+  private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Gate): Promise<void> {
     const { renderer } = this.gpu;
     const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
     prepareCamera(cam, renderer);
@@ -251,7 +250,7 @@ export class Engine {
 
   // ---------------------------------------------------------------- input
 
-  get globe(): Globe | null {
+  get globe(): Gate | null {
     return this.place.phase === 'world' && this.link && this.link.outer.step === this.place.step ? this.link.globe : null;
   }
   get world(): World | null {
@@ -275,7 +274,7 @@ export class Engine {
   dragGlobe(dx: number, dy: number): void {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.outerPose.quat);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.outerPose.quat);
-    const k = clamp(700 / Math.min(this.css.w, this.css.h), 1, 1.9); // a thumb on a phone has less room
+    const k = clamp(900 / Math.min(this.css.w, this.css.h), 1, 2.4); // a thumb on a phone has less room
     this.globe?.drag(dx * k, dy * k, right, up);
   }
 
@@ -363,7 +362,7 @@ export class Engine {
 
     // the globe moves first, because the inner camera hangs on it
     if (link) {
-      link.globe.update(dt, diving ? smoothstep(0, 0.2, place.t) : 0);
+      link.globe.update(dt, diving ? smoothstep(0, 0.2, place.t) : 0, diving ? place.t : link.inner.step === place.step ? 1 : 0, link.outer.step === place.step && !diving ? place.t : 1);
       if (link.outer.step === place.step) this.storm = Math.max(0.12, link.globe.energy);
     }
 
@@ -376,7 +375,7 @@ export class Engine {
         this.e.set(noise1(this.time * 31, 7) * k, noise1(this.time * 29, 8) * k, noise1(this.time * 23, 9) * k * 1.5);
         this.scratch.quat.multiply(this.q.setFromEuler(this.e));
       }
-      link.rest.poseToOuter(this.scratch, this.outerPose);
+      (link.globe.rides ? link.globe.portal : link.rest).poseToOuter(this.scratch, this.outerPose);
       this.humanise(this.outerPose, 1);
       link.globe.portal.poseToInner(this.outerPose, this.innerPose);
       const { centre, radius } = link.inner.world.dome;
@@ -385,6 +384,8 @@ export class Engine {
       const slot = this.slots.get(place.step);
       if (!slot) return;
       slot.world.rail.sample(place.t, this.outerPose);
+      const pull = slot.world.attention;
+      if (pull && pull.weight > 0) this.outerPose.quat.slerp(lookQuat(this.outerPose.pos, pull.point, this.q), pull.weight);
       this.humanise(this.outerPose, 1);
       if (this.inspect) {
         this.outerPose.pos.set(...this.inspect.pos);
@@ -434,7 +435,7 @@ export class Engine {
       // whole glass until the first crack, then separate pieces in front of the open hole
       const broken = diving && d.crack > 0;
       g.hole.visible = nested && broken;
-      g.glass.visible = nested && !broken;
+      g.glass.visible = nested && (!broken || g.rides);
       link.shardState.time.value = d.shardTime;
       link.shardState.crack.value = d.crack;
       link.shardState.fade.value = 1 - smoothstep(0.86, 1, place.t);
@@ -451,7 +452,7 @@ export class Engine {
     if (link && link.outer === mainSlot) {
       const R = link.inner.world.dome.radius;
       const away = this.glassPose.pos.distanceTo(link.inner.world.dome.centre);
-      link.globe.optics.ior.value = CONFIG.globe.ior + d.bend;
+      link.globe.optics.ior.value = link.globe.ior + (link.globe.rides ? 0 : d.bend);
       this.applyCamera(this.innerCamera, this.glassPose, Math.max(0.05, (away - R) * 0.6), away + R * 1.2 + 1500 * d.presence, this.glassPose.fov);
       link.globe.optics.open.value = d.open;
       link.globe.optics.update(link.globe.portal, this.innerCamera);
@@ -482,7 +483,7 @@ export class Engine {
   private behindGlass(link: Link, toEye: number): void {
     const { centre, radius } = link.inner.world.dome;
     const eye = this.innerPose;
-    const n = CONFIG.globe.ior + this.dive.bend;
+    const n = link.globe.optics.ior.value as number;
     const away = this.v.copy(eye.pos).sub(centre);
     const gap = Math.max(away.length() / radius - 1, 1e-3);
     // refraction at a single curved surface: n / virtual = 1 / gap - (n - 1)

@@ -71,7 +71,9 @@ export class StreetSpace {
   /** unfolded position and normal, handed from vertex to fragment */
   readonly flat: N = varyingProperty('vec3', 'vFlat');
 
-  constructor() {
+  /** @param sea the same street at the bottom of the sea: dead lamps, moonlight focused by waves */
+  constructor(readonly sea = false) {
+    if (sea) this.lampColor.value.setRGB(0.2, 1, 0.72);
     this.lightsNode = lights([this.moon]);
     // two sides stacked in one texture: left in the lower half, right in the upper
     this.facadeData = new Float32Array(this.mapW * this.mapH * 2 * 4);
@@ -244,7 +246,7 @@ export class StreetSpace {
         const spec = a2.div(denom.mul(denom).mul(3.1416)).mul(0.25).div(max(nl.max(dot(n, v)).mul(0.9), 0.08)).min(60);
         const fresnel = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(h, v)), 0, 1), 5)));
         const dead = this.deadLamp;
-        const alive = float(1).sub(dead.z.mul(step(abs(row.sub(dead.x)), 0.5)).mul(dead.y.mul(side).greaterThan(0)));
+        const alive = this.lampOn(step(abs(row.sub(dead.x)), 0.5).mul(dead.y.mul(side).greaterThan(0)));
         // the metal cap of the lamp shades everything above it
         const cap = smoothstep(0.75, 0.05, l.y.negate());
         const power = float(30).div(d2.add(0.8)).mul(cap).mul(alive);
@@ -282,6 +284,23 @@ export class StreetSpace {
     return vec3(1, 0.8, 0.55).mul(beam.add(spill)).mul(facing).mul(this.tram.w);
   }
 
+  /** Brightness of a lamp, given whether it is the one that was touched: that one goes out, or under water, wakes up. */
+  lampOn(touched: N): N {
+    return this.sea ? this.deadLamp.z.mul(touched) : float(1).sub(this.deadLamp.z.mul(touched));
+  }
+
+  /** Moving net of light that waves throw on the sea floor. */
+  caustics(): N {
+    const p = this.flat;
+    const st = p.xz.sub(vec2(0.33, -0.36).mul(p.y)); // follows the slant of the moonlight
+    const t = this.time;
+    const ridge = (n: N): N => abs(n.mul(2).sub(1)).oneMinus();
+    const warp = noise(st.mul(0.05).add(t.mul(0.006))).rg.sub(0.5).mul(0.22);
+    const a = ridge(noise(st.mul(0.062).add(warp).add(vec2(t.mul(0.011), t.mul(0.007)))).r);
+    const b = ridge(noise(st.mul(0.055).sub(warp).sub(vec2(t.mul(0.008), t.mul(-0.012))).add(0.4)).r);
+    return pow(min(a, b), 7).mul(3.4).add(pow(a, 14).mul(0.7));
+  }
+
   /** Lamp light on something without a surface direction: snowflakes, steam. */
   air(p: N): N {
     return Fn(() => this.airSum(p))();
@@ -294,7 +313,7 @@ export class StreetSpace {
       const row = round(p.z.sub(shift).div(gap));
       const to = vec3(side * STREET.lampX, STREET.lampHeight, row.mul(gap).add(shift)).sub(p);
       const d2 = dot(to, to);
-      const alive = float(1).sub(this.deadLamp.z.mul(step(abs(row.sub(this.deadLamp.x)), 0.5)).mul(this.deadLamp.y.mul(side).greaterThan(0)));
+      const alive = this.lampOn(step(abs(row.sub(this.deadLamp.x)), 0.5).mul(this.deadLamp.y.mul(side).greaterThan(0)));
       total.addAssign(this.lampColor.mul(float(3.2).div(d2.add(0.5))).mul(alive).mul(smoothstep(-0.9, 0.3, to.y.div(d2.sqrt()))));
     }
     return total.mul(this.lampPower).add(this.tramLight(p, null).mul(0.5));
@@ -321,6 +340,7 @@ export class StreetSpace {
     m.positionNode = this.vertex(o.move, o.relief);
     m.lightsNode = this.lightsNode;
     const ao = o.ao ?? float(1);
+    if (this.sea) o = { ...o, albedo: o.albedo.mul(mix(float(1), this.caustics().add(0.35), smoothstep(-0.1, 0.5, normalWorld.y).mul(0.85).add(0.15))) };
     m.colorNode = o.far
       ? Fn(() => {
           this.dissolve();
@@ -339,7 +359,7 @@ export class StreetSpace {
     const amount = float(1).sub(exp(d.mul(density).negate()));
     // fog near the ground glows a little with the lamps
     const warm = this.lampColor.mul(0.05).mul(exp(positionWorld.y.max(0).mul(-0.09)));
-    return fog(this.fogColor.add(warm.mul(this.lampPower)), amount);
+    return fog(this.sea ? this.fogColor : this.fogColor.add(warm.mul(this.lampPower)), amount);
   }
 
   dispose(): void {

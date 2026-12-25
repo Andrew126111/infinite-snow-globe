@@ -69,7 +69,7 @@ export async function lamps(scope: AssetScope, space: StreetSpace, drowned: bool
     const rows = lampRows(z0, z1).filter((r) => Math.abs(r.z - CROSSING.z) > 4 || !far);
     const dead = space.deadLamp;
     const mine = step(abs(space.flat.z.sub(dead.x.mul(STREET.lampGap).add(dead.y.greaterThan(0).select(STREET.lampGap / 2, 0)))), 1.5).mul(space.flat.x.mul(dead.y).greaterThan(0));
-    const alive = float(1).sub(dead.z.mul(mine));
+    const alive = space.lampOn(mine);
     const g = await placed(scope, space, 'street_lamp_01', rows.map((r) => at(r.side * STREET.lampX, STREET.kerb, r.z, r.side < 0 ? 0 : Math.PI, 1.3)), {
       drowned, far,
       snow: 0.9,
@@ -87,7 +87,7 @@ export async function lamps(scope: AssetScope, space: StreetSpace, drowned: bool
     halo.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       const glow = float(0.0125).div(d.mul(d).add(0.012)).sub(0.012).max(0);
-      const off = float(1).sub(dead.z.mul(step(abs(spot.z.sub(dead.x.mul(STREET.lampGap).add(dead.y.greaterThan(0).select(STREET.lampGap / 2, 0)))), 1)).mul(spot.x.mul(dead.y).greaterThan(0)));
+      const off = space.lampOn(step(abs(spot.z.sub(dead.x.mul(STREET.lampGap).add(dead.y.greaterThan(0).select(STREET.lampGap / 2, 0)))), 1).mul(spot.x.mul(dead.y).greaterThan(0)));
       const away = length(spot.sub(cameraPosition)).sub(space.fogStart);
       const hide = (far ? space.presence : float(1)).mul(smoothstep(150, 20, away));
       return vec4(space.lampColor.mul(glow).mul(space.lampPower).mul(off).mul(hide).mul(space.storm.mul(0.7).add(0.5)).mul(smoothstep(1, 0.6, d)), 1);

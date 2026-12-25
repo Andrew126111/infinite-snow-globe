@@ -65,7 +65,7 @@ export class GlassOptics {
    * a few halvings to find the exact spot. Dips much deeper than a building are ignored: there the
    * ray is passing behind something, not hitting it.
    */
-  private trace(origin: N, dir: N, maxDistance: N): N {
+  trace(origin: N, dir: N, maxDistance: N): N {
     const cam = this.innerCamera;
     const steps = 20;
     const thick = maxDistance.mul(0.13);

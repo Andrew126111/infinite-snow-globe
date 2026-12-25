@@ -25,6 +25,8 @@ type Target =
  */
 export class StreetTouch {
   steam = 0;
+  /** called with every touch, so a world can add its own reaction */
+  onTouch: (kind: Target['kind'], at: THREE.Vector3) => void = () => {};
   private readonly targets: Target[] = [];
   private readonly tramTarget: Target = { kind: 'tram', at: new THREE.Vector3(), size: 2.6 };
   private lampAge = 99;
@@ -79,7 +81,8 @@ export class StreetTouch {
       s.guest.value.set(t.seed, 0);
       this.guestAge = 0;
     } else if (t.kind === 'vent') this.steam = 1.6;
-    cue?.(t.kind, heard, 1);
+    this.onTouch(t.kind, heard);
+    cue?.(s.sea && t.kind !== 'lamp' ? 'bubbles' : t.kind, heard, 1);
     return true;
   }
 
@@ -92,6 +95,11 @@ export class StreetTouch {
     // lamp: stutters out, stays dark, stutters back on
     const a = this.lampAge;
     const stutter = (x: number): number => (Math.sin(x * 47) + Math.sin(x * 31.7) > 0.1 ? 1 : 0);
+    if (s.sea) {
+      // under water a touched lamp does not go out: whatever lives in it lights up, breathing
+      s.deadLamp.value.z = smoothstep(0, 1.4, a) * smoothstep(14, 9, a) * (0.8 + 0.2 * Math.sin(a * 2.3));
+      return;
+    }
     s.deadLamp.value.z = a < 0.55 ? stutter(a) * 0.9 : a < 5 ? 1 : a < 6.1 ? 1 - stutter(a) * 0.8 : 0;
     // alarm: slow double blink, getting tired
     const b = this.alarmAge;

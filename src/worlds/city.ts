@@ -4,9 +4,9 @@ import { type N, dot, float, max, mix, normalize, positionLocal, pow, smoothstep
 import { AssetScope, disposeTree } from '../materials/assets';
 import { noise } from '../materials/noise';
 import { apartment, roomGlobe } from './street/apartment';
-import { planStreet, type StreetPlan, WALLS } from './street/buildings';
+import type { StreetPlan } from './street/buildings';
 import { buildGround, DISC } from './street/ground';
-import { streetMaterials } from './street/materials';
+import { buildHouses } from './street/houses';
 import { AirParticles, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
 import { STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
@@ -67,22 +67,7 @@ export class CityWorld implements World {
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
     scene.environmentIntensity = 0.85;
 
-    const make = await streetMaterials(scope, space, { kind: 'snow' });
-    await ctx.breathe();
-    this.plan = planStreet(space, 2025, 0.42);
-    const mats = { core: make(false), far: make(true) };
-    const casts = new Set<string>([...WALLS, 'trim', 'slate', 'iron', 'cloth', 'snow']);
-    for (const { part, chunk } of this.plan.chunks) {
-      for (const [key, mesher] of Object.entries(chunk)) {
-        if (mesher.empty) continue;
-        const mesh = new THREE.Mesh(mesher.build(), mats[part === 'core' ? 'core' : 'far'][key as keyof typeof mats.core]);
-        mesh.castShadow = casts.has(key);
-        mesh.receiveShadow = true;
-        (part === 'core' ? scene : part === 'far' ? this.far : this.near).add(mesh);
-      }
-      await ctx.breathe();
-    }
-
+    this.plan = await buildHouses(ctx, scope, space, { seed: 2025, lit: 0.42 }, { core: scene, far: this.far, near: this.near });
     const ground = await buildGround(scope, space, false);
     for (const c of [...ground.children]) (c.name === 'core' ? scene : c.name === 'near' ? this.near : this.far).add(c);
     await ctx.breathe();

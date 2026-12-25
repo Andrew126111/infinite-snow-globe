@@ -5,7 +5,7 @@ import { Input } from './core/input';
 import { Engine } from './engine';
 import { CityWorld } from './worlds/city';
 import { DeskWorld } from './worlds/desk';
-import { StubWorld } from './worlds/stub';
+import { DrownedWorld } from './worlds/drowned';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -25,7 +25,7 @@ async function boot(): Promise<void> {
     worlds: [
       { id: 'desk', make: () => new DeskWorld(), seconds: 4 },
       { id: 'city', make: () => new CityWorld(), seconds: 34 },
-      { id: 'drowned', make: () => new StubWorld('drowned'), seconds: 30 },
+      { id: 'drowned', make: () => new DrownedWorld(), seconds: 36 },
     ],
     card: null,
     reducedMotion,

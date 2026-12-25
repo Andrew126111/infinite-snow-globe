@@ -40,7 +40,8 @@ export class Shards {
    * @param optics given for the outer copy: unbroken pieces still show the refracted world
    * @param innerCube the new world, reflected in every shard
    */
-  constructor(u: ShardUniforms, count: number, radius: number, innerCube: THREE.CubeTexture, optics: GlassOptics | null, geometry?: THREE.BufferGeometry) {
+  constructor(u: ShardUniforms, count: number, radius: number, innerCube: THREE.CubeTexture, optics: GlassOptics | null, geometry?: THREE.BufferGeometry, water = false) {
+    this.water = water;
     this.geometry = geometry ?? shardGeometry(new THREE.Vector3(...CONFIG.dive.impactDir), count);
     const release = varyingProperty('float', 'vRelease');
     const face = varyingProperty('vec3', 'vFace');
@@ -161,7 +162,7 @@ export class Shards {
     const v = spread.mul(r2.mul(1.15).add(0.2)).add(u.impact.mul(r3.mul(1.5).sub(1.05))).mul(0.72);
     const place = from.add(v.mul(float(1).sub(exp(t.mul(-0.9))).div(0.9))).add(vec3(0, -0.1, 0).mul(t.mul(t)));
     g.positionNode = place.mul(radius);
-    g.scaleNode = vec2(r2.mul(r2).mul(r2).mul(0.004).add(0.0006).mul(radius));
+    g.scaleNode = vec2(r2.mul(r2).mul(r2).mul(0.004).add(0.0006).mul(water ? 2.6 : 1).mul(radius));
     g.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       const drop = smoothstep(1, 0.75, d).mul(smoothstep(0.35, 0.95, d)).mul(0.6).add(smoothstep(0.35, 0, length(uv().sub(vec2(0.36, 0.66))).mul(2)));
@@ -176,7 +177,11 @@ export class Shards {
     this.glitter.visible = false;
   }
 
+  /** a bubble has no glass: only droplets fly */
+  water = false;
+
   get parts(): THREE.Object3D[] {
+    if (this.water) return [this.glitter];
     return [this.mesh, this.splinters, this.glitter];
   }
 
