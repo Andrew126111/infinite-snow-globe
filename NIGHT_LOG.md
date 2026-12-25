@@ -24,10 +24,15 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - [x] **5 Drowned city**: same generator, flooded. Whale, shoal, kelp, moonbeams, caustics. Exit through a bubble back to the desk, so the loop closes.
 - [x] **6 Sound, shake strength, giant hand**: all sound synthesised; a hard shake becomes a blizzard inside; tap the sky or press Space and your own giant hand shakes the world.
 - [x] **7 Make your own globe**: name on the brass plate, message in bulb letters over the street that crumble into snow, everything in the link.
-- [ ] Polish, README, MORNING.md
+- [x] **Polish**: first picture 1.5 s, lit skylights and clean roofs in the fold, sharper phones, softer dissolve in the dive, calm mode without blinking, README and MORNING.md.
 
 ## Notes
 - Visitor test (`npm run e2e`) passes on WebGPU, WebGL2 (`-- --gl`) and phone size (`-- --phone`).
 - About 330-420 draw calls and 2-2.4 M triangles in the streets, two worlds in memory at most.
 - Found and fixed: every lap leaked 50 textures and one globe. Models are now loaded once per world and freed with it; the visitor test goes round twice and compares.
 - Nobody has LISTENED to the sound yet. Tests only prove it plays, does not clip and mutes.
+- Load times are measured on the production build with `npm run load`. The dev server sends 25 MB of unminified code and says nothing about real visits.
+- Low, medium and high all run without console errors. The dive took 20-26 ms per frame in the headless browser, more than the 16.7 ms that 60 fps needs. **Not yet proven on a real screen.**
+
+## What's next
+A real-screen check (list in `MORNING.md`), then tune the dive's cost if it stutters, then the living desert. Nothing is known to be broken.

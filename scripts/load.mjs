@@ -1,7 +1,7 @@
 /**
  * Measures how long a first visit takes on slow lines: the production build, gzipped, empty cache.
  *
- *   npm run build && node scripts/load.mjs
+ *   npm run load
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';

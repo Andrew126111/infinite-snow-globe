@@ -14,3 +14,7 @@
 - **The hand comes when you tap the sky or press Space**: dragging already means "look around".
 - **Making a globe reloads the page**: a shared link must work from a fresh start anyway, so there is only one path to test.
 - **Settings live in localStorage, globes only in the link**: no server, no accounts.
+- **The desk appears before the city is loaded**: 1.5 s to the first picture instead of waiting for both worlds. Until then the globe is full of a blizzard, which looks intended.
+- **High quality is never picked automatically**: a browser hides how much headroom a graphics chip has, and a stutter in the dive costs more than extra flakes add.
+- **Sign lines let go 17 m ahead**: closer than that they have already left the top of the picture and nobody would see them crumble.
+- **Calm mode replaces every blink with a slow fade** (lamp, car alarm, window, desk lamp), and also removes motion blur and impact shake.

@@ -1,7 +1,114 @@
 # Infinite Snow Globe
 
-A snow globe you can pick up, shake, and fly into. Work in progress.
+![A glass snow globe on a dark desk at night, with a snowy city street inside it](docs/hero.jpg)
+
+A snow globe you can pick up, shake, and fly into. The camera smashes through the glass and you are standing, full size, in the tiny street you were just holding. Walk on, through a lit window, into a room where another globe is waiting with another world in it. The whole thing is one continuous shot: no cuts, no fades, no loading screens.
+
+It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
+
+| | |
+| --- | --- |
+| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A street of houses that curls up overhead until roofs hang above you](docs/fold.jpg) |
+| **The dive.** Every shard bends and splits the light of the city behind it. | **Snow city.** The street folds up into the sky. |
+| ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
+| **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
+
+## Run it
 
 ```bash
-npm install && npm run dev
+npm install
+npm run dev
 ```
+
+You need Node 22 or newer. Click or press a key once and the sound starts.
+
+## Controls
+
+| | Mouse | Touch | Keyboard |
+| --- | --- | --- | --- |
+| Travel, dive, go back | scroll | swipe up / down | `W` `S` or `↑` `↓` |
+| Look around | drag | swipe sideways | `A` `D` or `←` `→` |
+| Pick up and shake the globe | drag the globe | drag the globe | |
+| Touch things (lamps, cars, windows, the tram, fish) | click | tap | |
+| Let your own giant hand shake the world | click the sky | tap the sky | `Space` |
+| Go straight in | | | `Enter` |
+| Mute | button | button | `M` |
+
+The three buttons top right make a globe, open the settings (quality, calm mode) and mute. The dive also runs backwards: scroll back and the glass puts itself together again.
+
+## How it works
+
+### Two worlds, one camera
+
+A globe is a sphere in one world. The city inside it is a separate scene in real metres, whose sky dome is *the same sphere* seen from inside. [`Portal`](src/core/portal.ts) holds the move, turn and scale between the two.
+
+Every frame the main camera is pushed through that transform and draws the inner world from there. "Tiny city, normal camera" and "normal city, tiny camera" are the same picture. So when the camera crosses the glass, the engine can swap which world is the main one, and there is nothing to see. That is why the shot needs no cut. The inner world is the outer world of the next globe, so it can go on for ever.
+
+### The glass
+
+[`glass.ts`](src/globe/glass.ts) bends each view ray with the refractive index of water, then marches along the bent ray through the *depth buffer* of the inner world until it hits something. That gives real magnification and parallax, which shifting pixels cannot. Rays that hit nothing leave through the back of the ball, bend again and look up the room in a cube map. On top: Fresnel reflections, fingerprints, dust, scratches, and one small air bubble.
+
+### The dive
+
+- **Fracture** ([`fracture.ts`](src/globe/fracture.ts)): cracks run out from the point of impact and fork, shorter ones cross between them. The pieces cover the sphere exactly, and a unit test checks that.
+- **Shards** ([`shards.ts`](src/globe/shards.ts)): each piece's flight is a formula of time and not a simulation. Slow motion is a slower clock, and scrolling back runs it in reverse, exactly. Each shard refracts the city with a little colour split and reflects its lights.
+- **Path** ([`dive.ts`](src/globe/dive.ts)): one curve in one set of coordinates, from the desk to the street, so speed and direction have no joint at the glass.
+
+### The snow
+
+Snow in the globe is a compute shader ([`flakes.ts`](src/globe/flakes.ts)). The liquid turns at its own speed: it lags when you turn the glass and keeps going when you stop, and that lag is the whole swirl. Flakes land on roofs and pavements using a height map of the city, and lift again when you shake. How hard you shook is remembered, so you dive into a flurry or a blizzard.
+
+### The city
+
+[`buildings.ts`](src/worlds/street/buildings.ts) plans and builds the houses from a seed: brick bonds, stone sills, cornices, fire escapes, shop fronts, snow on every ledge. There are no rooms behind the windows. The glass shader follows the view ray into an imaginary room with walls, a lamp, furniture, curtains and sometimes someone awake.
+
+The street folds in the vertex shader. Lighting is worked out with the *unfolded* positions, so a lamp keeps lighting its own bit of pavement while both hang above you. The drowned city is the same generator with water, silt, kelp and light from above.
+
+### Worlds as modules
+
+Every world has the same five functions: `preload`, `enter`, `update`, `exit`, `dispose` ([`types.ts`](src/worlds/types.ts)). At most two are in memory. The next one is built in small steps while you walk. If it is late, its globe is simply full of whirling snow until it is there.
+
+### Lens and sound
+
+[`lens.ts`](src/post/lens.ts) gathers depth of field and motion blur in one pass, then adds bloom, exposure, AgX tone mapping and a little grain. All sound is synthesised in the browser ([`synth.ts`](src/audio/synth.ts)), with no audio files. Every world plays the same four chords on its own instruments, so they blend while you fall from one into the next.
+
+### Globes in a link
+
+Name, message and world are packed into the part of the address after `#`, which browsers do not send to the server. Text is length limited and only ever drawn as text ([`link.ts`](src/share/link.ts)).
+
+All tuning values are in [`config.ts`](src/config.ts).
+
+## Performance
+
+Measured on the development Mac, 1440 × 810, medium quality (what a desktop with WebGPU gets by default):
+
+| | |
+| --- | --- |
+| First picture, empty cache, 25 Mbit/s | 1.5 s, 2.8 MB |
+| First picture, 9 Mbit/s | 3.2 s |
+| City visible in the globe, 25 / 9 Mbit/s | 6–8 s / 13 s, 10.9 MB in total |
+| Draw calls on the desk / in the streets / in the dive | about 180 / 350–480 / 425 |
+| Triangles in the streets | 2.0–2.9 million |
+| Particles, low / medium / high | 16,000 / 62,000 / 200,000 |
+| Textures and geometries after lap one and lap two | identical |
+
+Frame rate was only measured in a headless browser, so treat 60 fps as the target and not as a result. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
+
+## Checks
+
+```bash
+npm run check
+```
+
+runs types, lint, unit tests and the build. `npm run e2e` drives the site in your installed Chrome like a visitor: picks the globe up, shakes it, dives, goes round the whole loop twice and looks for leaks and console errors. Add `-- --gl` for WebGL2 or `-- --phone` for a phone screen. `npm run shots -- city:0.5` takes a picture anywhere on the track. `npm run load` measures the first visit.
+
+## Roadmap
+
+- **More worlds:** a living desert, a paper world, clockwork, a storm made of sound, an upside-down forest, breaking reality, a black hole, and home.
+- **Time control:** hold to slow the snow, or turn day into night.
+- **Someone with a red umbrella,** hidden in every world.
+- **Photo mode,** and a shelf for the globes you have visited.
+
+## Credits and licence
+
+Code: [MIT](LICENSE). Models and textures are CC0 from Poly Haven, listed in [CREDITS.md](CREDITS.md).
