@@ -129,7 +129,7 @@ export class EgyptWorld implements World {
     moon.target.position.set(3, 0, -16);
     moon.position.copy(moon.target.position).addScaledVector(MOON, 100);
 
-    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(space.haze(d).mul(1.2), colour.mul(space.glassy), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(vec3(0.008, 0.013, 0.03), colour.mul(space.glassy), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     this.giant.mesh.scale.setScalar(1.6);
     near.add(redUmbrella(space, ground), creepingSand(space), this.horse.group);
     scene.add(this.sky.group, this.desert.group, pyramids, this.town, this.camp.group, this.camp.hourglass, moon, moon.target, this.giant.mesh, this.air.mesh, near);

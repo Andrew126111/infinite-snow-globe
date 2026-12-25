@@ -160,9 +160,9 @@ export class Desert {
     const p = home;
     const away = length(positionWorld.sub(cameraPosition));
 
-    // wind ripples run across the north-west wind. `line` counts them, noise bends them.
+    // wind ripples run across the wind, which comes from the west and north-west. `line` counts them, noise bends them.
     const wander = noise(p.div(9.3)).r.sub(0.5).mul(5.2).add(noise(p.div(2.1)).g.sub(0.5).mul(1.5));
-    const wind = vec2(0.62, 0.785);
+    const wind = vec2(0.86, 0.51);
     const ripple = (metres: number, bend: number): { slope: N; crest: N } => {
       const line = dot(p, wind).div(metres).add(wander.mul(bend)).mul(6.2832);
       const seen = smoothstep(2.4, 0.7, fwidth(line));
@@ -186,7 +186,7 @@ export class Desert {
     const bumps = texture(set.normal, p.div(1.9)).xy.sub(0.5).mul(smoothstep(26, 5, away).mul(0.9));
     const lumps = vec2(noise(p.div(3.4)).g.sub(noise(p.div(3.4).add(vec2(0.013, 0))).g), noise(p.div(3.4)).g.sub(noise(p.div(3.4).add(vec2(0, 0.013))).g)).mul(smoothstep(140, 30, away).mul(2.6));
     const worn = trodden.oneMinus().mul(calm.mul(0.75).add(0.25));
-    const slope = wind.mul(small.slope.mul(0.2).mul(worn).add(wide.slope.mul(0.05)))
+    const slope = wind.mul(small.slope.mul(0.36).mul(worn).add(wide.slope.mul(0.075)))
       .add(vec2(hx, hz).mul(inside).mul(5.5)).add(bumps.mul(0.55)).add(lumps);
     const n = normalize(flat.sub(vec3(slope.x, 0, slope.y)));
 
@@ -198,7 +198,7 @@ export class Desert {
     const paler = smoothstep(0.5, 0.7, noise(turned.div(39)).r.mul(0.6).add(noise(p.div(11.3)).g.mul(0.4))).mul(patches.mul(0.8).add(0.2)).mul(smoothstep(700, 120, away).mul(0.75).add(0.25));
     let albedo = grain.mul(vec3(1.36, 1.0, 0.68)).mul(broad.mul(0.75).add(0.6));
     albedo = mix(albedo, vec3(0.63, 0.5, 0.36), paler.mul(0.32)); // bare limestone shows through
-    albedo = albedo.mul(small.crest.mul(0.055).mul(worn).add(1)).mul(deep.mul(-0.3).add(1));
+    albedo = albedo.mul(small.crest.mul(0.09).mul(worn).add(1)).mul(deep.mul(-0.3).add(1));
     // dark ash around the fire
     const ash = smoothstep(1.7, 0.7, length(p.sub(vec2(CAMP.fire.x, CAMP.fire.z))).add(noise(p.mul(0.7)).g.mul(0.5)));
     albedo = mix(albedo, vec3(0.05, 0.043, 0.038), ash.mul(0.75));

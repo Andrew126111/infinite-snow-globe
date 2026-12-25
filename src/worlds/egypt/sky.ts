@@ -209,8 +209,8 @@ export function city(space: EgyptSpace, low: boolean): THREE.Group {
   const lit = step(0.66, roll).mul(pane);
   const tone = fract(roll.mul(17.3));
   const window = mix(vec3(1, 0.62, 0.3), mix(vec3(1, 0.86, 0.66), vec3(0.62, 0.95, 0.88), step(0.86, tone)), step(0.62, tone));
-  const wall = mix(vec3(0.19, 0.105, 0.07), vec3(0.24, 0.205, 0.165), step(0.5, seed));
-  space.finish(m, { albedo: wall, rough: float(0.95), extra: window.mul(lit).mul(tone.mul(0.6).add(0.45)).add(wall.mul(vec3(1, 0.5, 0.2)).mul(smoothstep(16, 0, local.y)).mul(0.34)) });
+  const wall = mix(vec3(0.075, 0.042, 0.03), vec3(0.085, 0.07, 0.056), step(0.5, seed));
+  space.finish(m, { albedo: wall, rough: float(0.95), extra: window.mul(lit).mul(tone.mul(0.6).add(0.45)).add(wall.mul(vec3(1, 0.5, 0.2)).mul(smoothstep(26, 0, local.y)).mul(1.5)) });
   const houses = new THREE.Mesh(box, m);
   (houses as unknown as { count: number }).count = count;
   houses.frustumCulled = false;

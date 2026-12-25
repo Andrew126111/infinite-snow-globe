@@ -90,7 +90,7 @@ async function lay(p: Pyramid, q: Quads, breathe: () => Promise<void>, block: nu
         const high = y0 / p.height;
         // stones are gone in patches, most of all at the corners and at the very top
         const patch = Math.sin(mid * 0.17 + side * 4 + i * 0.21) + Math.sin(mid * 0.061 - i * 0.13 + side);
-        const gone = random() < 0.05 + 0.13 * corner + 0.12 * Math.max(0, patch - 0.9) + (i >= layers - 2 ? 0.3 + 0.5 * corner : 0) + 0.1 * step01(0.9, 1, high) || breach(p, side, mid, y0);
+        const gone = random() < 0.045 + 0.05 * corner + 0.12 * Math.max(0, patch - 0.9) + (i >= layers - 2 ? 0.3 + 0.5 * corner : 0) + 0.1 * step01(0.9, 1, high) || breach(p, side, mid, y0);
         let back = r * 0.26 * Math.min(1, run) + (gone ? run * (0.85 + random() * 0.4) : 0) + corner * 0.25 * random();
         let kind = CORE;
         if (granite && !gone && Math.abs(patch) < 1.35) {
