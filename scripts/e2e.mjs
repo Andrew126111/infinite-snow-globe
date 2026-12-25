@@ -120,6 +120,8 @@ check('scrolling goes round the whole loop twice', ids.join() === 'drowned,desk,
 check('memory stays level between laps', memory[1].t <= memory[0].t + 6 && memory[1].g <= memory[0].g + 6 && memory[1].worlds <= 2, JSON.stringify(memory));
 
 // --- a globe somebody made, with text that tries to be code
+// (headless tabs never sleep, so the first one would fight this one for the graphics chip)
+await page.context().close();
 {
   const { page: p2, problems: more } = await openSite(browser, server.url, { size, gl, hash: cardHash('<img src=x onerror=alert(1)>|<script>alert(1)</script> hello|drowned') });
   p2.on('dialog', () => more.push('a script in the link ran'));
