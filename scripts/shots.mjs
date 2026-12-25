@@ -2,6 +2,7 @@
  * Takes screenshots along the track.
  *
  *   npm run shots -- desk:0.2 desk-dive:0.45 city:0.5       places as world:t or world-dive:t
+ *   desk:1@0.5,0.4,0.6>0,0.3,0,40              ...or from a fixed camera: @position>target,fov
  *   options: --phone  --gl (WebGL2 fallback)  --name=prefix  --settle=1.5 (seconds)  --query=&quality=low
  */
 import { mkdirSync } from 'node:fs';
@@ -19,11 +20,19 @@ mkdirSync('shots', { recursive: true });
 const server = await startServer();
 const browser = await launch();
 const { page, problems } = await openSite(browser, server.url, { size, gl, query: opt('query', '') });
+let views = 0;
 for (const place of places.length ? places : ['desk:0.2']) {
-  const [where, t] = place.split(':');
+  const [spot, view] = place.split('@');
+  const [where, t] = spot.split(':');
   await page.evaluate(([w, v]) => window.__globe.seek(w, v), [where, Number(t)]).catch((e) => problems.push(e.message));
+  await page.evaluate((v) => {
+    if (!v) return void (window.__globe.engine.inspect = null);
+    const [pos, rest] = v.split('>');
+    const r = rest.split(',').map(Number);
+    window.__globe.engine.inspect = { pos: pos.split(',').map(Number), look: r.slice(0, 3), fov: r[3] ?? 45 };
+  }, view);
   await page.waitForTimeout(settle * 1000);
-  const file = `shots/${name}${where}-${t}${size === 'phone' ? '-phone' : ''}${gl ? '-gl' : ''}.png`;
+  const file = `shots/${name}${where}-${t}${view ? '-view' + ++views : ''}${size === 'phone' ? '-phone' : ''}${gl ? '-gl' : ''}.png`;
   await page.screenshot({ path: file });
   console.log(file, JSON.stringify(await page.evaluate(() => window.__globe.stats())));
 }

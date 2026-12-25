@@ -17,3 +17,5 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 6. **A headless browser is not a real screen**: motion feel and frame rate need a human check.
 
 ## Status
+- [x] **1 Setup**: build, types, lint, unit tests, screenshot + visitor-test scripts, CI, private repo.
+- [x] **2 Desk and globe**: pickup, weight, shake, liquid snow, refraction. Visitor test passes on WebGPU and WebGL2.

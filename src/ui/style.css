@@ -1,0 +1,12 @@
+:root {
+  color-scheme: dark;
+  --ink: rgba(246, 239, 228, 0.92);
+  --quiet: rgba(246, 239, 228, 0.62);
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; overscroll-behavior: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+#view.holding { cursor: grabbing; }
+#ui { position: fixed; inset: 0; pointer-events: none; font-family: var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; }
+#ui > * { pointer-events: none; }
