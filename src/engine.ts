@@ -18,6 +18,8 @@ interface Slot {
   world: World;
   /** the world's surroundings, photographed once: reflections on glass and shards, and the "giant room" in the sky */
   cube: THREE.CubeRenderTarget;
+  /** the same from where the next globe stands */
+  gateCube: THREE.CubeRenderTarget;
 }
 
 /** The glass between two loaded worlds. */
@@ -106,16 +108,21 @@ export class Engine {
     await world.preload({ gpu: this.gpu, card: this.o.card, reducedMotion: this.reducedMotion, breathe: pause });
     await pause();
     const { renderer } = this.gpu;
-    const cube = new THREE.CubeRenderTarget(this.gpu.level === 'low' ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    const cam = new THREE.CubeCamera(0.02, 900, cube);
-    cam.position.copy(world.probe);
     const rail0 = world.rail.sample(0, new Pose());
     rail0.pos.copy(world.probe);
-    world.update({ dt: 0, simDt: 0, time: this.time, pose: rail0, presence: 1, t: 0, storm: 0 });
-    // Build the shaders in the background first, so drawing the cube does not freeze the shot.
-    await renderer.compileAsync(world.scene, cam.children[0] as THREE.PerspectiveCamera);
-    cam.update(renderer, world.scene);
-    return { step, world, cube };
+    world.update({ dt: 0, simDt: 0, time: this.time, pose: rail0, presence: 1, t: 0, storm: 0.12 });
+    const photograph = async (from: THREE.Vector3): Promise<THREE.CubeRenderTarget> => {
+      const cube = new THREE.CubeRenderTarget(this.gpu.level === 'low' ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+      const cam = new THREE.CubeCamera(0.02, 900, cube);
+      cam.position.copy(from);
+      // Build the shaders in the background first, so drawing the cube does not freeze the shot.
+      await renderer.compileAsync(world.scene, cam.children[0] as THREE.PerspectiveCamera);
+      cam.update(renderer, world.scene);
+      return cube;
+    };
+    const cube = await photograph(world.probe);
+    const gateCube = world.gateProbe ? await photograph(world.gateProbe) : cube;
+    return { step, world, cube, gateCube };
   }
 
   private async makeLink(outer: Slot, inner: Slot): Promise<Link> {
@@ -125,7 +132,7 @@ export class Engine {
     const { dome } = inner.world;
     const globe = new Globe(
       this.gpu, scope,
-      { stand: gate.stand, radius: gate.radius, inner: dome, innerTarget: this.innerTarget, roomCube: outer.cube.texture, engraving: gate.engraving ?? '' },
+      { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: gate.engraving ?? '' },
       wood,
     );
     outer.world.scene.add(globe.group);
@@ -135,6 +142,7 @@ export class Engine {
 
     const rest = new Portal(gate.radius, dome.centre, dome.radius);
     rest.position.copy(globe.portal.position);
+    rest.orientation.copy(globe.portal.orientation);
     rest.update();
     const start = rest.poseToInner(outer.world.rail.sample(1, new Pose()), new Pose());
     const end = inner.world.rail.sample(0, new Pose());
@@ -159,6 +167,7 @@ export class Engine {
     if (this.link && (this.link.outer === s || this.link.inner === s)) this.dropLink();
     s.world.dispose();
     s.cube.dispose();
+    s.gateCube.dispose();
     this.slots.delete(step);
   }
 

@@ -24,5 +24,5 @@ export const {
   dot, cross, normalize, length, distance, reflect, refract, sqrt, atan, acos, sign, oneMinus, round, ceil,
   hash, instanceIndex, instancedArray, vertexColor, vertexIndex, dFdx, dFdy, fwidth, lights,
   mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, materialColor, materialRoughness,
-  renderOutput, luminance, PI, TWO_PI, interleavedGradientNoise, instancedBufferAttribute, output, materialEmissive,
+  renderOutput, luminance, PI, TWO_PI, interleavedGradientNoise, instancedBufferAttribute, output, materialEmissive, varyingProperty, fog, attributeArray, textureLevel, normalFlat,
 } = t as Record<string, any>;

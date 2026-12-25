@@ -59,9 +59,11 @@ export interface World {
   readonly look: Look;
   readonly rail: Rail;
   /** where the next world waits */
-  readonly gate: { kind: 'globe' | 'bubble'; stand: THREE.Vector3; radius: number; engraving?: string };
+  readonly gate: { kind: 'globe' | 'bubble'; stand: THREE.Vector3; radius: number; yaw?: number; engraving?: string };
   /** where to stand when photographing the surroundings for glass reflections */
   readonly probe: THREE.Vector3;
+  /** the same for the globe in this world, when that is somewhere else */
+  readonly gateProbe?: THREE.Vector3;
   /** ground and roof height, so flakes in the globe can land */
   heightAt(x: number, z: number): number;
   /** light on a flake inside the globe */

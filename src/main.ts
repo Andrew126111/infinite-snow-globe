@@ -3,6 +3,7 @@ import type { QualityLevel } from './config';
 import { Gpu } from './core/gpu';
 import { Input } from './core/input';
 import { Engine } from './engine';
+import { CityWorld } from './worlds/city';
 import { DeskWorld } from './worlds/desk';
 import { StubWorld } from './worlds/stub';
 
@@ -23,7 +24,7 @@ async function boot(): Promise<void> {
   const engine = new Engine(gpu, {
     worlds: [
       { id: 'desk', make: () => new DeskWorld(), seconds: 4 },
-      { id: 'city', make: () => new StubWorld('city'), seconds: 34 },
+      { id: 'city', make: () => new CityWorld(), seconds: 34 },
       { id: 'drowned', make: () => new StubWorld('drowned'), seconds: 30 },
     ],
     card: null,

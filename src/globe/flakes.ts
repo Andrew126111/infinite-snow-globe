@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { CONFIG } from '../config';
 import {
-  type N, Fn, If, clamp, cross, dot, exp, float, hash, instanceIndex, instancedArray, length, max, mix, normalize, sin, smoothstep, texture, uniform,
+  type N, Fn, If, clamp, cross, dot, exp, float, hash, instanceIndex, instancedArray, length, max, min, mix, normalize, sin, smoothstep, texture, uniform,
   uv, vec2, vec3, vec4,
 } from '../core/tsl';
 
@@ -52,7 +52,7 @@ export class GlobeFlakes {
       const ground = texture(heights, p.xz.mul(0.5).add(0.5)).level(0).r;
       // most of the snow has already settled when you first look
       p.y.assign(max(ground, mix(ground, p.y, smoothstep(0.86, 0.9, hash(i.add(77))))));
-      positions.element(i).assign(vec4(p, 0));
+      positions.element(i).assign(vec4(p, 1));
       velocities.element(i).assign(vec4(0));
     })().compute(count) as unknown as THREE.ComputeNode;
 
@@ -61,6 +61,8 @@ export class GlobeFlakes {
       const store = positions.element(i);
       const speed = velocities.element(i);
       const p = store.xyz.toVar();
+      const settled = store.w.toVar();
+      settled.assign(max(settled.sub(this.dt.mul(1.6)), 0));
       const v = speed.xyz.toVar();
       const random = hash(i.add(41));
       const phase = random.mul(40);
@@ -94,6 +96,7 @@ export class GlobeFlakes {
       If(p.y.lessThan(ground), () => {
         p.y.assign(ground);
         v.mulAssign(0.1);
+        settled.assign(min(settled.add(this.dt.mul(1.9)), 1));
         // a few flakes keep falling so the globe never looks frozen
         If(hash(i.add(t.mul(613).floor().toInt())).lessThan(this.dt.mul(0.006)), () => {
           const a = hash(i.add(t.mul(97).toInt())).mul(6.2832);
@@ -101,7 +104,7 @@ export class GlobeFlakes {
           p.assign(vec3(a.cos().mul(rr), 0.55, a.sin().mul(rr)));
         });
       });
-      store.assign(vec4(p, 0));
+      store.assign(vec4(p, settled));
       speed.assign(vec4(v, 0));
     })().compute(count) as unknown as THREE.ComputeNode;
 
@@ -114,7 +117,7 @@ export class GlobeFlakes {
     material.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       const shape = smoothstep(1, 0.35, d);
-      return vec4(light(place), shape.mul(this.opacity).mul(kind.mul(0.4).add(0.6)));
+      return vec4(light(place), shape.mul(this.opacity).mul(kind.mul(0.4).add(0.6)).mul(positions.toAttribute().w.oneMinus()));
     })();
     this.sprite = new THREE.Sprite(material);
     this.sprite.count = count;

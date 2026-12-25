@@ -15,6 +15,8 @@ export interface GlobeOptions {
   /** point on the desk the globe stands on */
   stand: THREE.Vector3;
   radius: number;
+  /** which way the front faces */
+  yaw: number;
   inner: { centre: THREE.Vector3; radius: number };
   innerTarget: THREE.RenderTarget;
   roomCube: THREE.CubeTexture;
@@ -35,6 +37,7 @@ export class Globe {
   held = false;
 
   private readonly rest = new THREE.Vector3();
+  private readonly restTurn = new THREE.Quaternion();
   private readonly lift = new Spring(0, CONFIG.globe.liftStiffness, CONFIG.globe.liftDamping);
   private readonly slideX = new Spring(0, 90, 12);
   private readonly slideY = new Spring(0, 90, 12);
@@ -64,6 +67,8 @@ export class Globe {
   ) {
     const r = o.radius;
     this.rest.copy(o.stand).add(this.v.set(0, STAND * r, 0));
+    this.restTurn.setFromAxisAngle(UP, o.yaw);
+    this.group.quaternion.copy(this.restTurn);
     this.portal = new Portal(r, o.inner.centre, o.inner.radius);
     this.optics = new GlassOptics(o.innerTarget.texture, o.innerTarget.depthTexture!, o.roomCube, scope.own(smudgeTexture()), STAND * r);
     this.optics.bubble.value.multiplyScalar(r / 0.08);
@@ -191,12 +196,12 @@ export class Globe {
       if (upNow.y < -0.98) this.w.set(1, 0, 0);
       this.spin.addScaledVector(this.w, c.uprightStiffness * dt * 2.4);
       // and slowly bring the front round again
-      const yaw = 2 * Math.atan2(this.group.quaternion.y, this.group.quaternion.w);
+      const yaw = 2 * Math.atan2(this.group.quaternion.y, this.group.quaternion.w) - this.o.yaw;
       this.spin.y -= Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 1.8 * dt;
     }
     const speed = this.spin.length();
     if (speed > 1e-5) this.group.quaternion.premultiply(this.q.setFromAxisAngle(this.v.copy(this.spin).divideScalar(speed), speed * dt)).normalize();
-    if (settle > 0) this.group.quaternion.slerp(IDENTITY, 1 - Math.exp(-settle * 9 * dt));
+    if (settle > 0) this.group.quaternion.slerp(this.restTurn, 1 - Math.exp(-settle * 9 * dt));
 
     // move
     const before = this.lift.value;
@@ -245,4 +250,3 @@ export class Globe {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const IDENTITY = new THREE.Quaternion();

@@ -8,7 +8,7 @@ export const SIZES = {
 };
 
 export async function startServer() {
-  const server = await createServer({ server: { port: 0 }, logLevel: 'error' });
+  const server = await createServer({ server: { port: 0 }, logLevel: 'silent' });
   await server.listen();
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }

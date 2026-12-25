@@ -24,8 +24,8 @@ const rebuild = process.argv.includes('--rebuild');
 const MODELS = {
   desk_lamp_arm_01: { ratio: 0.6, tex: 1024 },
   bronze_whale_statue: { ratio: 1, tex: 1024 },
-  street_lamp_01: { ratio: 0.5, tex: 512 },
-  covered_car: { ratio: 0.5, tex: 1024 },
+  street_lamp_01: { ratio: 0.16, tex: 512, error: 0.03 },
+  covered_car: { ratio: 0.35, tex: 1024, error: 0.01 },
   fire_hydrant: { ratio: 0.25, tex: 512 },
   metal_trash_can: { ratio: 0.25, tex: 512 },
   modular_fire_escape: { ratio: 0.5, tex: 512 },
@@ -72,7 +72,7 @@ await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 
-async function model(id, { ratio, tex }) {
+async function model(id, { ratio, tex, error = 0.004 }) {
   const out = join(OUT, 'models', `${id}.glb`);
   if (!rebuild && (await exists(out))) return;
   const dir = join(SRC, id);
@@ -85,7 +85,7 @@ async function model(id, { ratio, tex }) {
   }
   const doc = await io.read(main);
   const steps = [dedup(), prune(), weld()];
-  if (ratio < 1) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.004 }));
+  if (ratio < 1) steps.push(simplify({ simplifier: MeshoptSimplifier, ratio, error }));
   steps.push(
     textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [tex, tex], quality: 82 }),
     meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
