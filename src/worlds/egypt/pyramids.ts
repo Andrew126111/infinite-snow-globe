@@ -271,7 +271,7 @@ export async function buildPyramids(space: EgyptSpace, scope: AssetScope, breath
   await breathe();
 
   const places = rubble(5, low ? 700 : 1500);
-  const block = chipped();
+  const block = chipped(1);
   const stones = new THREE.InstancedMesh(block, stoneSmall(space), places.length);
   places.forEach((at, i) => stones.setMatrixAt(i, at));
   stones.frustumCulled = false;

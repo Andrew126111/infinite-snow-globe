@@ -18,7 +18,7 @@ function seated(plays: Playing, who: 'turban' | 'scarf' | 'bare' = 'turban'): TH
   const robe: Skin = { colour: 0x8090a0, tint: 1 };
   const skin: Skin = { colour: 0x6d452c };
   // the robe spreads over crossed legs
-  s.tube([[0.02, 0.0, 0, 0.36, 0.3], [0.02, 0.13, 0, 0.36, 0.28], [-0.04, 0.26, 0, 0.24, 0.2], [-0.07, 0.45, 0, 0.185, 0.14], [-0.05, 0.66, 0, 0.215, 0.13], [-0.04, 0.78, 0, 0.16, 0.09], [-0.03, 0.84, 0, 0.055, 0.055]], robe, 13, 3);
+  s.tube([[0.02, 0.0, 0, 0.36, 0.3], [0.02, 0.13, 0, 0.36, 0.28], [-0.04, 0.26, 0, 0.24, 0.2], [-0.07, 0.45, 0, 0.185, 0.14], [-0.05, 0.66, 0, 0.215, 0.13], [-0.04, 0.78, 0, 0.16, 0.09], [-0.03, 0.84, 0, 0.055, 0.055]], robe, 12, 2);
   for (const side of [-1, 1]) {
     s.tube([[-0.05, 0.14, side * 0.16, 0.11, 0.12], [0.16, 0.14, side * 0.36, 0.105, 0.11], [0.3, 0.09, side * 0.2, 0.08, 0.08], [0.33, 0.06, side * 0.02, 0.055, 0.05]], robe, 8, 2);
     s.ball(0.34, 0.04, side * -0.03, 0.09, 0.035, 0.045, skin, 7);
@@ -27,8 +27,8 @@ function seated(plays: Playing, who: 'turban' | 'scarf' | 'bare' = 'turban'): TH
   face(s, 0, 1.005, who === 'turban');
   if (who === 'turban') {
     // a length of cotton wound twice round a cap
-    s.add(new THREE.TorusGeometry(0.08, 0.027, 7, 16).rotateX(Math.PI / 2 - 0.16).translate(-0.01, 1.075, 0), { colour: 0xb9ad95 });
-    s.add(new THREE.TorusGeometry(0.07, 0.025, 6, 16).rotateX(Math.PI / 2 + 0.14).translate(-0.012, 1.105, 0), { colour: 0xa89b84 });
+    s.add(new THREE.TorusGeometry(0.08, 0.027, 5, 12).rotateX(Math.PI / 2 - 0.16).translate(-0.01, 1.075, 0), { colour: 0xb9ad95 });
+    s.add(new THREE.TorusGeometry(0.07, 0.025, 5, 12).rotateX(Math.PI / 2 + 0.14).translate(-0.012, 1.105, 0), { colour: 0xa89b84 });
     s.ball(-0.012, 1.1, 0, 0.076, 0.045, 0.074, { colour: 0x8f8472 }, 8);
     s.tube([[0.03, 0.8, 0.09, 0.05, 0.035], [0.07, 0.76, 0, 0.035, 0.05], [0.03, 0.8, -0.09, 0.05, 0.035]], { colour: 0x4c2420, weave: 0.3 }, 7, 2);
   } else if (who === 'scarf') {
@@ -36,7 +36,7 @@ function seated(plays: Playing, who: 'turban' | 'scarf' | 'bare' = 'turban'): TH
     s.tube([[0.05, 1.075, 0, 0.084, 0.07], [-0.02, 1.075, 0, 0.1, 0.085], [-0.075, 1.0, 0, 0.1, 0.075], [-0.075, 0.88, 0, 0.1, 0.07], [-0.06, 0.78, 0, 0.17, 0.09], [-0.08, 0.64, 0, 0.18, 0.08]], { colour: 0x5a6f86 }, 12, 2);
     s.tube([[0.0, 0.9, 0.05, 0.05, 0.06], [0.055, 0.85, 0, 0.05, 0.05], [0.0, 0.9, -0.05, 0.05, 0.06]], { colour: 0x5a6f86 }, 8, 2);
   } else {
-    s.ball(-0.022, 1.05, 0, 0.084, 0.082, 0.083, { colour: 0x0f0b09 }, 10);
+    s.ball(-0.022, 1.05, 0, 0.084, 0.082, 0.083, { colour: 0x0f0b09 }, 8);
     s.tube([[-0.02, 0.8, 0.1, 0.03, 0.04], [0.06, 0.77, 0.03, 0.03, 0.03], [0.08, 0.6, 0.045, 0.022, 0.035]], { colour: 0x24304a, weave: 0.3 }, 6, 2);
   }
 
@@ -82,7 +82,7 @@ function supper(): THREE.BufferGeometry {
   const s = new Sculpt();
   const brass: Skin = { colour: 0xb0832e, gloss: 0.85 };
   const random = rng(3);
-  s.turned(0, 0.36, 0, [[0, 0], [0.5, 0], [0.56, 0.035], [0.55, 0.04], [0.49, 0.012], [0, 0.012]], brass, 36);
+  s.turned(0, 0.36, 0, [[0, 0], [0.5, 0], [0.56, 0.035], [0.55, 0.04], [0.49, 0.012], [0, 0.012]], brass, 22);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * 6.283;
     s.tube([[Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36, 0.018, 0.018], [Math.cos(a + 0.5) * 0.3, 0.36, Math.sin(a + 0.5) * 0.3, 0.018, 0.018]], { colour: 0x3a2213 }, 6, 1);
@@ -156,7 +156,7 @@ const POSTS: readonly (readonly [number, number, number])[] = [
 ];
 const LINES: readonly (readonly [number, number])[] = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [1, 5], [1, 6], [2, 6], [3, 7], [6, 7], [6, 8], [5, 8], [4, 9], [7, 9], [8, 10], [5, 10], [8, 11], [11, 12], [7, 12], [6, 11]];
 
-const ROBES = [0x31507e, 0xa49d8c, 0x4a2430, 0x5f7488, 0x244a3e, 0x857d6c, 0x3b3e48, 0x8a4a2a];
+const ROBES = [0x31507e, 0x7d7668, 0x4a2430, 0x5f7488, 0x244a3e, 0x5e5848, 0x3b3e48, 0x8a4a2a];
 
 /** The New Year party around the fires: suppers, seated guests, musicians, tents, strings of bulbs. */
 export class Gathering {
@@ -184,13 +184,13 @@ export class Gathering {
       sit(x + Math.cos(a) * 1.05, z + Math.sin(a) * 1.05, x, z);
     }
     const band: readonly (readonly [Playing, readonly Spot[]])[] = [
-      ['drum', [{ x: -7.4, z: -21.7, turn: -1.25, colour: 0x9a9484 }, { x: -2.9, z: -22.0, turn: -1.9, colour: 0x31507e }]],
+      ['drum', [{ x: -7.4, z: -21.7, turn: -1.25, colour: 0x7d7668 }, { x: -2.9, z: -22.0, turn: -1.9, colour: 0x31507e }]],
       ['oud', [{ x: -5.9, z: -22.9, turn: -1.5, colour: 0x4a2430 }]],
       ['flute', [{ x: -4.5, z: -22.8, turn: -1.65, colour: 0x7f94a6 }]],
       ['riq', [{ x: -8.6, z: -20.7, turn: -0.9, colour: 0x244a3e }]],
     ];
     this.group.add(
-      new Copies(supper(), still, tables.map(([x, z]) => ({ x, z, turn: x, lift: 0.04 })), ground),
+      new Copies(supper(), still, tables.map(([x, z]) => ({ x, z, turn: x, lift: 0.04 })), ground, false),
       ...(['turban', 'scarf', 'bare'] as const).map((who, k) => new Copies(seated('none', who), still, guests.filter((_, i) => i % 3 === k), ground)),
       new Copies(lantern(), still, FAR_LANTERNS.map(([x, h, z]) => ({ x, z, lift: h, turn: x })), ground, false),
       new Copies(pitched(), still, TENTS.map(([x, z, turn, size], i) => ({ x, z, turn, size, colour: [0xc8b48c, 0x9a7a52, 0xd6cab0, 0x6a4a34][i % 4]! })), ground),

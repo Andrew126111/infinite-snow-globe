@@ -402,7 +402,7 @@ export class Camp {
     const wood = new THREE.MeshStandardNodeMaterial();
     const st = uv().mul(vec2(2, 1));
     this.space.finish(wood, { albedo: texture(set.map, st).rgb.mul(vec3(1.0, 0.95, 0.75)), rough: texture(set.arm, st).g.mul(0.65), gloss: float(0.5), ao: this.space.under(positionWorld) });
-    const lathe = (points: readonly (readonly [number, number])[], seg = 72): THREE.LatheGeometry => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x * r, y * r)), seg);
+    const lathe = (points: readonly (readonly [number, number])[], seg = 48): THREE.LatheGeometry => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x * r, y * r)), seg);
     const top = 3.42;
     const plate = lathe([[0, top - 0.12], [1.42, top - 0.12], [1.5, top - 0.06], [1.46, top + 0.02], [1.3, top + 0.06], [1.22, top + 0.13], [0, top + 0.15]].map(([a, b]) => [a!, b!] as const));
     const foot = lathe([[1.12, -STAND], [1.5, -STAND], [1.53, -1.27], [1.47, -1.2], [1.12, -1.17]]);

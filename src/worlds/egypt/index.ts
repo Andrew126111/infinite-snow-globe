@@ -202,7 +202,7 @@ export class EgyptWorld implements World {
       ground,
       level: ctx.gpu.level,
       lighting: { lightsNode: this.space.lightsNode, light: ({ albedo }) => this.space.warmOn(albedo) },
-      shadows: true,
+      shadows: ctx.gpu.level === 'high', // everybody has a soft shade under the feet anyway
       calm: ctx.reducedMotion,
       breathe: ctx.breathe,
     });

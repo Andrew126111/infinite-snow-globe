@@ -54,7 +54,7 @@ export class Sculpt {
   }
 
   /** A tube through rings, closed at both ends. Rings between the given ones are rounded. */
-  tube(rings: readonly Ring[], skin: Skin, sides = 12, steps = 3): this {
+  tube(rings: readonly Ring[], skin: Skin, sides = 10, steps = 2): this {
     const path = new THREE.CatmullRomCurve3(rings.map((r) => new THREE.Vector3(r[0], r[1], r[2])));
     const n = (rings.length - 1) * steps;
     const pos: number[] = [];
@@ -94,7 +94,7 @@ export class Sculpt {
     return this.add(g, skin);
   }
   /** A ball or egg. */
-  ball(x: number, y: number, z: number, w: number, h: number, d: number, skin: Skin, detail = 10): this {
+  ball(x: number, y: number, z: number, w: number, h: number, d: number, skin: Skin, detail = 8): this {
     return this.add(new THREE.SphereGeometry(1, detail, Math.ceil(detail * 0.7)), skin, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(w, h, d)));
   }
   box(x: number, y: number, z: number, w: number, h: number, d: number, skin: Skin, turn: readonly [number, number, number] = [0, 0, 0]): this {

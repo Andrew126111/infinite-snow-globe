@@ -140,7 +140,7 @@ export class EgyptSpace {
           // flames are not points: light creeps a little around edges
           const facing = clamp(dot(n, l).mul(0.85).add(0.15), 0, 1);
           const shine = pow(clamp(dot(reflect(v.negate(), n), l), 0, 1), 24).mul(gloss).mul(2);
-          total.addAssign(albedo.mul(0.318).mul(facing).add(shine).mul(f.w).div(d2.add(0.12)));
+          total.addAssign(albedo.mul(0.318).mul(facing).add(shine).mul(f.w.div(d2.add(0.12)).min(3.4)));
         }
         total.addAssign(albedo.mul(this.lamps(p)).mul(vec3(1, 1.25, 1.6)));
       });

@@ -108,7 +108,7 @@ function mosque(): THREE.BufferGeometry {
 const mist = (space: EgyptSpace, middle: N): { thick: N; colour: N } => {
   const to = middle.sub(cameraPosition);
   const far = length(to);
-  return { thick: varying(float(1).sub(exp(far.sub(450).max(0).div(-2100)))), colour: varying(space.haze(normalize(vec3(to.x, 1, to.z))).add(vec3(1, 0.5, 0.2).mul(0.02))) };
+  return { thick: varying(float(1).sub(exp(far.sub(350).max(0).div(-1600)))), colour: varying(space.haze(normalize(vec3(to.x, 1, to.z))).add(vec3(1, 0.5, 0.2).mul(0.02))) };
 };
 
 /** Turns, lifts and places a copy, and lets it rise out of the ground while the globe opens. */
@@ -147,7 +147,7 @@ export class City {
       }
     };
     const lamps: number[] = [];
-    for (const [kind, count, spread] of [['near', low ? 350 : 950, 110], ['plain', low ? 1200 : 3400, 620], ['tower', low ? 50 : 150, 1100]] as const) {
+    for (const [kind, count, spread] of [['near', low ? 250 : 620, 110], ['plain', low ? 1200 : 3700, 620], ['tower', low ? 50 : 150, 1100]] as const) {
       const place = new Float32Array(count * 4);
       const own = new Float32Array(count * 4);
       for (let i = 0; i < count; i++) {
@@ -228,7 +228,7 @@ export class City {
     const brick = mix(vec3(0.21, 0.095, 0.058), vec3(0.24, 0.215, 0.18), frame);
     const plaster = mix(vec3(0.33, 0.27, 0.19), vec3(0.25, 0.22, 0.2), step(0.8, seed));
     const dark = mix(float(1), float(0.35), pane.mul(tiny.oneMinus()).mul(wallOnly));
-    const wall = mix(brick, plaster, step(0.55, seed)).mul(noise(vec2(across.div(23), local.y.div(31)).add(seed)).g.mul(0.7).add(0.6)).mul(dark);
+    const wall = mix(brick, plaster, step(0.55, seed)).mul(noise(vec2(across.div(23), local.y.div(31)).add(seed)).g.mul(0.8).add(0.35)).mul(dark);
     // street light washes up the walls from below, more of it on busy corners
     const street = vec3(1, 0.5, 0.19).mul(exp(local.y.max(0).div(-9)).mul(fract(seed.mul(13.1)).mul(1.2).add(0.4)).add(0.05));
     const air = mist(space, at.xyz);

@@ -29,7 +29,7 @@ export class Desert {
   private readonly heights: Float32Array;
 
   constructor(private readonly space: EgyptSpace, low: boolean) {
-    this.n = low ? 180 : 260;
+    this.n = low ? 170 : 224;
     this.heights = new Float32Array((this.n + 1) ** 2);
   }
 
