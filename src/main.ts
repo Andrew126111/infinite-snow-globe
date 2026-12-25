@@ -27,7 +27,7 @@ function pickQuality(): QualityLevel {
 /** The order of worlds. A globe someone made puts its own world first. */
 function route(first: string | undefined): WorldSpec[] {
   const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
-  const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: 34, engraving: 'The city that never melts' };
+  const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: 38, engraving: 'New York, one second to midnight' };
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
   return first === 'drowned' ? [desk, drowned, city] : [desk, city, drowned];
 }

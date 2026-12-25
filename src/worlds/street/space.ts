@@ -23,6 +23,9 @@ export const STREET = {
   core: 30,
 } as const;
 
+/** The tower with the countdown, where the avenue splits. Width, depth and z of its middle, metres. */
+export const TOWER = { z: -192, w: 9.4, d: 14 } as const;
+
 /** Radius of the round plate the model stands on, metres. */
 export const DISC = 39.2;
 
@@ -63,6 +66,10 @@ export class StreetSpace {
   readonly tram = uniform(new THREE.Vector4(2.35, 1.1, -400, 0));
   /** warm light from the desk lamp of the world outside, only while this is a model in a globe */
   readonly deskLight = uniform(1);
+  /** light of the countdown board and the ball on the street, seen from the north */
+  readonly beacon = uniform(new THREE.Vector3());
+  /** light from the sky: fireworks */
+  readonly flash = uniform(new THREE.Vector3());
   readonly moon = new THREE.DirectionalLight(new THREE.Color(0.5, 0.66, 1), 0.6);
   readonly lightsNode: N;
   /** glow of the lit windows of each side, with mips = blurrier */
@@ -181,7 +188,7 @@ export class StreetSpace {
    * it rises house by house, outwards, just behind the growing edge of the ground.
    */
   private rise(p: N, home: N): N {
-    return vec3(p.x, max(p.y.sub(this.grown(home).oneMinus().mul(30)), min(p.y, -0.4)), p.z);
+    return vec3(p.x, max(p.y.sub(this.grown(home).oneMinus().mul(55)), min(p.y, -0.4)), p.z);
   }
 
   /** Vertex stage for every street material. `move` can displace the point first (cloth, trams). */
@@ -284,7 +291,21 @@ export class StreetSpace {
     total.addAssign(albedo.mul(spill).mul(0.2));
     // sharp-ish reflections on wet and glossy things
     const f = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(n, v)), 0, 1), 5))).mul(rough.oneMinus().mul(rough.oneMinus()));
-    total.addAssign(this.mirror(p, reflect(v.negate(), n), rough).mul(f));
+    const bounce = reflect(v.negate(), n).toVar();
+    total.addAssign(this.mirror(p, bounce, rough).mul(f));
+    if (!this.sea) {
+      total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
+      const to = vec3(0, 21, TOWER.z + 8).sub(p).toVar();
+      const gap2 = dot(to, to).toVar();
+      const front = smoothstep(0, 4, to.z.negate());
+      total.addAssign(albedo.mul(this.beacon).mul(clamp(dot(n, to.div(gap2.sqrt())).mul(0.7).add(0.3), 0, 1)).mul(float(900).div(gap2.add(500))).mul(front));
+      // the board mirrored in the wet road: a long warm streak, wider the rougher the ground is
+      const run = to.z.div(bounce.z.min(-0.04)).toVar();
+      const hit = p.add(bounce.mul(run)).toVar();
+      const soft = rough.mul(run).mul(0.35).add(0.6).toVar();
+      const seen = smoothstep(soft.add(4.3), max(float(4.3).sub(soft), 0), abs(hit.x)).mul(smoothstep(soft.mul(2.2).add(2.6), 0, abs(hit.y.sub(19.6))));
+      total.addAssign(this.beacon.mul(seen).mul(float(4.3).div(soft.add(4.3))).mul(9).mul(f).mul(front).mul(step(bounce.z, -0.04)));
+    }
     // the lamp of the room outside shines into the globe
     const desk = normalize(vec3(-0.45, 0.75, 0.4));
     total.addAssign(albedo.mul(vec3(1, 0.66, 0.38)).mul(clamp(dot(n, desk), 0, 1).mul(0.8).add(0.1)).mul(this.deskLight));

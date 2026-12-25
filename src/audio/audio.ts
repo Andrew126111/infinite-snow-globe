@@ -503,10 +503,40 @@ export class GlobeAudio {
       case 'letters':
         [81, 86, 88, 93].forEach((n, i) => this.bell(n, t + i * 0.11, 0.1, out));
         break;
+      case 'count': // a street full of people saying one number
+        for (const [f, q, loud] of [[520, 3, 0.7], [1150, 4, 0.4], [240, 2, 0.8]] as const) this.burst('white', t, 0.2, loud, this.filter('bandpass', f * (0.94 + this.random() * 0.12), q), out);
+        this.bell(74, t, 0.12, out);
+        break;
+      case 'midnight':
+        this.cheer(t);
+        break;
       case 'whale':
         this.song(t, out);
         break;
     }
+  }
+
+  /** The new year: a roar that rolls down the street, bells over it, horns somewhere behind. */
+  private cheer(t: number): void {
+    const c = this.ctx!;
+    for (const [f, q, loud] of [[430, 1.1, 0.34], [900, 1.6, 0.26], [1900, 1.4, 0.1]] as const) {
+      const s = c.createBufferSource();
+      s.buffer = this.buffers.get('white')!;
+      s.loop = true;
+      const band = this.filter('bandpass', f, q);
+      const g = this.amp(0, this.effects);
+      g.connect(this.amp(0.35, this.echo));
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(loud, t + 0.35);
+      // voices come and go, so it breathes instead of hissing
+      for (let i = 1; i < 26; i++) g.gain.linearRampToValueAtTime(loud * (0.55 + this.random() * 0.45) * Math.exp(-i * 0.09), t + 0.35 + i * 0.32);
+      g.gain.linearRampToValueAtTime(0, t + 9.6);
+      s.connect(band).connect(g);
+      s.start(t, this.random());
+      s.stop(t + 9.7);
+    }
+    [62, 69, 74, 77, 81].forEach((n, i) => { for (let k = 0; k < 3; k++) this.bell(n, t + 0.05 + i * 0.27 + k * 1.75, 0.2 * (1 - k * 0.22), this.effects); });
+    for (const [n, at] of [[58, 0.7], [62, 1.6], [57, 3.1]] as const) this.tone('sawtooth', hz(n), t + at, 1).connect(this.filter('lowpass', 700)).connect(this.envelope(t + at, 0.09, 0.05, 0.6, this.echo));
   }
 
   /** Humpback phrases: long glides with a throaty edge. */

@@ -1,6 +1,7 @@
 import { rng } from '../../core/math';
 import { Mesher } from './mesher';
-import { STREET, type StreetSpace } from './space';
+import { STREET, type StreetSpace, TOWER } from './space';
+import { buildTower } from '../newyork/tower';
 
 export const WALLS = ['brickA', 'brickB', 'brickC', 'plasterA', 'plasterB', 'plasterC', 'stone'] as const;
 export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'skylight' | 'sign' | 'cloth' | 'mural';
@@ -581,6 +582,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
         await breathe();
       }
     }
+  if (snow) buildTower(meshers(chunkAt('far', TOWER.z), -TOWER.z));
   space.finishGlow();
   return plan;
 }
