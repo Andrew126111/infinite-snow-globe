@@ -12,15 +12,33 @@ import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, 
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
+import { Fireworks } from './fireworks';
+import { barriers } from './newyork/barriers';
+import { Confetti } from './newyork/confetti';
+import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
+import { parkingAllowed } from './newyork/kerbside';
+import { People } from './newyork/people';
+import { skyline } from './newyork/skyline';
+import { TowerLights } from './newyork/tower';
+import { traffic } from './newyork/traffic';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 
 /** When the street folds, as fractions of this world's track. */
-const FOLD = { start: 0.36, full: 0.52, hold: 0.67, end: 0.79 };
+const FOLD = { start: 0.33, full: 0.47, hold: 0.58, end: 0.69 };
+
+/** Seconds this world lasts at walking speed; `main.ts` uses it for the track. */
+export const CITY_SECONDS = 38;
+/** The moment of the show that hangs in the sky: four seconds before its biggest shells. */
+const FREEZE = 52.4;
 
 const globeAt = roomGlobe();
 
 /**
- * World 1: a city street at 2 am in the snow.
+ * World 1: New York, in the last minute of the year.
+ *
+ * The seconds pass only while you travel. At "1" they stop: snow and paper hang in the air, the
+ * street folds up into the sky, and the tower with the countdown hangs down towards you. Midnight
+ * strikes when the street lies flat again.
  *
  * What a photo of this would show: wheel tracks and grey slush with lamp light smeared in the wet
  * parts; snow on every ledge, thicker where wind drops it; a few warm windows in dark walls with
@@ -36,21 +54,38 @@ export class CityWorld implements World {
   readonly gateProbe = globeAt.clone().add(new THREE.Vector3(0, 0.12, 0));
   readonly rail = new Rail([
     { t: 0, pos: [0.6, 5.4, 25], look: [0, 4.2, -2], fov: 56 },
-    { t: 0.08, pos: [0.1, 2.1, 12], look: [0, 2.9, -16], fov: 52 },
-    { t: 0.24, pos: [-1.5, 1.72, -15], look: [0.5, 2.5, -46], fov: 50 },
-    { t: 0.37, pos: [-0.9, 2.3, -40], look: [0, 5.5, -76], fov: 52 },
-    // the fold: tip the head back and follow the street over the top
-    { t: 0.46, pos: [-0.2, 5.4, -60], look: [0, 19, -92], fov: 60 },
-    { t: 0.55, pos: [0, 9, -79], look: [0, 50, -112], fov: 74, roll: 0.05 },
-    { t: 0.64, pos: [0, 11.5, -99], look: [0, 60, -124], fov: 76, roll: -0.12 },
-    { t: 0.73, pos: [1.2, 11, -122], look: [-3, 20, -160], fov: 60, roll: -0.07 },
-    { t: 0.81, pos: [2.6, 9.6, -144], look: [-7.5, 9.6, -167], fov: 50, roll: 0.03 },
-    { t: 0.89, pos: [0.4, 9.0, -162.5], look: [-9, 8.8, -168], fov: 47 },
-    { t: 0.955, pos: [-8.3, 8.95, -168], look: [-12.2, 8.35, -167.98], fov: 44 },
+    { t: 0.07, pos: [0.1, 2.1, 12], look: [0, 4.4, -16], fov: 52 },
+    { t: 0.21, pos: [-1.3, 1.72, -15], look: [0, 6.2, -46], fov: 48 },
+    { t: 0.33, pos: [-0.9, 2.3, -40], look: [0, 9.5, -76], fov: 50 },
+    // the last second: tip the head back and follow the street over the top, to the tower hanging above
+    { t: 0.41, pos: [-0.2, 5.4, -60], look: [0, 23, -92], fov: 62 },
+    { t: 0.49, pos: [0, 9, -79], look: [0, 60, -104], fov: 76, roll: 0.05 },
+    { t: 0.57, pos: [0, 11.5, -99], look: [0, 66, -124], fov: 78, roll: -0.12 },
+    { t: 0.64, pos: [0.6, 7.6, -115], look: [0, 27, -152], fov: 66, roll: -0.07 },
+    // midnight, down among the people
+    { t: 0.7, pos: [0.4, 3.6, -122], look: [0, 24, -190], fov: 66 },
+    { t: 0.77, pos: [0.5, 3.5, -130], look: [0, 24.5, -190], fov: 66 },
+    { t: 0.84, pos: [2.6, 9.6, -147], look: [-7.5, 9.6, -167], fov: 50, roll: 0.03 },
+    { t: 0.905, pos: [0.4, 9.0, -162.5], look: [-9, 8.8, -168], fov: 47 },
+    { t: 0.962, pos: [-8.3, 8.95, -168], look: [-12.2, 8.35, -167.98], fov: 44 },
     { t: 1, pos: [globeAt.x + 0.47, globeAt.y + 0.2, globeAt.z + 0.03], look: [globeAt.x, globeAt.y + 0.115, globeAt.z], fov: 36 },
   ]);
 
   private readonly scope = new AssetScope();
+  private lights!: TowerLights;
+  private confetti!: Confetti;
+  private fireworks!: Fireworks;
+  private people!: People;
+  /** world seconds the show has run since it was frozen */
+  private after = 0;
+  /** when the last extra shell went up, on the same clock */
+  private extra = 0;
+  private readonly flash = new THREE.Vector3();
+  /** world seconds lost while time stood still */
+  private lost = 0;
+  private left = 60;
+  /** seconds since midnight struck, -1 before */
+  private since = -1;
   private readonly space = new StreetSpace();
   private plan!: StreetPlan;
   private signs: Signs | null = null;
@@ -72,23 +107,38 @@ export class CityWorld implements World {
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
     scene.environmentIntensity = 0.85;
 
-    this.plan = await buildHouses(ctx, scope, space, { seed: 2025, lit: 0.42 }, { core: scene, far: this.far, near: this.near });
+    this.plan = await buildHouses(ctx, scope, space, { seed: 2025, lit: 0.55 }, { core: scene, far: this.far, near: this.near });
     const ground = await buildGround(scope, space, false);
     for (const c of [...ground.children]) (c.name === 'core' ? scene : c.name === 'near' ? this.near : this.far).add(c);
     await ctx.breathe();
     const lampSets = await lamps(scope, space, false);
-    const things = await clutter(scope, space, false);
+    const cars = traffic(space);
+    const things = await clutter(scope, space, false, (side, z) => parkingAllowed(side, z) && !cars.busy(side, z));
     await ctx.breathe();
     const iron = ironwork(space, false);
     this.signalPhase = iron.phase;
-    scene.add(lampSets.core, things.core, iron.core);
-    this.far.add(lampSets.far, things.far, iron.far);
+    scene.add(lampSets.core, things.core, iron.core, cars.core);
+    this.far.add(lampSets.far, things.far, iron.far, cars.far);
     this.far.add(tram(space, false));
+
+    await ctx.breathe();
+    this.lights = new TowerLights(space, newYear(new Date()));
+    this.far.add(this.lights.group, skyline(space));
+    await ctx.breathe();
+    this.fireworks = new Fireworks('new-york', ctx.gpu.level, { origin: [0, 0, -430], scale: 1.4 });
+    this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
+    this.far.add(this.fireworks.group);
+    await ctx.breathe();
+    this.people = await People.create(space, ctx.gpu.level, this.plan, scene, () => ctx.breathe());
+    const fence = barriers(scope, space);
+    scene.add(fence.core);
+    this.far.add(fence.far);
 
     this.steamBoost = uniform(0);
     const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(-3.0, 0.02, -47), new THREE.Vector3(1.0, 0.02, -88), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
-    scene.add(steamVents(space, vents.slice(0, 2), this.steamBoost));
-    this.far.add(steamVents(space, vents.slice(2), this.steamBoost));
+    const hot = cars.steam;
+    scene.add(steamVents(space, [...vents.slice(0, 2), ...hot.filter((p) => p.z > -STREET.core)], this.steamBoost));
+    this.far.add(steamVents(space, [...vents.slice(2), ...hot.filter((p) => p.z <= -STREET.core)], this.steamBoost));
     this.near.add(alarmLights(space));
     this.blizzard = blizzard(space, (p) => space.air(p).mul(0.6).add(space.fogColor.mul(2.2)));
     this.near.add(this.blizzard);
@@ -122,10 +172,12 @@ export class CityWorld implements World {
 
     this.sky = skyDome((d) => this.skyColor(d), space.presence.mul(2).min(1));
     this.air = new AirParticles(ctx.gpu.quality.airParticles, space, false, (p) => space.air(p).mul(0.8).add(space.fogColor.mul(2.6)));
+    this.confetti = new Confetti({ low: 2200, medium: 7000, high: 14000 }[ctx.gpu.level], space, (p) => space.air(p).mul(0.75).add(space.fogColor.mul(2.2)).add(space.beacon.mul(0.05)));
+    this.near.add(this.confetti.mesh);
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
 
-    this.room = await apartment(ctx, scope, space.time);
+    this.room = await apartment(ctx, scope, space.time, newYear(new Date()));
     this.far.add(this.room.group);
   }
   private blizzard!: THREE.Mesh;
@@ -158,13 +210,18 @@ export class CityWorld implements World {
 
   enter(): void {
     this.tramZ = -150;
+    this.left = 60;
   }
   exit(): void {}
 
   update(f: FrameInfo): void {
     const s = this.space;
     const p = f.presence;
-    s.time.value = f.time;
+    const t = p < 1 ? 0 : f.t;
+    const pace = flow(t);
+    const dt = f.simDt * pace;
+    this.lost += f.simDt - dt;
+    s.time.value = f.time - this.lost;
     s.presence.value = p;
     s.storm.value = f.storm;
     s.deskLight.value = 0.62 * (1 - smoothstep(0.15, 0.95, p));
@@ -178,40 +235,102 @@ export class CityWorld implements World {
     this.air.mesh.visible = p > 0.3;
 
     // the fold: it follows the camera, so you always stand on a flat piece of street
-    const t = f.t;
     const fold = p < 1 ? 0 : smoothstep(FOLD.start, FOLD.full, t) * (1 - smoothstep(FOLD.hold, FOLD.end, t));
     s.curl.value = Math.max(1e-5, fold / 37);
-    s.fogDensity.value = lerp(0.0098, 0.0055, fold);
+    s.fogDensity.value = lerp(0.0074, 0.0052, fold);
     // eyes adjust from the dark street to the lit room
-    this.look.exposure = p < 1 ? 1.5 : lerp(1.5, 1.2, smoothstep(0.86, 0.97, t));
+    this.look.exposure = p < 1 ? 1.5 : lerp(1.5, 1.2, smoothstep(0.88, 0.97, t));
+    // midnight is a wide picture: people in front and the sky behind them, both fairly sharp
+    this.look.aperture = lerp(0.28, 0.09, smoothstep(0.62, 0.69, t) * (1 - smoothstep(0.8, 0.87, t)));
     s.lean.value = 0.3 * fold;
     s.curlStart.value = f.pose.pos.z - lerp(26, 7, smoothstep(0, 1, fold));
 
     // the tram comes towards you, passes on the right, then waits out of sight
-    if (p >= 1) this.tramZ += f.simDt * 8.5;
-    if (this.tramZ > STREET.zNear + 20) this.tramZ = -290;
+    if (p >= 1) this.tramZ = Math.min(this.tramZ + dt * 8.5, STREET.zNear + 20);
     s.tram.value.z = this.tramZ;
     this.hums[0]!.point.set(s.tram.value.x, 1.2, this.tramZ);
-    this.hums[0]!.loud = p >= 1 ? 1 : 0;
-    s.tram.value.w = p >= 1 ? smoothstep(-300, -230, this.tramZ) : 0;
+    this.hums[0]!.loud = p >= 1 && this.tramZ < STREET.zNear ? pace : 0;
+    s.tram.value.w = p >= 1 && this.tramZ < STREET.zNear ? 1 : 0;
 
     // traffic light: green, amber, red
-    const cycle = f.time % 17;
+    const cycle = s.time.value % 17;
     this.signalPhase.value = cycle < 7 ? 2 : cycle < 9 ? 1 : 0;
     this.touch.update(f.simDt, f.calm);
+    this.midnight(f, t, dt);
     this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.steamBoost.value = this.touch.steam;
 
-    this.air.update(f.simDt, f.pose.pos);
+    this.air.update(dt, f.pose.pos);
     this.follow(f.pose, p);
-    this.room.lamp.intensity = 3 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
+    this.room.lamp.intensity = 3.9 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
   }
 
+  /** Countdown, ball, paper and the light they throw on the street. */
+  private midnight(f: FrameInfo, t: number, dt: number): void {
+    const inside = f.presence >= 1;
+    const left = secondsLeft(t);
+    this.lights.update(left, ballDrop(t), f.calm);
+    if (inside && left !== this.left && this.left - left === 1) {
+      if (left === 0) this.cue?.('midnight', this.lights.ballAt, 1);
+      else if (left <= 10) this.cue?.('count', this.lights.ballAt, 0.4 + (10 - left) * 0.06);
+    }
+    this.left = left;
+    // they get louder with every number; at midnight the wave starts just ahead of you
+    if (left === 0 && this.since < 0) this.people.cheerFrom(f.pose.pos.z - 14);
+    const cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
+    this.people.update(dt, this.space.time.value as number, f.pose.pos, f.presence, cheer, f.calm);
+    this.space.litter.value = f.presence * (0.1 + 0.3 * smoothstep(0.1, 0.3, t) + 0.35 * smoothstep(0, 6, this.since));
+    this.since = left === 0 ? (this.since < 0 ? 0 : this.since + dt) : -1;
+    // the room's window is all you see at the end, so the street may go quiet by then
+    const party = left === 0 ? 1 : 0;
+    this.space.beacon.value.set(1, 0.56, 0.22).multiplyScalar(f.presence * (0.85 + 0.75 * party));
+    this.fireSky(f, t, dt, inside);
+    this.space.flash.value.copy(this.flash);
+    const early = 0.3 * smoothstep(0.12, 0.3, t);
+    this.confetti.update(dt, inside && t < 0.965 ? Math.min(1, early + party * 0.78 * smoothstep(0, 1.2, this.since)) : 0, f.pose.pos);
+    // look up at midnight, and do not rush past it
+    // at the board, not the ball: then the sky above and the people below are both in the picture
+    this.attention.point.set(0, 25, this.lights.ballAt.z);
+    this.attention.weight = inside ? 0.5 * smoothstep(0.66, 0.7, t) * (1 - smoothstep(0.76, 0.81, t)) : 0;
+  }
+  /** Fireworks behind the tower, and how much of their light reaches the street. */
+  private fireSky(f: FrameInfo, t: number, dt: number, inside: boolean): void {
+    const fw = this.fireworks;
+    this.after = t < NIGHT.stop ? 0 : this.after + dt;
+    // the written show ends with its biggest shells and then lets the smoke clear; tonight nobody waits
+    if (this.after > 5.5 && this.after < 12 && this.after > this.extra + 0.55) {
+      this.extra = this.after;
+      const i = Math.round(this.after * 7);
+      fw.launchAt(new THREE.Vector3(Math.sin(i * 2.4) * 150, 215 + Math.sin(i * 5.1) * 70, -430), FREEZE + this.after);
+    }
+    if (this.after === 0) this.extra = 0;
+    fw.fade.value = inside ? smoothstep(0.255, 0.275, t) : 0;
+    fw.update(showTime(t, CITY_SECONDS, FREEZE, this.after), f.pose.pos, f.calm);
+    this.flash.copy(fw.lightAmbient.value);
+    const at = fw.lightAt.array as THREE.Vector4[];
+    const colour = fw.lightColour.array as THREE.Vector4[];
+    at.forEach((p, i) => {
+      const c = colour[i]!;
+      const d2 = (p.x - f.pose.pos.x) ** 2 + (p.y - f.pose.pos.y) ** 2 + (p.z - f.pose.pos.z) ** 2 + p.w;
+      this.flash.add(new THREE.Vector3(c.x, c.y, c.z).divideScalar(Math.max(d2, 1)));
+    });
+    // stronger than the real thing: what the eye remembers is the street changing colour
+    this.flash.multiplyScalar((fw.lightPower.value as number) * fw.fade.value * 2.6);
+    // bends over like film, so a big shell lights the street without bleaching it
+    this.flash.divideScalar(1 + 0.6 * Math.max(this.flash.x, this.flash.y, this.flash.z));
+  }
+  readonly attention = { point: new THREE.Vector3(), weight: 0 };
+
   tap(t: Tap): boolean {
-    return this.touch.tap(t, this.cue);
+    if (this.people.tap(t, this.cue) || this.touch.tap(t, this.cue)) return true;
+    // after midnight the sky is yours: a tap sends up a shell. Before that it calls the giant hand.
+    const at = this.since > 0 ? Fireworks.aim(t, 330) : null;
+    if (!at) return false;
+    this.fireworks.launchAt(at, FREEZE + this.after, { from: new THREE.Vector3(at.x * 0.8, 0, at.z) });
+    return true;
   }
   touchable(t: Tap): boolean {
-    return this.touch.find(t) !== null;
+    return this.people.find(t) || this.touch.find(t) !== null;
   }
 
   private culled = true;
@@ -220,7 +339,9 @@ export class CityWorld implements World {
     if (on === this.culled) return;
     this.culled = on;
     for (const c of this.far.children) c.traverse((o) => {
-      if (!(o as THREE.InstancedMesh).isInstancedMesh) o.frustumCulled = on;
+      // things that place themselves in the shader (ball, tram, halos) must never be culled
+      o.userData.cull ??= o.frustumCulled;
+      if (!(o as THREE.InstancedMesh).isInstancedMesh) o.frustumCulled = on && o.userData.cull;
     });
   }
 
@@ -236,6 +357,9 @@ export class CityWorld implements World {
 
   dispose(): void {
     this.signs?.dispose();
+    this.lights.dispose();
+    this.fireworks.dispose();
+    this.people.dispose();
     disposeTree(this.scene);
     this.space.dispose();
     this.scope.dispose();

@@ -104,7 +104,7 @@ export async function lamps(scope: AssetScope, space: StreetSpace, drowned: bool
 }
 
 /** Parked cars under covers, hydrants, bins: the clutter that makes a street a street. */
-export async function clutter(scope: AssetScope, space: StreetSpace, drowned: boolean): Promise<{ core: THREE.Group; far: THREE.Group; cars: THREE.Vector3[] }> {
+export async function clutter(scope: AssetScope, space: StreetSpace, drowned: boolean, free: (side: number, z: number) => boolean = () => true): Promise<{ core: THREE.Group; far: THREE.Group; cars: THREE.Vector3[] }> {
   const random = rng(31);
   const cars: THREE.Vector3[] = [];
   const carsCore: THREE.Matrix4[] = [];
@@ -113,6 +113,7 @@ export async function clutter(scope: AssetScope, space: StreetSpace, drowned: bo
     for (let z = 24; z > -260; z -= 5.6 + random() * 5) {
       if (random() < 0.45 || Math.abs(z - CROSSING.z) < 10 || Math.abs(z) < 3) continue;
       const m = at(side * 3.98 + (random() - 0.5) * 0.14, 0.02, z, (side < 0 ? 0 : Math.PI) + (random() - 0.5) * 0.05, 0.96 + random() * 0.08);
+      if (!free(side, z)) continue;
       cars.push(new THREE.Vector3(side * 3.98, 0.9, z));
       (z > -STREET.core ? carsCore : carsFar).push(m);
     }

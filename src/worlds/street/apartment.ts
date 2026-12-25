@@ -4,6 +4,7 @@ import { noise } from '../../materials/noise';
 import { type N, float, mix, positionLocal, smoothstep, uv, vec2, vec3, abs } from '../../core/tsl';
 import { curtain, deskTop, metricBox, metricUv, mug, notebook, shadowed } from '../room/props';
 import type { WorldContext } from '../types';
+import { furnish } from '../newyork/home';
 import { HERO } from './buildings';
 import { STREET } from './space';
 
@@ -15,10 +16,10 @@ export const roomOrigin = (): THREE.Vector3 => new THREE.Vector3(-STREET.front -
 export const roomGlobe = (): THREE.Vector3 => roomOrigin().add(new THREE.Vector3(ROOM.deskX, ROOM.deskTop, 0.05));
 
 /**
- * Someone's room at 2 am: lamp on, book open, window up despite the snow, and a globe on the desk.
+ * Someone's room at midnight: lamp on, book open, window up despite the snow, and a globe on the desk.
  * Real geometry, because the camera flies through it.
  */
-export async function apartment(ctx: WorldContext, scope: AssetScope, time: N): Promise<{ group: THREE.Group; lamp: THREE.PointLight; blow: { value: number } }> {
+export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, year: number): Promise<{ group: THREE.Group; lamp: THREE.PointLight; blow: { value: number } }> {
   const g = new THREE.Group();
   g.position.copy(roomOrigin());
   const [wood, plasterSet, boards, books, chair, clock] = await Promise.all([
@@ -151,8 +152,8 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N): 
   clock.rotation.y = Math.PI / 2;
   clock.scale.setScalar(0.6);
   shadowed(clock);
-  chair.position.set(-1.3, 0, 1.65);
-  chair.rotation.y = -2.2;
+  chair.position.set(-2.75, 0, 1.62);
+  chair.rotation.y = 2.35;
   shadowed(chair);
   g.add(row, chair);
 
@@ -175,6 +176,8 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N): 
   mat.position.set(-1.7, 0.008, -0.1);
   mat.receiveShadow = true;
   g.add(shadowed(frame), print, mat);
+  await ctx.breathe();
+  g.add(furnish(scope, wood, ROOM, time, year));
 
   g.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardNodeMaterial | undefined;

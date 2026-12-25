@@ -93,3 +93,16 @@ export function noiseTexture(): THREE.DataTexture {
 
 /** Samples the shared noise. */
 export const noise = (st: N): N => texture(noiseTexture(), st);
+
+/** The same lookup on the processor (r and g only): bilinear, wrapping, like the graphics chip at full detail. */
+export function noiseAt(u: number, v: number): [number, number] {
+  const data = noiseTexture().image.data as Uint8Array;
+  const x = u * SIZE - 0.5;
+  const y = v * SIZE - 0.5;
+  const [ix, iy] = [Math.floor(x), Math.floor(y)];
+  const [fx, fy] = [x - ix, y - iy];
+  const wrap = (i: number): number => ((i % SIZE) + SIZE) % SIZE;
+  const get = (i: number, j: number, c: number): number => data[(wrap(iy + j) * SIZE + wrap(ix + i)) * 4 + c]! / 255;
+  const mixed = (c: number): number => (get(0, 0, c) * (1 - fx) + get(1, 0, c) * fx) * (1 - fy) + (get(0, 1, c) * (1 - fx) + get(1, 1, c) * fx) * fy;
+  return [mixed(0), mixed(1)];
+}

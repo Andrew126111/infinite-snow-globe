@@ -2,14 +2,16 @@
 
 ![A glass snow globe on a dark desk at night, with a snowy city street inside it](docs/hero.jpg)
 
-A snow globe you can pick up, shake, and fly into. The camera smashes through the glass and you are standing, full size, in the tiny street you were just holding. Walk on, through a lit window, into a room where another globe is waiting with another world in it. The whole thing is one continuous shot: no cuts, no fades, no loading screens.
+A snow globe you can pick up, shake, and fly into. The camera smashes through the glass and you are standing, full size, in the tiny street you were just holding: New York, in the last minute of the year. Walk on, through a lit window, into a room where another globe is waiting with another world in it. The whole thing is one continuous shot: no cuts, no fades, no loading screens.
 
 It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 
 | | |
 | --- | --- |
-| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A street of houses that curls up overhead until roofs hang above you](docs/fold.jpg) |
-| **The dive.** Every shard bends and splits the light of the city behind it. | **Snow city.** The street folds up into the sky. |
+| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A crowd fills a snowy street below a tower that shows 2027, with fireworks above it](docs/newyork.jpg) |
+| **The dive.** Every shard bends and splits the light of the city behind it. | **New York.** You are the clock: the seconds only pass while you walk. |
+| ![The street curls up overhead, with its crowd still standing on it](docs/fold.jpg) | ![A room with a lit tree, a bookcase, a paper banner and a snow globe on the desk](docs/room.jpg) |
+| **The last second.** Everything stops, and the street folds up into the sky. | **The way out.** Through an open window, to the next globe. |
 | ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
 | **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
 
@@ -29,7 +31,7 @@ You need Node 22 or newer. Click or press a key once and the sound starts.
 | Travel, dive, go back | scroll | swipe up / down | `W` `S` or `↑` `↓` |
 | Look around | drag | swipe sideways | `A` `D` or `←` `→` |
 | Pick up and shake the globe | drag the globe | drag the globe | |
-| Touch things (lamps, cars, windows, the tram, fish) | click | tap | |
+| Touch things (people, lamps, cars, windows, the tram, fish) | click | tap | |
 | Let your own giant hand shake the world | click the sky | tap the sky | `Space` |
 | Go straight in | | | `Enter` |
 | Mute | button | button | `M` |
@@ -62,7 +64,13 @@ Snow in the globe is a compute shader ([`flakes.ts`](src/globe/flakes.ts)). The 
 
 [`buildings.ts`](src/worlds/street/buildings.ts) plans and builds the houses from a seed: brick bonds, stone sills, cornices, fire escapes, shop fronts, snow on every ledge. There are no rooms behind the windows. The glass shader follows the view ray into an imaginary room with walls, a lamp, furniture, curtains and sometimes someone awake.
 
-The street folds in the vertex shader. Lighting is worked out with the *unfolded* positions, so a lamp keeps lighting its own bit of pavement while both hang above you. The drowned city is the same generator with water, silt, kelp and light from above.
+When you break the glass, the part of the city that did not fit in the globe rises out of the snow, house by house.
+
+The street folds in the vertex shader. Lighting is worked out with the *unfolded* positions, so a lamp keeps lighting its own bit of pavement while both hang above you. The countdown is a function of how far you have walked ([`midnight.ts`](src/worlds/newyork/midnight.ts)). At "1" the world's clock almost stops. Snow, confetti and steam are all formulas of that clock, so they hang in the air and can be walked through. Midnight strikes when the street lies flat again.
+
+The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose is worked out from the time, so they freeze and move on with everything else. New York has one crowd for each stretch of the street, and only the stretches near you are drawn. The fireworks ([`fireworks/`](src/worlds/fireworks)) are written down in advance, so the same moment always gives the same sky, forwards or backwards. Their sound arrives late, at 343 metres per second.
+
+The drowned city is the same generator with water, silt, kelp and light from above.
 
 ### Worlds as modules
 
@@ -87,7 +95,7 @@ Measured on the development Mac, 1440 × 810, medium quality (what a desktop wit
 | First picture, empty cache, 25 Mbit/s | 1.5 s, 2.8 MB |
 | First picture, 9 Mbit/s | 3.2 s |
 | City visible in the globe, 25 / 9 Mbit/s | 6–8 s / 13 s, 10.9 MB in total |
-| Draw calls on the desk / in the streets / in the dive | about 180 / 350–480 / 425 |
+| Draw calls on the desk / in the streets / in the dive | about 180 / 400–500 / 425 |
 | Triangles in the streets | 2.0–2.9 million |
 | Particles, low / medium / high | 16,000 / 62,000 / 200,000 |
 | Textures and geometries after lap one and lap two | identical |
@@ -96,7 +104,9 @@ Full cost of one frame on an Apple M2 at laptop sharpness (1440 × 810 at 2x, me
 
 | Desk | Dive, at the impact | Street | Street folding | Whale |
 | --- | --- | --- | --- | --- |
-| 10.5 ms | 22 ms | 17 ms | 13 ms | 12 ms |
+| 11 ms | 19.5 ms | 22 ms | 21 ms | 12 ms |
+
+That test finishes each frame before it starts the next. A browser overlaps them, and then the impact takes 15.7 ms at worst. New York, with up to 800 people and the fireworks, takes 12.5 to 15.4 ms that way.
 
 The impact was 95 ms at first. The big savings: whole and flying glass are separate draws, the lens blurs only what is blurry, and globes out of sight are not drawn. Worlds are built in 5 ms slices between frames, so loading does not freeze the picture. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
 
@@ -110,7 +120,7 @@ runs types, lint, unit tests and the build. `npm run e2e` drives the site in you
 
 ## Roadmap
 
-- **More worlds:** a living desert, a paper world, clockwork, a storm made of sound, an upside-down forest, breaking reality, a black hole, and home.
+- **The same midnight in more places:** Tokyo, China, Hoi An, Egypt and Kingston, and then home.
 - **Time control:** hold to slow the snow, or turn day into night.
 - **Someone with a red umbrella,** hidden in every world.
 - **Photo mode,** and a shelf for the globes you have visited.

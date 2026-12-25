@@ -199,7 +199,7 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
     const q = plane(depth.mul(0.42)).toVar();
     const sofa = step(abs(q.x.sub(0.6)), 0.85).mul(step(q.y, smoothstep(0.85, 0.75, abs(q.x.sub(0.6))).mul(0.13).add(-0.02)));
     const plant = step(0.6, rnd(7)).mul(step(length(vec2(q.x.add(0.95), q.y.sub(0.35)).mul(vec2(1, 0.75))), noise(vec2(q.x, q.y).mul(0.55).add(seed)).g.mul(0.62).add(0.02)));
-    const here = max(step(0.72, rnd(8)), called).mul(isShop.oneMinus()).toVar();
+    const here = max(step(drowned ? 0.72 : 0.5, rnd(8)), called).mul(mix(float(1), step(0.55, rnd(15)), isShop)).toVar();
     const walk = sin(space.time.mul(0.16).add(seed.mul(60))).mul(0.55).mul(called.oneMinus()).toVar();
     const person = plane(depth.mul(mix(float(0.3), float(0.1), called))).toVar();
     const px = person.x.sub(walk).toVar();
@@ -223,6 +223,33 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
     const room = surface.mul(falloff).mul(corner).mul(shade.mul(0.85).oneMinus()).add(vec3(bulb).mul(tv.oneMinus())).toVar();
     room.assign(mix(room, vec3(0.012), figure.mul(0.94)));
     room.assign(mix(room, curtainColor.mul(folds).mul(0.42), cover.mul(0.93)));
+    if (!drowned) {
+      // the shop window itself: goods on a cloth close behind the pane, under a string of small lamps
+      const near = plane(float(0.42)).toVar();
+      const slot = near.x.add(seed.mul(7)).div(0.36).toVar();
+      const id = floor(slot).add(floor(seed.mul(900))).toVar();
+      const hx = abs(fract(slot).sub(0.5)).mul(0.36).toVar();
+      const tall = hash(id.add(1)).mul(0.62).add(0.2).toVar();
+      const y = near.y.sub(0.2).toVar();
+      const up = y.div(tall).toVar();
+      const kind = hash(id.add(2)).toVar();
+      const box = float(0.13);
+      const bottle = mix(float(0.075), float(0.025), smoothstep(0.55, 0.72, up));
+      const ball = sin(up.clamp(0, 1).mul(3.14)).mul(0.15);
+      const wide = select(kind.lessThan(0.4), box, select(kind.lessThan(0.7), bottle, ball));
+      const thing = smoothstep(0.004, 0, hx.sub(wide)).mul(step(0, y)).mul(step(y, tall)).mul(step(0.14, hash(id.add(3))));
+      const cloth = step(y, 0);
+      const hue = hash(id.add(4));
+      const colour = mix(mix(vec3(0.5, 0.07, 0.05), vec3(0.72, 0.5, 0.2), step(0.35, hue)), mix(vec3(0.1, 0.24, 0.2), vec3(0.75, 0.7, 0.6), step(0.8, hue)), step(0.58, hue));
+      const band = smoothstep(0.03, 0.02, abs(up.sub(0.5))).mul(0.6);
+      const shaded = mix(colour, vec3(0.85, 0.7, 0.42), band).mul(smoothstep(0.17, 0, hx).mul(0.55).add(0.45)).mul(up.mul(0.35).add(0.75));
+      const shown = mix(vec3(0.3, 0.05, 0.05), vec3(0.09, 0.13, 0.12), step(0.5, rnd(16))).mul(smoothstep(-0.7, 0.1, y).mul(0.5).add(0.3));
+      room.assign(mix(room, shown, cloth.mul(isShop)));
+      room.assign(mix(room, shaded.mul(0.62), thing.mul(isShop)));
+      const sag = size.y.sub(0.16).sub(sin(fract(pane.x.div(0.85)).mul(3.14)).mul(0.1));
+      const bead = length(vec2(fract(pane.x.mul(9)).sub(0.5).div(9), pane.y.sub(sag)));
+      room.addAssign(smoothstep(0.02, 0.006, bead).mul(5).add(smoothstep(0.09, 0, bead).mul(0.3)).mul(isShop));
+    }
     const inside = room.mul(tone).mul(lit).mul(drowned ? 0 : 2.6).toVar();
     if (!drowned) inside.addAssign(surface.mul(0.006)); // never perfectly black
     else inside.addAssign(surface.mul(vec3(0.004, 0.014, 0.014)));

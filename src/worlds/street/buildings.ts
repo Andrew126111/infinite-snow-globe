@@ -1,6 +1,7 @@
 import { rng } from '../../core/math';
 import { Mesher } from './mesher';
-import { STREET, type StreetSpace } from './space';
+import { STREET, type StreetSpace, TOWER } from './space';
+import { buildTower } from '../newyork/tower';
 
 export const WALLS = ['brickA', 'brickB', 'brickC', 'plasterA', 'plasterB', 'plasterC', 'stone'] as const;
 export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'skylight' | 'sign' | 'cloth' | 'mural';
@@ -23,6 +24,8 @@ export interface StreetPlan {
   buildings: Building[];
   /** centres of the upper windows, for tapping */
   windows: { side: -1 | 1; z: number; y: number; w: number; h: number; seed: number }[];
+  /** free ends of the lowest fire escape landings, where people can stand */
+  landings: { side: -1 | 1; z: number; y: number }[];
   /** where the hero window is: x, y of the sill, z centre */
   hero: { z: number; sill: number; w: number; h: number };
 }
@@ -66,7 +69,7 @@ const meshers = (chunk: Chunk, home: number) => (k: MaterialKey): Mesher => {
  */
 export async function planStreet(space: StreetSpace, seed: number, litChance: number, snow: boolean, breathe: () => Promise<void>): Promise<StreetPlan> {
   const random = rng(seed);
-  const plan: StreetPlan = { chunks: [], buildings: [], windows: [], hero: { z: HERO.z, sill: HERO.floor + 0.62, w: HERO.w, h: HERO.h } };
+  const plan: StreetPlan = { chunks: [], buildings: [], windows: [], landings: [], hero: { z: HERO.z, sill: HERO.floor + 0.62, w: HERO.w, h: HERO.h } };
   const chunkAt = (part: Part, z: number): Chunk => {
     const key = part === 'core' ? 0 : part === 'near' ? 1 : 2 + Math.floor(-z / 50);
     let c = plan.chunks.find((x) => x.z === key);
@@ -332,7 +335,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       if (shop) {
         const front = get(random() < 0.5 ? 'trim' : 'door');
         const doorAt = random() < 0.5 ? 0.9 : W - 2.1;
-        const open = random() < 0.34; // still lit at 2 am
+        const open = random() < (snow ? 0.86 : 0.34); // on New Year's Eve nearly every shop is still lit
         // piers at the ends, stall riser below the glass, fascia board above
         wall.wall(0, 0.5, 0, G, 0, 0.62, 1);
         wall.wall(W - 0.5, W, 0, G, 0, 0.62, 1);
@@ -521,6 +524,8 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       face('front');
       const c = W * (0.35 + random() * 0.3);
       fireEscape(c - 2, c + 2);
+      const free = c - 1.1; // the stairs start at the other end
+      plan.landings.push({ side, z: side < 0 ? z1 - free : z0 + free, y: STREET.groundFloor + STREET.storey + 0.43 });
     }
     roof();
     if (part === 'core') facade(false);
@@ -581,6 +586,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
         await breathe();
       }
     }
+  if (snow) buildTower(meshers(chunkAt('far', TOWER.z), -TOWER.z));
   space.finishGlow();
   return plan;
 }
