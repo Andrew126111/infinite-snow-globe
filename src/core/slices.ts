@@ -1,0 +1,29 @@
+/**
+ * Building a world takes about a second of work. Done in one go it would freeze the picture, so it is
+ * cut into slices: builders call `breathe()` often, and once a slice has used up its few
+ * milliseconds, the rest waits until the next frame has been drawn.
+ */
+let started = 0;
+let budget = 40;
+
+/** Milliseconds of building per frame: plenty before the first picture, little while someone is flying. */
+export function setSlice(ms: number): void {
+  budget = ms;
+}
+
+export async function breathe(): Promise<void> {
+  if (performance.now() - started < budget) return;
+  await nextFrame();
+  started = performance.now();
+}
+
+/** After the next frame has been drawn. Hidden tabs draw nothing, so a timer keeps them loading. */
+export function nextFrame(): Promise<void> {
+  return new Promise((done) => {
+    const timer = setTimeout(done, 120);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      setTimeout(done, 0);
+    });
+  });
+}

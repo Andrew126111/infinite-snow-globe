@@ -16,7 +16,7 @@ Open the address it prints in Chrome. Click once for sound.
 The whale is halfway through the Drowned city. Click it.
 
 ## What is not good enough yet
-- **Speed is unproven.** In a headless browser the dive took 20–26 ms per frame, and 60 fps needs 16.7. It may stutter on your screen.
+- **Speed:** fixed after the first look. The impact went from 95 to 22 ms per frame; smooth is 16.7, so about a second of it can still dip.
 - **Nobody has heard the sound.** Tests show it plays, doesn't clip and mutes. Whether it is beautiful is up to your ears.
 - **No real phone was used,** only a phone-sized window on this Mac.
 - The apartment in Snow city is a bit bare next to the street.

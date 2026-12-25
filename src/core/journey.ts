@@ -58,9 +58,10 @@ export class Journey {
   }
 
   /**
-   * @param limits track range that is currently allowed; the ends move once worlds finish loading
+   * @param limits track range that is currently allowed; the ends move once worlds finish loading.
+   *   `speed` eases you down to a limit, so you cannot rush past a big moment.
    */
-  step(dt: number, limits: { min: number; max: number }): void {
+  step(dt: number, limits: { min: number; max: number; speed?: number }): void {
     const place = this.locate();
     if (place.phase === 'dive') {
       // Hand the speed over to the shot.
@@ -68,6 +69,9 @@ export class Journey {
       this.velocity += (this.heading - this.velocity) * k;
     } else {
       this.velocity *= Math.exp(-CONFIG.journey.friction * dt);
+      const cap = limits.speed ?? CONFIG.journey.maxSpeed;
+      const over = Math.abs(this.velocity) - cap;
+      if (over > 0) this.velocity -= Math.sign(this.velocity) * over * (1 - Math.exp(-5 * dt));
       // Turned back right after arriving: the glass is still close, so it pulls you in.
       const start = this.positionOf({ ...place, t: 0 });
       if (this.heading < 0 && start > 0 && this.position - start < 0.5) this.velocity = Math.min(this.velocity, -0.25);

@@ -112,3 +112,25 @@ describe('fracture', () => {
     expect(fractureSphere(new Vector3(0, 0.3, 1), 40)[5]!.center).toEqual(fractureSphere(new Vector3(0, 0.3, 1), 40)[5]!.center);
   });
 });
+
+describe('travelling', () => {
+  const open = { min: 0, max: 1e6 };
+  /** wheel notches (100 pixels each, eight a second) until a 34 second world has been crossed */
+  const notches = (speed?: number): number => {
+    const j = new Journey([34, 34]);
+    let n = 0;
+    for (let frame = 0; j.locate().phase === 'world' && frame < 60 * 300; frame++) {
+      if (frame % 8 === 0) {
+        j.push(100 * CONFIG.journey.wheel);
+        n++;
+      }
+      j.step(1 / 60, speed === undefined ? open : { ...open, speed });
+    }
+    return n;
+  };
+  it('takes a comfortable amount of scrolling to cross a world', () => {
+    expect(notches()).toBeGreaterThan(30);
+    expect(notches()).toBeLessThan(100);
+  });
+  it('slows you down for the big moments', () => expect(notches(CONFIG.journey.awe)).toBeGreaterThan(notches() * 1.5));
+});

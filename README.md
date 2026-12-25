@@ -92,7 +92,13 @@ Measured on the development Mac, 1440 × 810, medium quality (what a desktop wit
 | Particles, low / medium / high | 16,000 / 62,000 / 200,000 |
 | Textures and geometries after lap one and lap two | identical |
 
-Frame rate was only measured in a headless browser, so treat 60 fps as the target and not as a result. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
+Full cost of one frame on an Apple M2 at laptop sharpness (1440 × 810 at 2x, medium), measured with `npm run perf`. 60 fps allows 16.7 ms:
+
+| Desk | Dive, at the impact | Street | Street folding | Whale |
+| --- | --- | --- | --- | --- |
+| 10.5 ms | 22 ms | 17 ms | 13 ms | 12 ms |
+
+The impact was 95 ms at first. The big savings: whole and flying glass are separate draws, the lens blurs only what is blurry, and globes out of sight are not drawn. Worlds are built in 5 ms slices between frames, so loading does not freeze the picture. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
 
 ## Checks
 

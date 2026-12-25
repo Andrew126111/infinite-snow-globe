@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { CONFIG } from './config';
 import { type Gpu, prepareCamera } from './core/gpu';
+import { breathe, nextFrame, setSlice } from './core/slices';
 import { Journey, type Place } from './core/journey';
 import { clamp, damp, lerp, lookQuat, noise1, Pose, smoothstep, Spring } from './core/math';
 import { Portal } from './core/portal';
@@ -9,7 +10,7 @@ import { GlobeFlakes, heightTexture } from './globe/flakes';
 import { Bubble } from './globe/bubble';
 import { type Gate, Globe } from './globe/globe';
 import { Shards, ShardUniforms } from './globe/shards';
-import { AssetScope, disposeTree } from './materials/assets';
+import { AssetScope, disposeTree, setUploader } from './materials/assets';
 import { Lens } from './post/lens';
 import type { GlobeCard } from './share/link';
 import type { GlobeAudio } from './audio/audio';
@@ -67,7 +68,6 @@ const CALM = 0.12;
 /** How long the giant hand takes to come, shake and leave. */
 const QUAKE = 6;
 
-const pause = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 /**
  * Runs the endless shot: keeps the right two worlds loaded, moves the camera along the track,
@@ -109,6 +109,7 @@ export class Engine {
   private readonly q = new THREE.Quaternion();
   private readonly e = new THREE.Euler();
   private readonly v = new THREE.Vector3();
+  private readonly w = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
   /** step of the world that is currently drawn directly */
   private mainStep = 0;
@@ -132,6 +133,7 @@ export class Engine {
     this.blank = gpu.target(new THREE.Vector2(4, 4));
     this.lens = new Lens(gpu, this.main);
     gpu.renderer.setClearColor(0x000000, 0);
+    setUploader((t) => gpu.renderer.initTexture(t));
   }
 
   private spec(step: number): WorldSpec {
@@ -150,8 +152,8 @@ export class Engine {
 
   private async loadSlot(step: number): Promise<Slot> {
     const world = this.spec(step).make();
-    await world.preload({ gpu: this.gpu, card: this.o.card, reducedMotion: this.reducedMotion, breathe: pause });
-    await pause();
+    await world.preload({ gpu: this.gpu, card: this.o.card, reducedMotion: this.reducedMotion, breathe });
+    await breathe();
     const { renderer } = this.gpu;
     const rail0 = world.rail.sample(0, new Pose());
     rail0.pos.copy(world.probe);
@@ -161,7 +163,8 @@ export class Engine {
       const cam = new THREE.CubeCamera(0.02, 900, cube);
       cam.position.copy(from);
       // Build the shaders in the background first, so drawing the cube does not freeze the shot.
-      await renderer.compileAsync(world.scene, cam.children[0] as THREE.PerspectiveCamera);
+      await this.compile(world.scene, cam.children[0] as THREE.PerspectiveCamera);
+      await nextFrame();
       cam.update(renderer, world.scene);
       return cube;
     };
@@ -191,7 +194,7 @@ export class Engine {
     const { dome } = inner.world;
     const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: this.engraving(outer.step) };
     const water = gate.kind === 'bubble';
-    const globe: Gate = water ? new Bubble(scope, options) : new Globe(scope, options, wood);
+    const globe: Gate = water ? new Bubble(options) : new Globe(scope, options, wood);
     globe.optics.veil.value = water ? 0 : 1;
     globe.optics.liquid.value.set(...(inner.world.liquid ?? [1, 1, 1, 0]));
     if (!inner.sky) {
@@ -224,19 +227,35 @@ export class Engine {
     return { outer, inner, scope, globe, flakes, path, rest, shardState, outerShards, innerShards };
   }
 
+  /** Builds shaders object by object, so frames keep coming in between. */
+  private async compile(root: THREE.Object3D, cam: THREE.PerspectiveCamera, scene = root as THREE.Scene, target: THREE.RenderTarget | null = null): Promise<void> {
+    const { renderer } = this.gpu;
+    const parts: THREE.Object3D[] = [];
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) parts.push(o);
+    });
+    for (const o of parts) {
+      // show it for the instant this takes, wherever it is; no frame is drawn before it is put back
+      const { frustumCulled, visible } = o;
+      o.frustumCulled = false;
+      o.visible = true;
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      const done = renderer.compileAsync(o, cam, scene);
+      renderer.setRenderTarget(before);
+      Object.assign(o, { frustumCulled, visible });
+      await done;
+      await breathe();
+    }
+  }
+
   /** Builds the dive's shaders ahead of time; compiling them at the moment of impact would stutter. */
   private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Gate): Promise<void> {
     const { renderer } = this.gpu;
     const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
     prepareCamera(cam, renderer);
-    for (const s of shards) s.setVisible(true);
-    globe.hole.visible = true;
-    renderer.setRenderTarget(this.main);
-    await renderer.compileAsync(globe.group, cam, outer.world.scene);
-    for (const part of shards[1]!.parts) await renderer.compileAsync(part, cam, inner.world.scene);
-    renderer.setRenderTarget(null);
-    for (const s of shards) s.setVisible(false);
-    globe.hole.visible = false;
+    await this.compile(globe.group, cam, outer.world.scene, this.main);
+    for (const part of shards[1]!.parts) await this.compile(part, cam, inner.world.scene, this.main);
   }
 
   private dropLink(): void {
@@ -304,11 +323,12 @@ export class Engine {
     this.loading = step;
     this.slots.set(step, await this.loadSlot(step));
     this.loading = null;
+    setSlice(5);
   }
 
   /** Jumps to a place (used by tests, shared links and the shelf). */
   async seek(place: Place): Promise<void> {
-    while (this.loading !== null) await pause();
+    while (this.loading !== null) await nextFrame();
     this.journey.position = this.journey.positionOf({ ...place, t: Math.min(place.t, 0.999) });
     this.journey.velocity = 0;
     this.place = this.journey.locate();
@@ -494,7 +514,8 @@ export class Engine {
     const ready = this.link !== null && this.link.outer.step === a && this.link.inner.step === b;
     const min = this.journey.positionOf({ step: ready ? a : this.place.step, phase: 'world', t: 0 });
     const max = ready ? this.journey.positionOf({ step: b, phase: 'world', t: 0.999 }) : this.journey.positionOf({ step: this.place.step, phase: 'world', t: 1 }) - 0.01;
-    if (!this.frozen) this.journey.step(dt, { min: Math.max(0, min), max });
+    const awe = this.place.phase === 'world' ? (this.slots.get(this.place.step)?.world.attention?.weight ?? 0) : 0;
+    if (!this.frozen) this.journey.step(dt, { min: Math.max(0, min), max, speed: lerp(CONFIG.journey.maxSpeed, CONFIG.journey.awe, awe) });
     this.place = this.journey.locate();
     void this.stream();
 
@@ -624,8 +645,11 @@ export class Engine {
       this.applyCamera(this.innerCamera, this.glassPose, Math.max(0.05, (away - R) * 0.6), away + R * 1.2 + 1500 * d.presence, this.glassPose.fov);
       link.globe.optics.open.value = d.open;
       link.globe.optics.update(link.globe.portal, this.innerCamera);
-      renderer.setRenderTarget(this.innerTarget);
-      renderer.render(link.inner.world.scene, this.innerCamera);
+      // while you walk down a street, the next globe stands unseen in a room far away
+      if (diving || this.globeInView(link.globe)) {
+        renderer.setRenderTarget(this.innerTarget);
+        renderer.render(link.inner.world.scene, this.innerCamera);
+      }
     }
 
     // draw the world we are in
@@ -639,6 +663,17 @@ export class Engine {
     this.listen(diving, crossed, mainSlot);
     this.stats.calls = renderer.info.render.drawCalls;
     this.stats.triangles = renderer.info.render.triangles;
+  }
+
+  /** Could the globe cover more than a few pixels of this frame? */
+  private globeInView(globe: Gate): boolean {
+    const { portal } = globe;
+    const eye = this.outerPose;
+    const d = eye.pos.distanceTo(portal.position);
+    if (d < portal.outerRadius * 4) return true;
+    if ((portal.outerRadius / d) * this.css.h < 1.5) return false;
+    const ahead = this.v.set(0, 0, -1).applyQuaternion(eye.quat).dot(this.w.copy(portal.position).sub(eye.pos)) / d;
+    return Math.acos(clamp(ahead, -1, 1)) < 1.15 + portal.outerRadius / d;
   }
 
   /**

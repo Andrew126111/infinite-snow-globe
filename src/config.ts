@@ -7,6 +7,8 @@ export type QualityLevel = 'low' | 'medium' | 'high';
 export interface QualitySettings {
   /** upper limit for device pixel ratio */
   maxPixelRatio: number;
+  /** upper limit for the number of pixels, in millions; dense laptop screens have more than they can use */
+  megapixels: number;
   msaa: number;
   bokehTaps: number;
   motionTaps: number;
@@ -20,9 +22,9 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  low: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 170 },
-  medium: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 28, motionTaps: 7, bloom: true, globeFlakes: 22000, airParticles: 40000, shadowMap: 2048, shards: 320 },
-  high: { maxPixelRatio: 2, msaa: 4, bokehTaps: 44, motionTaps: 10, bloom: true, globeFlakes: 60000, airParticles: 140000, shadowMap: 2048, shards: 460 },
+  low: { maxPixelRatio: 1.5, megapixels: 1, msaa: 4, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 170 },
+  medium: { maxPixelRatio: 1.5, megapixels: 1.7, msaa: 4, bokehTaps: 28, motionTaps: 7, bloom: true, globeFlakes: 22000, airParticles: 40000, shadowMap: 2048, shards: 320 },
+  high: { maxPixelRatio: 2, megapixels: 4, msaa: 4, bokehTaps: 44, motionTaps: 10, bloom: true, globeFlakes: 60000, airParticles: 140000, shadowMap: 2048, shards: 460 },
 };
 
 export const CONFIG = {
@@ -30,15 +32,17 @@ export const CONFIG = {
   adapt: { slowMs: 21, fastMs: 12.5, minScale: 0.55, step: 0.85, settleSeconds: 1.5 },
 
   journey: {
-    /** metres of scroll wheel -> track units */
-    wheel: 0.0011,
-    swipe: 0.0042,
-    keyThrust: 1.0,
+    /** speed gained per pixel scrolled: about six good flicks on a trackpad cross a whole world */
+    wheel: 0.0055,
+    swipe: 0.011,
+    keyThrust: 2.6,
     /** how quickly speed bleeds off when you stop pushing (1/s) */
     friction: 1.35,
-    maxSpeed: 2.6,
+    maxSpeed: 5.5,
+    /** speed limit while something worth watching happens, like the whale passing */
+    awe: 1.6,
     /** seconds a dive takes when it runs by itself */
-    diveSeconds: 6.4,
+    diveSeconds: 5.6,
     /** how firmly the dive takes over the speed (1/s) */
     diveGrip: 2.4,
     /** worlds move to the next pair of loaded worlds after this fraction of their track */

@@ -9,13 +9,13 @@ import type { StreetSpace } from './space';
 export async function buildHouses(ctx: WorldContext, scope: AssetScope, space: StreetSpace, o: { seed: number; lit: number }, groups: Record<Part, THREE.Object3D>): Promise<StreetPlan> {
   const make = await streetMaterials(scope, space, { kind: space.sea ? 'drowned' : 'snow' });
   await ctx.breathe();
-  const plan = planStreet(space, o.seed, o.lit, !space.sea);
+  const plan = await planStreet(space, o.seed, o.lit, !space.sea, ctx.breathe);
   const mats = { core: make(false), far: make(true) };
   const casts = new Set<string>([...WALLS, 'trim', 'slate', 'iron', 'cloth', 'snow']);
   for (const { part, chunk } of plan.chunks) {
     for (const [key, mesher] of Object.entries(chunk)) {
       if (mesher.empty) continue;
-      const mesh = new THREE.Mesh(mesher.build(), mats[part === 'core' ? 'core' : 'far'][key as keyof typeof mats.core]);
+      const mesh = new THREE.Mesh(mesher.build(), mats[part === 'far' ? 'far' : 'core'][key as keyof typeof mats.core]);
       mesh.castShadow = casts.has(key);
       mesh.receiveShadow = true;
       groups[part].add(mesh);

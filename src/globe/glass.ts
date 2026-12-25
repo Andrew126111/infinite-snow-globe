@@ -195,9 +195,11 @@ export const rotateAround = (v: N, axis: N, angle: N): N => {
 
 /**
  * Dirt map for the glass: r = finger grease with ridges, g = dust specks, b = hairline scratches.
- * Drawn once on a canvas.
+ * Drawn once on a canvas and shared by every globe.
  */
-export function smudgeTexture(seed = 5): THREE.CanvasTexture {
+let smudges: THREE.CanvasTexture | null = null;
+export const smudgeTexture = (): THREE.CanvasTexture => (smudges ??= drawSmudges());
+function drawSmudges(seed = 5): THREE.CanvasTexture {
   const S = 1024;
   const random = rng(seed);
   const layer = (draw: (g: CanvasRenderingContext2D) => void): Uint8ClampedArray => {

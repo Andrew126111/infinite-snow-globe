@@ -57,7 +57,7 @@ function skylight(get: (k: MaterialKey) => Mesher, s: number, o: number, y: numb
  * Windows are real openings: the wall is built around them, the frame sits back in the brickwork,
  * and there is a sill that has collected snow. Rooms behind the glass are drawn by the glass shader.
  */
-export function planStreet(space: StreetSpace, seed: number, litChance: number, snow = true): StreetPlan {
+export async function planStreet(space: StreetSpace, seed: number, litChance: number, snow: boolean, breathe: () => Promise<void>): Promise<StreetPlan> {
   const random = rng(seed);
   const plan: StreetPlan = { chunks: [], buildings: [], windows: [], hero: { z: HERO.z, sill: HERO.floor + 0.62, w: HERO.w, h: HERO.h } };
   const chunkAt = (part: Part, z: number): Chunk => {
@@ -75,7 +75,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
   };
 
   let serial = 0;
-  const row = (side: -1 | 1, from: number, to: number, part: Part): void => {
+  const row = async (side: -1 | 1, from: number, to: number, part: Part): Promise<void> => {
     let z = from;
     while (z > to + 0.1) {
       const left = z - to;
@@ -92,6 +92,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
       house(side, z - w, z, floors, style, part, isHero);
       z -= w;
       serial++;
+      await breathe();
     }
   };
 
@@ -526,13 +527,13 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
   }
 
   const C = STREET.core;
-  row(-1, C, -C, 'core');
-  row(1, C, -C, 'core');
-  row(-1, STREET.zNear, C, 'near');
-  row(1, STREET.zNear, C, 'near');
+  await row(-1, C, -C, 'core');
+  await row(1, C, -C, 'core');
+  await row(-1, STREET.zNear, C, 'near');
+  await row(1, STREET.zNear, C, 'near');
   for (const side of [-1, 1] as const) {
-    row(side, -C, CROSSING.z + CROSSING.half, 'far');
-    row(side, CROSSING.z - CROSSING.half, STREET.zFar, 'far');
+    await row(side, -C, CROSSING.z + CROSSING.half, 'far');
+    await row(side, CROSSING.z - CROSSING.half, STREET.zFar, 'far');
   }
   // the next streets over: simple blocks, only ever seen from above or when the street folds
   for (const side of [-1, 1] as const)
@@ -570,6 +571,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
             }
         }
         z -= w + (random() < 0.3 ? 4 : 0);
+        await breathe();
       }
     }
   space.finishGlow();

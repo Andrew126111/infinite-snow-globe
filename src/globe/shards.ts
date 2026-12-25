@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { CONFIG } from '../config';
 import { rng } from '../core/math';
 import {
-  type N, Discard, Fn, abs, acos, attribute, cameraPosition, cameraViewMatrix, clamp, cross, cubeTexture, dot, exp, float, frontFacing, fwidth, hash, instanceIndex, length, max, mix, normalLocal, normalize,
+  type N, Fn, abs, acos, attribute, cameraPosition, cameraViewMatrix, clamp, cross, cubeTexture, dot, exp, float, fwidth, hash, instanceIndex, length, max, mix, normalLocal, normalize,
   positionLocal, positionWorld, pow, reflect, screenUV, select, sin, smoothstep, step, uniform, uv, varyingProperty, vec2, vec3, vec4, viewportSharedTexture,
 } from '../core/tsl';
 import { noise } from '../materials/noise';
@@ -32,6 +32,8 @@ export class ShardUniforms {
  */
 export class Shards {
   readonly mesh: THREE.Mesh;
+  /** glass that has not broken off yet; only seen from outside */
+  private readonly whole: THREE.Mesh | null;
   readonly glitter: THREE.Sprite;
   readonly splinters: THREE.Mesh;
   private readonly geometry: THREE.BufferGeometry;
@@ -42,7 +44,7 @@ export class Shards {
    */
   constructor(u: ShardUniforms, count: number, radius: number, innerCube: THREE.CubeTexture, optics: GlassOptics | null, geometry?: THREE.BufferGeometry, water = false) {
     this.water = water;
-    this.geometry = geometry ?? shardGeometry(new THREE.Vector3(...CONFIG.dive.impactDir), count);
+    this.geometry = geometry ?? shardGeometry(count);
     const release = varyingProperty('float', 'vRelease');
     const face = varyingProperty('vec3', 'vFace');
     const rest = varyingProperty('vec3', 'vRest');
@@ -50,9 +52,11 @@ export class Shards {
     const centre = attribute('centre', 'vec3');
     const edge = attribute('edge', 'vec2'); // distance from the shard's border, kind of face
 
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: THREE.DoubleSide });
-    m.fog = false;
-    m.positionNode = Fn(() => {
+    /**
+     * Where a piece is right now.
+     * @param keep pieces for which this is false shrink to a point, so they cost no pixels at all
+     */
+    const flight = (keep: (p: N, n: N) => N): N => Fn(() => {
       const p = positionLocal.toVar();
       const n = normalLocal.toVar();
       rest.assign(p);
@@ -78,10 +82,10 @@ export class Shards {
       const q = rotateAround(p.sub(centre), axis, spin.add(loosened)).add(centre).add(travel);
       face.assign(rotateAround(n, axis, spin.add(loosened.mul(3))));
       normalLocal.assign(face);
-      return q.mul(radius);
+      return select(keep(p, n), q, centre).mul(radius);
     })();
 
-    m.colorNode = Fn(() => {
+    const look = (part: 'whole' | 'flying' | 'both'): N => Fn(() => {
       const view = normalize(positionWorld.sub(cameraPosition)).toVar();
       const kind = edge.y;
       const n0 = normalize(face).toVar();
@@ -104,6 +108,15 @@ export class Shards {
       const crushed = smoothstep(0.1, 0.0, reached.add(speckle.b.mul(0.06))).mul(cracked).mul(speckle.b.mul(0.7).add(0.3));
       const line = clamp(hair.mul(glintUp.mul(0.85).add(0.3)).add(ribbon.mul(glintUp.mul(0.34).add(0.05))).add(crushed.mul(0.5)), 0, 1.4).toVar();
 
+      if (part === 'whole') {
+        // not broken off yet: exactly the look of the whole globe, plus the crack lines
+        const normal = normalize(positionWorld.sub(optics!.centre)).toVar();
+        const whole = optics!.surface(optics!.centre.add(normal.mul(optics!.radius)), normal).toVar();
+        // each cracked cell bends the view by a slightly different amount
+        whole.mulAssign(cracked.mul(data.z.sub(0.5)).mul(0.26).add(1));
+        return vec4(whole.mul(float(1).sub(hair.mul(0.35))).add(line.mul(whole.mul(2.4).add(vec3(0.2, 0.185, 0.165)))), 1);
+      }
+
       // --- a flying shard: thin clear plate, mirror at grazing angles, thick bright rim
       const facing = clamp(abs(dot(n, view)), 0, 1);
       const fresnel = float(0.05).add(float(0.95).mul(pow(facing.oneMinus(), 4))).toVar();
@@ -122,27 +135,27 @@ export class Shards {
         .add(vec3(1, 0.88, 0.74).mul(spark));
       const alpha = u.fade.mul(smoothstep(0.012, 0.07, length(positionWorld.sub(cameraPosition)).div(radius)));
 
-      if (optics) {
-        // --- not broken off yet: exactly the look of the whole globe, plus the crack lines
-        Discard(free.lessThan(0.001).and(kind.greaterThan(0.5)));
-        Discard(free.lessThan(0.001).and(frontFacing.not()));
-        const normal = normalize(positionWorld.sub(optics.centre)).toVar();
-        Discard(free.lessThan(0.001).and(dot(normal, view).greaterThan(0.02))); // the far side, seen through the hole
-        const whole = optics.surface(optics.centre.add(normal.mul(optics.radius)), normal).toVar();
-        // each cracked cell bends the view by a slightly different amount
-        whole.mulAssign(cracked.mul(data.z.sub(0.5)).mul(0.26).add(1));
-        const lit = whole.mul(float(1).sub(hair.mul(0.35))).add(line.mul(whole.mul(2.4).add(vec3(0.2, 0.185, 0.165))));
-        return vec4(mix(lit, glass, free), mix(float(1), alpha, free));
-      }
+      if (part === 'flying') return vec4(glass, alpha.mul(free));
       // seen from inside, the unbroken part is a faint cracked dome in the sky
       const dome = mirror.add(vec3(0.1, 0.12, 0.14)).mul(line.mul(1.5).add(0.3));
       return vec4(mix(dome, glass, free), mix(line.mul(0.55).add(cracked.mul(fresnel).mul(0.1)).mul(u.fade), alpha, free));
     })();
 
-    this.mesh = new THREE.Mesh(this.geometry, m);
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = 20;
-    this.mesh.visible = false;
+    const mesh = (part: 'whole' | 'flying' | 'both', order: number, keep: (p: N, n: N) => N): THREE.Mesh => {
+      const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: part === 'whole' ? THREE.FrontSide : THREE.DoubleSide });
+      m.fog = false;
+      m.positionNode = flight(keep);
+      m.colorNode = look(part);
+      const o = new THREE.Mesh(this.geometry, m);
+      o.frustumCulled = false;
+      o.renderOrder = order;
+      o.visible = false;
+      return o;
+    };
+    // Tracing light through whole glass is the most expensive shader on the site. Pieces that have
+    // broken off do not need it, so the two looks are drawn separately and only cross for an instant.
+    this.whole = optics ? mesh('whole', 19, (p, n) => release.lessThan(1).and(edge.y.lessThan(0.5)).and(dot(p, n).greaterThan(0))) : null;
+    this.mesh = optics ? mesh('flying', 20, () => release.greaterThan(0)) : mesh('both', 20, () => float(1).greaterThan(0));
 
     this.splinters = splinterMesh(u, count * 8, radius, innerCube);
 
@@ -182,7 +195,7 @@ export class Shards {
 
   get parts(): THREE.Object3D[] {
     if (this.water) return [this.glitter];
-    return [this.mesh, this.splinters, this.glitter];
+    return [...(this.whole ? [this.whole] : []), this.mesh, this.splinters, this.glitter];
   }
 
   /** The same pieces for the other world. */
@@ -195,8 +208,8 @@ export class Shards {
   }
 
   dispose(): void {
-    this.geometry.dispose();
     (this.mesh.material as THREE.Material).dispose();
+    (this.whole?.material as THREE.Material | undefined)?.dispose();
     this.glitter.material.dispose();
     this.splinters.geometry.dispose();
     (this.splinters.material as THREE.Material).dispose();
@@ -250,7 +263,12 @@ function splinterMesh(u: ShardUniforms, count: number, radius: number, innerCube
 }
 
 /** Turns the flat shard polygons into curved plates with thickness. */
-function shardGeometry(impact: THREE.Vector3, count: number): THREE.BufferGeometry {
+/** The pieces are the same for every globe, so they are cut once and kept. */
+const cut = new Map<number, THREE.BufferGeometry>();
+function shardGeometry(count: number): THREE.BufferGeometry {
+  const known = cut.get(count);
+  if (known) return known;
+  const impact = new THREE.Vector3(...CONFIG.dive.impactDir);
   const cells = fractureSphere(impact, count);
   const random = rng(3);
   const pos: number[] = [];
@@ -317,5 +335,6 @@ function shardGeometry(impact: THREE.Vector3, count: number): THREE.BufferGeomet
   g.setAttribute('centre', new THREE.BufferAttribute(new Float32Array(centre), 3));
   g.setAttribute('shard', new THREE.BufferAttribute(new Float32Array(shard), 4));
   g.setAttribute('edge', new THREE.BufferAttribute(new Float32Array(edge), 2));
+  cut.set(count, g);
   return g;
 }

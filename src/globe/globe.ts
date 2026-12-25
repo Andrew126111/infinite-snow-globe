@@ -100,7 +100,7 @@ export class Globe implements Gate {
     this.restTurn.setFromAxisAngle(UP, o.yaw);
     this.group.quaternion.copy(this.restTurn);
     this.portal = new Portal(r, o.inner.centre, o.inner.radius);
-    this.optics = new GlassOptics(o.innerTarget.texture, o.innerTarget.depthTexture!, o.roomCube, scope.own(smudgeTexture()), STAND * r);
+    this.optics = new GlassOptics(o.innerTarget.texture, o.innerTarget.depthTexture!, o.roomCube, smudgeTexture(), STAND * r);
     this.optics.bubble.value.multiplyScalar(r / 0.08);
     this.optics.bubbleRadius.value *= r / 0.08;
 

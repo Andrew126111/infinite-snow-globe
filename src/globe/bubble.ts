@@ -6,7 +6,7 @@ import {
   type N, Discard, Fn, acos, clamp as sclamp, dot, float, length, max, mix, normalLocal, normalize, positionLocal, positionWorld, pow, refract, reflect, select, sin, smoothstep, uniform, vec3, vec4,
   cameraPosition,
 } from '../core/tsl';
-import { type AssetScope, disposeTree } from '../materials/assets';
+import { disposeTree } from '../materials/assets';
 import { noise } from '../materials/noise';
 import { GlassOptics, smudgeTexture } from './glass';
 import type { Gate, GlobeOptions } from './globe';
@@ -41,11 +41,11 @@ export class Bubble implements Gate {
   private clock = 0;
   private readonly rest = new THREE.Vector3();
 
-  constructor(scope: AssetScope, o: GlobeOptions) {
+  constructor(o: GlobeOptions) {
     const r = o.radius;
     this.rest.copy(o.stand);
     this.portal = new Portal(r, o.inner.centre, o.inner.radius);
-    this.optics = new GlassOptics(o.innerTarget.texture, o.innerTarget.depthTexture!, o.roomCube, scope.own(smudgeTexture()), r * 3);
+    this.optics = new GlassOptics(o.innerTarget.texture, o.innerTarget.depthTexture!, o.roomCube, smudgeTexture(), r * 3);
     this.optics.ior.value = this.ior;
     const sphere = new THREE.SphereGeometry(r, 128, 96);
     this.glass = new THREE.Mesh(sphere, this.skin());

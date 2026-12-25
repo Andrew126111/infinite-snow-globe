@@ -3,7 +3,7 @@ import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { CONFIG } from '../config';
 import { CameraUniforms, type Gpu } from '../core/gpu';
 import {
-  type N, Fn, Loop, clamp, dot, float, fract, int, interleavedGradientNoise, length, max, mix, renderOutput, screenCoordinate, select,
+  type N, Break, Fn, If, Loop, clamp, dot, float, fract, int, interleavedGradientNoise, length, max, mix, renderOutput, screenCoordinate, select,
   smoothstep, texture, uniform, uv, vec2, vec3, vec4, cos, sin, sqrt, luminance,
 } from '../core/tsl';
 
@@ -81,36 +81,49 @@ export class Lens {
       velocity.mulAssign(CONFIG.post.maxBlurUv).divAssign(max(speed, CONFIG.post.maxBlurUv));
 
       const centre = this.colorNode.sample(st).rgb.toVar();
-      const total = centre.toVar();
-      const weight = float(1).toVar();
       const jitter = interleavedGradientNoise(screenCoordinate.xy.add(fract(this.time).mul(60).floor().mul(5.588))).toVar();
-      const maxR = max(centreCoc, 0.0015).toVar();
-      Loop({ start: int(1), end: int(taps), type: 'int' }, ({ i }: { i: N }) => {
-        const f = float(i).sub(jitter).div(taps).toVar();
-        const angle = float(i).mul(GOLDEN).add(jitter.mul(6.283));
-        // The search disc is always the largest possible blur, so blurry things can bleed over sharp ones.
-        const radius = sqrt(f).mul(CONFIG.post.maxCoc).toVar();
-        const offset = vec2(cos(angle).div(this.aspect), sin(angle)).mul(radius);
-        const tap = st.add(offset).add(velocity.mul(f.sub(0.5))).toVar();
-        const tapDistance = cam.viewDistance(this.depthNode.sample(tap).r).toVar();
-        const tapCoc = coc(tapDistance).toVar();
-        // things behind the subject may not blur over it
-        tapCoc.assign(select(tapDistance.greaterThan(distance), tapCoc.min(maxR.mul(2)), tapCoc));
-        const m = smoothstep(radius.sub(0.0012), radius.add(0.0012), tapCoc);
-        const c = this.colorNode.sample(tap).rgb;
-        total.addAssign(mix(total.div(weight), c, m));
-        weight.addAssign(1);
+      const blurred = smoothstep(0.0004, 0.0022, centreCoc).toVar();
+
+      // Two loops, and most pixels need at most one of them: sharp ones skip the disc, blurry ones
+      // skip the streak, and sharp still ones skip both.
+      const bokeh = centre.toVar();
+      If(blurred.greaterThan(0), () => {
+        const total = centre.toVar();
+        const weight = float(1).toVar();
+        const maxR = max(centreCoc, 0.0015).toVar();
+        // a small blur needs a small search and few samples
+        const search = centreCoc.mul(2).add(0.002).min(CONFIG.post.maxCoc).toVar();
+        const count = search.div(CONFIG.post.maxCoc).mul(taps).max(Math.min(9, taps)).ceil().toVar();
+        Loop({ start: int(1), end: int(taps), type: 'int' }, ({ i }: { i: N }) => {
+          If(float(i).greaterThan(count), () => {
+            Break();
+          });
+          const f = float(i).sub(jitter).div(count).toVar();
+          const angle = float(i).mul(GOLDEN).add(jitter.mul(6.283));
+          const radius = sqrt(f).mul(search).toVar();
+          const offset = vec2(cos(angle).div(this.aspect), sin(angle)).mul(radius);
+          const tap = st.add(offset).add(velocity.mul(f.sub(0.5))).toVar();
+          const tapDistance = cam.viewDistance(this.depthNode.sample(tap).level(0).r).toVar();
+          const tapCoc = coc(tapDistance).toVar();
+          // things behind the subject may not blur over it
+          tapCoc.assign(select(tapDistance.greaterThan(distance), tapCoc.min(maxR.mul(2)), tapCoc));
+          const m = smoothstep(radius.sub(0.0012), radius.add(0.0012), tapCoc);
+          const c = this.colorNode.sample(tap).level(0).rgb;
+          total.addAssign(mix(total.div(weight), c, m));
+          weight.addAssign(1);
+        });
+        bokeh.assign(total.div(weight));
       });
-      const bokeh = total.div(weight).toVar();
 
       // plain streak for the part of the picture that is sharp but moving
       const streak = centre.toVar();
-      Loop({ start: int(1), end: int(q.motionTaps), type: 'int' }, ({ i }: { i: N }) => {
-        const f = float(i).sub(jitter).div(q.motionTaps).sub(0.5);
-        streak.addAssign(this.colorNode.sample(st.add(velocity.mul(f))).rgb);
+      If(blurred.lessThan(1).and(length(velocity).greaterThan(0.0005)), () => {
+        Loop({ start: int(1), end: int(q.motionTaps), type: 'int' }, ({ i }: { i: N }) => {
+          const f = float(i).sub(jitter).div(q.motionTaps).sub(0.5);
+          streak.addAssign(this.colorNode.sample(st.add(velocity.mul(f))).level(0).rgb);
+        });
+        streak.divAssign(q.motionTaps);
       });
-      streak.divAssign(q.motionTaps);
-      const blurred = smoothstep(0.0004, 0.0022, centreCoc);
       return vec4(mix(streak, bokeh, blurred), max(centreCoc, smoothstep(0.1, 0.6, length(bokeh.sub(centre))).mul(blurred).mul(0.004)));
     })();
   }
@@ -128,14 +141,16 @@ export class Lens {
       const c = vec3(src.sample(st.sub(fringe)).r, middle.g, src.sample(st.add(fringe)).b).toVar();
       // The gather used few, randomly turned samples. Where the picture is blurry anyway, average a
       // small ring of neighbours to turn that grain into smooth discs.
-      const soft = c.toVar();
-      const spread = middle.a.mul(0.16).clamp(0, 0.0032).toVar();
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2 + 0.3;
-        const r = k % 2 ? 1 : 0.55;
-        soft.addAssign(src.sample(st.add(vec2(float(Math.cos(a) * r).div(this.aspect), Math.sin(a) * r).mul(spread))).rgb);
-      }
-      c.assign(mix(c, soft.div(9), smoothstep(0.0015, 0.004, middle.a)));
+      If(middle.a.greaterThan(0.0015), () => {
+        const soft = c.toVar();
+        const spread = middle.a.mul(0.16).clamp(0, 0.0032).toVar();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + 0.3;
+          const r = k % 2 ? 1 : 0.55;
+          soft.addAssign(src.sample(st.add(vec2(float(Math.cos(a) * r).div(this.aspect), Math.sin(a) * r).mul(spread))).level(0).rgb);
+        }
+        c.assign(mix(c, soft.div(9), smoothstep(0.0015, 0.004, middle.a)));
+      });
       if (glow) c.addAssign((glow as N).rgb);
       const falloff = float(1).sub(r2.mul(this.vignette).mul(1.9)).max(0);
       c.mulAssign(falloff.mul(falloff).mul(this.exposure).mul(this.tint));

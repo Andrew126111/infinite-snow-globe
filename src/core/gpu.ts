@@ -35,7 +35,8 @@ export class Gpu {
   }
 
   resize(width: number, height: number): THREE.Vector2 {
-    const ratio = Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio) * this.resolution;
+    const affordable = Math.sqrt((this.quality.megapixels * 1e6) / (width * height));
+    const ratio = Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio, affordable) * this.resolution;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     return this.renderer.getDrawingBufferSize(new THREE.Vector2());

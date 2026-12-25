@@ -32,7 +32,7 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - Found and fixed: every lap leaked 50 textures and one globe. Models are now loaded once per world and freed with it; the visitor test goes round twice and compares.
 - Nobody has LISTENED to the sound yet. Tests only prove it plays, does not clip and mutes.
 - Load times are measured on the production build with `npm run load`. The dev server sends 25 MB of unminified code and says nothing about real visits.
-- Low, medium and high all run without console errors. The dive took 20-26 ms per frame in the headless browser, more than the 16.7 ms that 60 fps needs. **Not yet proven on a real screen.**
+- Low, medium and high all run without console errors. At real laptop sharpness the impact took 95 ms per frame; it is 22 ms now (`npm run perf`). Still above 16.7 ms for about a second.
 
 ## What's next
 A real-screen check (list in `MORNING.md`), then tune the dive's cost if it stutters, then the living desert. Nothing is known to be broken.
