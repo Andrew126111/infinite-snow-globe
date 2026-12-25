@@ -10,6 +10,7 @@ import { CROSSING } from './buildings';
 import { windowGlass } from './materials';
 import { Mesher } from './mesher';
 import { STREET, type StreetSpace } from './space';
+import { GLOW } from '../../materials/glow';
 
 /** Scanned model placed many times, shaded with the street's own light. */
 export async function placed(
@@ -76,7 +77,7 @@ export async function lamps(scope: AssetScope, space: StreetSpace, drowned: bool
       emissive: (name) => (name.endsWith('glass') ? space.lampColor.mul(space.lampPower).mul(alive).mul(drowned ? 5 : 11) : null),
     });
     // light caught by the snow in the air around each lantern
-    const halo = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const halo = new THREE.SpriteNodeMaterial(GLOW);
     const m = new THREE.InstancedBufferAttribute(new Float32Array(rows.flatMap((r) => [r.side * STREET.lampX, STREET.lampHeight + 0.05, r.z])), 3);
     const geo = new THREE.PlaneGeometry(1, 1);
     geo.setAttribute('spot', m);
@@ -89,7 +90,7 @@ export async function lamps(scope: AssetScope, space: StreetSpace, drowned: bool
       const glow = float(0.0125).div(d.mul(d).add(0.012)).sub(0.012).max(0);
       const off = space.lampOn(step(abs(spot.z.sub(dead.x.mul(STREET.lampGap).add(dead.y.greaterThan(0).select(STREET.lampGap / 2, 0)))), 1).mul(spot.x.mul(dead.y).greaterThan(0)));
       const away = length(spot.sub(cameraPosition)).sub(space.fogStart);
-      const hide = (far ? space.presence : float(1)).mul(smoothstep(150, 20, away));
+      const hide = (far ? space.grown(length(spot.xz)) : float(1)).mul(smoothstep(150, 20, away));
       return vec4(space.lampColor.mul(glow).mul(space.lampPower).mul(off).mul(hide).mul(space.storm.mul(0.7).add(0.5)).mul(smoothstep(1, 0.6, d)), 1);
     })();
     const s = new THREE.Mesh(geo, halo);
@@ -128,7 +129,7 @@ export async function clutter(scope: AssetScope, space: StreetSpace, drowned: bo
     m.positionNode = space.vertex();
     m.fog = false;
     m.colorNode = Fn(() => {
-      if (isFar) space.dissolve();
+      if (isFar) space.cutOff();
       const q = abs(uv().sub(0.5)).mul(2);
       const inside = smoothstep(1, 0.55, q.x).mul(smoothstep(1, 0.72, q.y));
       return vec4(vec3(0.008, 0.009, 0.014), inside.mul(0.86));
@@ -230,9 +231,9 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
     }
     if (!lens.empty) {
       const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-      m.positionNode = space.vertex();
+      m.positionNode = space.vertex(undefined, false, part === 'far');
       m.colorNode = Fn(() => {
-        space.dissolve();
+        space.cutOff();
         const tag = attributeTag();
         const d = length(uv().sub(0.5)).mul(2);
         const on = step(abs(phase.sub(tag.x)), 0.4);
@@ -347,17 +348,18 @@ export function tram(space: StreetSpace, drowned: boolean): THREE.Group {
     const salt = smoothstep(1.15, 0.45, st.y.add(noise(vec2(st.z.sub(space.tram.z), st.y).mul(0.4)).r.mul(0.5)).sub(0.2));
     const cover = space.snowCover(float(1));
     const wet = mix(color, drowned ? vec3(0.07, 0.085, 0.045) : vec3(0.3, 0.28, 0.26), salt.mul(0.55).add(drowned ? 0.4 : 0));
-    return space.finish(m, { albedo: mix(wet, drowned ? vec3(0.18, 0.18, 0.13) : vec3(0.78, 0.84, 0.92), cover), rough: mix(float(rough), float(0.8), salt.mul(0.7).add(cover).clamp(0, 1)), reflectivity: float(reflectivity), move: shift, extra: vec3(0) });
+    return space.finish(m, { albedo: mix(wet, drowned ? vec3(0.18, 0.18, 0.13) : vec3(0.78, 0.84, 0.92), cover), rough: mix(float(rough), float(0.8), salt.mul(0.7).add(cover).clamp(0, 1)), reflectivity: float(reflectivity), move: shift, far: true, extra: vec3(0) });
   };
   const mats: [Mesher, THREE.Material][] = [
     [body, paint(vec3(0.3, 0.028, 0.022), 0.2)],
     [cream, paint(vec3(0.62, 0.54, 0.38), 0.24)],
     [dark, paint(vec3(0.02, 0.02, 0.022), 0.5)],
-    [glass, windowGlass(space, false, drowned, shift)],
+    [glass, windowGlass(space, true, drowned, shift)],
   ];
   const lit = new THREE.MeshBasicNodeMaterial();
-  lit.positionNode = space.vertex(shift);
+  lit.positionNode = space.vertex(shift, false, true);
   lit.colorNode = Fn(() => {
+    space.cutOff();
     const kind = attributeTag().x;
     const route = step(0.3, noise(uv().mul(vec2(0.7, 0.22))).b).mul(0.35).add(0.65);
     return vec4(mix(vec3(1, 0.86, 0.62).mul(34), vec3(1, 0.72, 0.36).mul(3).mul(route), step(1.5, kind)).mul(space.tram.w), 1);
@@ -399,7 +401,7 @@ export function steamVents(space: StreetSpace, spots: THREE.Vector3[], boost: N)
     const age = smoothstep(0, 0.08, life).mul(smoothstep(1, 0.4, life));
     const near = smoothstep(0.5, 3, length(p.sub(cameraPosition)));
     const light = space.air(p).mul(0.42).add(space.fogColor.mul(1.25));
-    return vec4(light, alpha.mul(age).mul(near).mul(boost.mul(0.3).add(0.42)).clamp(0, 0.85));
+    return vec4(light, alpha.mul(age).mul(near).mul(space.grown(length(vent.xz).sub(12))).mul(boost.mul(0.3).add(0.42)).clamp(0, 0.85));
   })();
   const mesh = new THREE.Mesh(geo, m);
   (mesh as unknown as { count: number }).count = total;

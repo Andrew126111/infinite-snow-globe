@@ -31,6 +31,7 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
   const drowned = theme.kind === 'drowned';
 
   return (far) => {
+    const home = far ? attribute('home', 'float') : undefined;
     /** Soot, damp and settled snow (or algae) over any base. */
     const weather = (albedo: N, rough: N, snowAmount = 1): { albedo: N; rough: N } => {
       const p = space.flat;
@@ -56,12 +57,12 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
       const m = new THREE.MeshStandardNodeMaterial();
       m.normalNode = n.normal;
       const w = weather(n.albedo, n.roughness);
-      return space.finish(m, { albedo: w.albedo, rough: w.rough, ao: ao().mul(n.ao), far });
+      return space.finish(m, { albedo: w.albedo, rough: w.rough, ao: ao().mul(n.ao), far, home });
     };
     const plain = (color: N, rough: N, o: { metal?: number; reflect?: number; snow?: number; extra?: N; double?: boolean } = {}): THREE.MeshStandardNodeMaterial => {
       const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, side: o.double ? THREE.DoubleSide : THREE.FrontSide });
       const w = weather(color, rough, o.snow ?? 1);
-      return space.finish(m, { albedo: w.albedo, rough: w.rough, ao: ao(), far, reflectivity: float(o.reflect ?? 0.04), ...(o.extra ? { extra: o.extra } : {}) });
+      return space.finish(m, { albedo: w.albedo, rough: w.rough, ao: ao(), far, home, reflectivity: float(o.reflect ?? 0.04), ...(o.extra ? { extra: o.extra } : {}) });
     };
 
     const st = uv();
@@ -82,7 +83,7 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
     const sparkle = pow(noise(p.xz.mul(7.3).add(p.yy.mul(3.1))).b, 40).mul(space.storm.mul(0).add(1));
     const snowAlbedo = drowned ? vec3(0.17, 0.17, 0.12).mul(noise(p.xz.mul(0.4)).r.add(0.5)) : vec3(0.8, 0.85, 0.92).mul(noise(p.xz.mul(0.24)).r.mul(0.2).add(0.88));
     // light sinks into snow and comes out again: a cool glow in the shaded side
-    space.finish(snow, { albedo: snowAlbedo, rough: float(drowned ? 1 : 0.62), ao: ao(), far, extra: drowned ? vec3(0) : vec3(0.018, 0.024, 0.038).add(space.air(p).mul(sparkle).mul(1.5)) });
+    space.finish(snow, { albedo: snowAlbedo, rough: float(drowned ? 1 : 0.62), ao: ao(), far, home, extra: drowned ? vec3(0) : vec3(0.018, 0.024, 0.038).add(space.air(p).mul(sparkle).mul(1.5)) });
 
     // advertisement painted on brick decades ago: worn through, but the courses still show
     const old = texture(murals, st).rgb;
@@ -131,9 +132,9 @@ function skylightGlow(st: N, tone: N): N {
  */
 export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, move?: (p: N) => N): THREE.Material {
   const m = new THREE.MeshBasicNodeMaterial();
-  m.positionNode = space.vertex(move);
+  m.positionNode = space.vertex(move, false, far, far && !move ? attribute('home', 'float') : undefined);
   m.colorNode = Fn(() => {
-    if (far) space.dissolve();
+    if (far) space.cutOff();
     const tag = attribute('tag', 'vec4');
     const seed = tag.x.toVar();
     const isShop = step(5, tag.y).toVar();

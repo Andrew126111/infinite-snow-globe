@@ -14,6 +14,7 @@ export class Mesher {
   private readonly st: number[] = [];
   private readonly ao: number[] = [];
   private readonly extra: number[] = [];
+  private readonly homes: number[] = [];
   private readonly idx: number[] = [];
   /** facade space -> world */
   origin: V3 = [0, 0, 0];
@@ -24,6 +25,8 @@ export class Mesher {
   tag: readonly [number, number, number, number] | null = null;
   /** darkens or lightens everything drawn next, so neighbouring houses never match exactly */
   shade = 1;
+  /** distance of the whole house from the middle of the globe, so it rises in one piece */
+  home = 0;
 
   get empty(): boolean {
     return this.idx.length === 0;
@@ -38,6 +41,7 @@ export class Mesher {
     this.nor.push(n[0] * s[0] + n[2] * o[0], n[1], n[0] * s[2] + n[2] * o[2]);
     this.st.push(u, v);
     this.ao.push(ao * this.shade);
+    this.homes.push(this.home);
     if (this.tag) this.extra.push(...this.tag);
     return this.pos.length / 3 - 1;
   }
@@ -170,7 +174,8 @@ export class Mesher {
       this.nor.push(v.x, v.y, v.z);
       this.st.push(t ? t.getX(i) : 0, t ? t.getY(i) : 0);
       this.ao.push(this.shade);
-      if (this.tag) this.extra.push(...this.tag);
+      this.homes.push(this.home);
+    if (this.tag) this.extra.push(...this.tag);
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) this.idx.push(base + g.index.getX(i));
     else for (let i = 0; i < p.count; i++) this.idx.push(base + i);
@@ -182,6 +187,7 @@ export class Mesher {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.nor), 3));
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.st), 2));
     g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(this.ao), 1));
+    if (this.homes.some((h) => h > 0)) g.setAttribute('home', new THREE.BufferAttribute(new Float32Array(this.homes), 1));
     if (this.extra.length) g.setAttribute('tag', new THREE.BufferAttribute(new Float32Array(this.extra), 4));
     g.setIndex(this.pos.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1));
     g.computeBoundingSphere();
