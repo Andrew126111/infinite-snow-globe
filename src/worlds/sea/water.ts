@@ -7,6 +7,7 @@ import {
 import { noise } from '../../materials/noise';
 import { CROSSING } from '../street/buildings';
 import type { StreetSpace } from '../street/space';
+import { GLOW } from '../../materials/glow';
 
 /** Direction to the moon above the water. Shafts, caustics and shadows all use it. */
 export const MOON = new THREE.Vector3(0.3, 0.9, -0.32).normalize();
@@ -14,7 +15,7 @@ export const MOON = new THREE.Vector3(0.3, 0.9, -0.32).normalize();
 /** Beams of moonlight that swing slowly as the waves above focus them. */
 export function shafts(space: StreetSpace, count: number): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(1, 1, 1, 8);
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicNodeMaterial({ ...GLOW, side: THREE.DoubleSide });
   m.fog = false;
   const i = instanceIndex;
   const r1 = hash(i.add(11));

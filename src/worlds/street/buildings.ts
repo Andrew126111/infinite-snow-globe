@@ -50,6 +50,13 @@ function skylight(get: (k: MaterialKey) => Mesher, s: number, o: number, y: numb
   get('skylight').quad([s - w, y + 0.74, o + d], [s + w, y + 0.74, o + d], [s + w, y + 0.74, o - d], [s - w, y + 0.74, o - d], [0, 1, 0], [0, 0, w * 2, 0, w * 2, d * 2, 0, d * 2]);
 }
 
+/** Hands out one mesh builder per material, set up for a house at this distance from the globe's middle. */
+const meshers = (chunk: Chunk, home: number) => (k: MaterialKey): Mesher => {
+  const m = (chunk[k] ??= new Mesher());
+  m.home = home;
+  return m;
+};
+
 /**
  * Plans and builds both rows of houses. Every house gets its own width, height, style, roof, shop
  * and wear from the seed, so no two are copies.
@@ -98,7 +105,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
 
   function house(side: -1 | 1, z0: number, z1: number, floors: number, style: Style, part: Part, hero: boolean): void {
     const chunk = chunkAt(part, (z0 + z1) / 2);
-    const get = (k: MaterialKey): Mesher => (chunk[k] ??= new Mesher());
+    const get = meshers(chunk, Math.hypot(14, (z0 + z1) / 2));
     const W = z1 - z0;
     const depth = part === 'core' ? 9.5 + random() * 2 : 12;
     const H = STREET.groundFloor + floors * STREET.storey - 0.2;
@@ -545,7 +552,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
         const deep = 9 + random() * 2;
         if (Math.abs(z - w / 2 - CROSSING.z) > CROSSING.half + w / 2) {
           const chunk = chunkAt(z > -30 ? 'near' : 'far', z - w / 2);
-          const get = (k: MaterialKey): Mesher => (chunk[k] ??= new Mesher());
+          const get = meshers(chunk, Math.hypot(x0 + deep / 2, z - w / 2));
           const key = WALLS[Math.floor(random() * 3)]!;
           for (const k of [key, 'snow', 'glass', 'skylight', 'iron'] as const) {
             const m = get(k);

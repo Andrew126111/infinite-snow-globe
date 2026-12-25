@@ -22,4 +22,6 @@
 - **At most 1.7 million pixels on medium**: more is hard to see under depth of field and grain, and costs frames.
 - **Worlds are built in 5 ms slices** (`src/core/slices.ts`): otherwise the picture froze for up to 133 ms while the next world loaded.
 - **About five times more travel per scroll**, but the whale slows you down, so nobody rushes past it.
+- **The city beyond the globe rises out of the snow, house by house**: it used to fade in as a dot pattern, and the curved glass magnified the dots.
+- **Everything that adds light uses `GLOW`** (`src/materials/glow.ts`): three's additive blending also makes the glow's whole square solid, which showed as black blocks behind the glass.
 - **Calm mode replaces every blink with a slow fade** (lamp, car alarm, window, desk lamp), and also removes motion blur and impact shake.

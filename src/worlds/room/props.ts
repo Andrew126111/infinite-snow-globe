@@ -7,6 +7,7 @@ import {
   type N, Fn, abs, dot, float, fract, hash, instanceIndex, length, mix, normalWorld, positionLocal, positionWorld, sin, smoothstep, texture, uniform,
   uv, vec2, vec3, vec4,
 } from '../../core/tsl';
+import { GLOW } from '../../materials/glow';
 
 /** Small things on and around a desk. Shared by the first room and the apartment in Snow city. Units: metres. */
 
@@ -134,7 +135,7 @@ export function mug(): THREE.Group {
 
 /** Soft wisps of steam: a few camera-facing sheets with drifting noise. */
 export function steam(height: number, width: number, strength = 0.12, time: N = uniform(0)): THREE.Mesh {
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const m = new THREE.MeshBasicNodeMaterial({ ...GLOW, side: THREE.DoubleSide });
   m.colorNode = Fn(() => {
     const st = uv();
     const rise = st.y.mul(0.55).sub(time.mul(0.11));
@@ -326,7 +327,7 @@ export function curtain(width: number, height: number, seed: number, time: N, co
 
 /** Dust caught in lamp light. Positions are worked out in the shader, so it costs almost nothing. */
 export function dust(count: number, box: THREE.Vector3, centre: THREE.Vector3, light: (p: N) => N, time: N): THREE.Sprite {
-  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.SpriteNodeMaterial(GLOW);
   const i = instanceIndex;
   const seed = vec3(hash(i), hash(i.add(1931)), hash(i.add(7717)));
   const drift = vec3(sin(time.mul(0.11).add(seed.y.mul(40))).mul(0.05), time.mul(0.0035).mul(seed.x.add(0.4)), sin(time.mul(0.09).add(seed.x.mul(50))).mul(0.05));

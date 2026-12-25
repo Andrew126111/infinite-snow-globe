@@ -3,10 +3,8 @@ import { type AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { type N, Discard, Fn, abs, float, floor, fract, hash, length, max, mix, normalMap, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
 import { CROSSING } from './buildings';
-import { STREET, type StreetSpace } from './space';
+import { DISC, STREET, type StreetSpace } from './space';
 
-/** Radius of the round piece of ground that is visible inside the globe. */
-export const DISC = 39.2;
 
 /** Snow depth from the outside of the kerb to the middle of the road, in metres above the asphalt. */
 function snowHeight(p: N): N {
