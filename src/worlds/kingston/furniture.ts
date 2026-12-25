@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
 import { GLOW } from '../../materials/glow';
-import { type N, Fn, attribute, float, length, normalLocal, positionLocal, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, attribute, float, length, mix, normalLocal, positionLocal, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import type { Builder } from './masonry';
 import { Mesher } from '../street/mesher';
@@ -43,14 +43,17 @@ export function furniture(b: Builder): void {
     // plain banner on two arms, on the side away from the road
     const o = l.z - l.arm * 0.1;
     for (const h of [3.1, 4.75]) b.rod([l.x, y + h, o], [l.x, y + h, o - l.arm * 0.72], 0.018, 'iron', 4);
-    const n = 6;
+    // enough pieces for the wind to bend; u in metres from the post, v = which cloth + height on it
     const c = b.m('banner');
-    const tone = Math.floor(r() * 3) / 3 + 0.05;
-    for (let i = 0; i < n; i++) {
-      const at = (k: number): number => Math.sin(k * 1.4 + l.x) * 0.05 * Math.sin((k / n) * Math.PI);
-      const [y0, y1] = [y + 3.1 + (1.65 * i) / n, y + 3.1 + (1.65 * (i + 1)) / n];
-      c.quad([l.x + at(i), y0, o - l.arm * 0.06], [l.x + at(i) * 1.5, y0, o - l.arm * 0.7], [l.x + at(i + 1) * 1.5, y1, o - l.arm * 0.7], [l.x + at(i + 1), y1, o - l.arm * 0.06], [1, 0, 0], [0, tone, 0.64, tone, 0.64, tone + 0.02, 0, tone + 0.02]);
-    }
+    const tone = Math.floor(r() * 3);
+    const [cols, rows] = [4, 7];
+    for (let i = 0; i < cols; i++)
+      for (let k = 0; k < rows; k++) {
+        const [u0, u1] = [(0.64 * i) / cols, (0.64 * (i + 1)) / cols];
+        const [v0, v1] = [k / rows, (k + 1) / rows];
+        const at = (u: number, v: number): readonly [number, number, number] => [l.x, y + 3.1 + 1.65 * v, o - l.arm * (0.06 + u)];
+        c.quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [1, 0, 0], [u0, tone + v0 * 0.98, u1, tone + v0 * 0.98, u1, tone + v1 * 0.98, u0, tone + v1 * 0.98]);
+      }
   }
   for (const [x, z] of POSTS) {
     const y = here(x, z) - 0.1;
@@ -179,7 +182,7 @@ export interface Trees {
   /** one bare crown, to hang lights in */
   crown: THREE.BufferGeometry;
   /** gives the maples round you all their twigs */
-  update(eye: THREE.Vector3): void;
+  update(eye: THREE.Vector3, ahead: THREE.Vector3 | null): void;
 }
 
 /** Bare maples and dark spruces with snow lying on every branch. */
@@ -192,17 +195,17 @@ export function trees(space: CampusSpace): Trees {
     const p = space.flat;
     const near = smoothstep(4.6, 4.2, length(p.xz.sub(vec2(loose.x, loose.z))));
     // only the upper side of a branch is white; underneath the bark stays dark
-    const cover = smoothstep(0.55, 0.95, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.7))).mul(0.8).mul(float(1).sub(near.mul(bare)));
+    const cover = smoothstep(0.62, 1, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.8))).mul(0.78).mul(float(1).sub(near.mul(bare)));
     const base = (c: N, r: number, lift: number): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial();
       return space.finish(m, {
-        albedo: c.mix(vec3(0.76, 0.82, 0.9), cover), rough: float(r), far, ao: attribute('ao', 'float'),
+        albedo: mix(c, vec3(0.76, 0.82, 0.9), cover), rough: float(r), far, ao: attribute('ao', 'float'),
         // snow has thickness: branches are thicker where they face up
         move: (q) => q.add(vec3(0, smoothstep(0.35, 0.9, normalLocal.y).mul(lift), 0)),
       });
     };
     return {
-      bark: base(vec3(0.085, 0.072, 0.062).mul(noise(vec2(uv().x.mul(3), uv().y.mul(0.6))).g.mul(1.1).add(0.45)), 0.9, 0.022),
+      bark: base(vec3(0.05, 0.042, 0.037).mul(noise(vec2(uv().x.mul(3), uv().y.mul(0.6))).g.mul(1.1).add(0.45)), 0.9, 0.005),
       needles: base(vec3(0.014, 0.03, 0.022).mul(noise(positionLocal.xz.mul(0.8)).g.add(0.5)), 0.85, 0.05),
     };
   };
@@ -231,19 +234,24 @@ export function trees(space: CampusSpace): Trees {
     place(maple(seed, 5), mine.bark, kind(inside, i), core, true);
     const list = kind(outside, i);
     const a = place(maples[i]!, theirs.bark, list, far, true);
-    const b = place(maple(seed, 4), theirs.bark, list, far, false);
+    const b = place(maple(seed, 5), theirs.bark, list, far, false);
     if (a && b) swaps.push({ list, near: a, far: b });
   });
   place(spruceShape, theirs.needles, kind(outside, 3), far, false);
   const last = new THREE.Vector3(1e6, 0, 0);
-  const update = (eye: THREE.Vector3): void => {
-    if (last.distanceTo(eye) < 4) return;
+  const way = new THREE.Vector3();
+  const update = (eye: THREE.Vector3, ahead: THREE.Vector3 | null): void => {
+    if (last.distanceTo(eye) < 4 && (!ahead || way.dot(ahead) > 0.998)) return;
     last.copy(eye);
+    if (ahead) way.copy(ahead);
     for (const s of swaps) {
       let [n, f] = [0, 0];
       for (const t of s.list) {
-        const d = Math.hypot(t.x - eye.x, t.z - eye.z);
-        if (d < 42) s.near.setMatrixAt(n++, matrix(t));
+        const [dx, dz] = [t.x - eye.x, t.z - eye.z];
+        const d = Math.hypot(dx, dz);
+        // well outside the picture: only trees close by may still throw a shadow into it
+        if (ahead && d > 22 && dx * way.x + dz * way.z < d * Math.hypot(way.x, way.z) * 0.35) continue;
+        if (d < 34) s.near.setMatrixAt(n++, matrix(t));
         else s.far.setMatrixAt(f++, matrix(t));
       }
       for (const [m, count] of [[s.near, n], [s.far, f]] as const) {
@@ -290,7 +298,7 @@ export function maple(seed: number, twigs = 6): THREE.BufferGeometry {
     for (let i = 0; i < bits; i++) {
       d.add(v.set(r() - 0.5, (r() - 0.35) * 0.7, r() - 0.5).multiplyScalar(0.28)).normalize();
       const b = a.clone().addScaledVector(d, len / bits);
-      m.rod([a.x, a.y, a.z], [b.x, b.y, b.z], radius * (1 - 0.2 * i), depth < 2 ? 7 : depth < 4 ? 4 : 3);
+      m.rod([a.x, a.y, a.z], [b.x, b.y, b.z], radius * (1 - 0.2 * i), depth < 2 ? 7 : depth < 3 ? 4 : 3);
       a = b;
     }
     if (depth >= twigs) return;
@@ -301,12 +309,12 @@ export function maple(seed: number, twigs = 6): THREE.BufferGeometry {
       const spread = depth === 0 ? 0.55 + r() * 0.25 : 0.42 + r() * 0.35;
       const side = new THREE.Vector3(Math.cos(t), 0, Math.sin(t)).cross(d).normalize();
       const next = d.clone().applyAxisAngle(side, spread);
-      grow(a, next, len * (0.66 + r() * 0.18), radius * 0.6, depth + 1);
+      grow(a, next, len * (0.66 + r() * 0.18), radius * 0.52, depth + 1);
     }
     // the leader goes on
-    if (depth < 3) grow(a, d.clone().add(v.set(0, 0.35, 0)).normalize(), len * 0.8, radius * 0.7, depth + 1);
+    if (depth < 3) grow(a, d.clone().add(v.set(0, 0.35, 0)).normalize(), len * 0.8, radius * 0.62, depth + 1);
   };
-  grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), 2.1, 0.13, 0);
+  grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), 2.1, 0.125, 0);
   return m.build();
 }
 

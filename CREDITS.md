@@ -33,3 +33,16 @@ All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhav
 | coral_mud_01 | https://polyhaven.com/a/coral_mud_01 |
 | stone_brick_wall_001 | https://polyhaven.com/a/stone_brick_wall_001 |
 | roof_slates_03 | https://polyhaven.com/a/roof_slates_03 |
+
+## Map data
+
+The layout of the Kingston world is derived from **OpenStreetMap**: © OpenStreetMap contributors, available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See https://www.openstreetmap.org/copyright.
+
+| File | What it holds |
+| --- | --- |
+| src/worlds/kingston/town.ts | The extract itself: 391 building footprints, each reduced to centre, size, turn and storeys. This table is a derived database and is offered under the ODbL. |
+| src/worlds/kingston/plan.ts | Positions of the streets, the clock tower, some trees |
+| src/worlds/kingston/stauffer.ts, halls.ts | Outlines of the library and the halls along the avenue |
+| src/worlds/kingston/furniture.ts, life.ts | Places of bicycle racks, bins and bus stops |
+
+Every other world, and everything else in this one, is drawn without map data.

@@ -25,9 +25,11 @@ No winter photo of the street was found. Where the snow lies is reasoned, not co
 World axes: +x north, +z east, metres. `x = north - 262`, `z = east + 50`, from 44.2257 N 76.4951 W.
 Footprints and distances are **M** and **nothing on the route is shortened or moved**: 267 m from the library corner to the tower.
 
-- University Avenue: two lanes, no median south of Union Street, paved with small setts (**M**: map says cobble; **E**: concrete, grey, red and brown). Road 8.8 m wide, pavements about 6 m (**E**). Asphalt north of Union Street.
+- University Avenue: two lanes, no median south of Union Street, paved with small setts (**M**: map says cobble; **E**: concrete, grey, red and brown). Road 8.8 m wide, pavements about 6 m (**M** for the pair: the map's pavement centre lines are 15 m apart). Asphalt north of Union Street.
 - Union Street crosses at the library with low islands in the middle; people cross in all directions (**E**).
 - West side going south: Stauffer, Union Street, Dunning, Richardson, Ellis, Jeffery. East side: student centre, Union Street, Douglas, Ontario, Grant Hall, tower, Kingston Hall.
+- All 391 other buildings within about 400 m stand on their real footprints (**M**, `town.ts`); their colours, roofs and most heights are **?**.
+- Bus stops, bicycle racks, most bins and part of the trees are where the map has them (**M**). There is no kerbside parking on the avenue, so there are no parked cars.
 - King Street is about 300 m south of the origin and the shore about 600 m (**M**); Wolfe Island lies behind the ice with wind turbines (**M** that it is there, **E** how it looks).
 
 ## Buildings
@@ -48,7 +50,8 @@ Blue-grey gooseneck lamp posts about 6.3 m high with a bell-shaped lamp and a ba
 
 ## Known differences
 
-- Everything south of Kingston Hall (x below -320) is **?**: right sort of size and material, not the real houses.
+- Added for New Year's Eve, not there in reality: string lights and lights in the trees, hot chocolate stand, snowmen, the crowd in the road, floodlights on the halls, snowflake banners (the real ones carry the university's name), the waiting bus and the snowplough.
+- Houses of the town have the right place and size but invented walls and windows.
 - Goodes Hall, Law, Sutherland and Mackintosh-Corry are simplified; Goodes is shorter than its true footprint.
 - The bell, the inside of the belfry and the globe's table are invented.
 - Grant Hall's and Ontario Hall's sides away from the street are guesses.

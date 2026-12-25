@@ -1,9 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { type AssetScope, pbrNodes, type TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
-import {
-  type N, Fn, abs, attribute, clamp, dot, float, floor, fract, fwidth, hash, length, max, min, mix, normalize, pow, reflect, sin, smoothstep, step, uv, vec2, vec3, vec4,
-} from '../../core/tsl';
+import { type N, Fn, abs, atan, attribute, clamp, cos, dot, float, floor, fract, fwidth, hash, length, max, min, mix, normalize, pow, reflect, sin, smoothstep, step, uv, vec2, vec3, vec4 } from '../../core/tsl';
 import { windowGlass } from '../street/materials';
 import type { Key } from './masonry';
 import type { CampusSpace } from './space';
@@ -80,7 +78,7 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
       iron: plain(mix(vec3(0.02, 0.022, 0.025), vec3(0.1, 0.05, 0.028), smoothstep(0.6, 0.8, noise(p.xy.add(p.zz).mul(0.9)).g)), float(0.42), { reflect: 0.07 }),
       white: plain(vec3(0.58, 0.58, 0.55).mul(grain.mul(0.3).add(0.8)), float(0.5), { snow: 0.7 }),
       door: plain(vec3(0.2, 0.085, 0.035).mul(noise(vec2(st.x.mul(5), st.y.mul(0.4))).g.mul(0.9).add(0.55)).mul(smoothstep(0.015, 0.03, abs(fract(st.x.div(0.3)).sub(0.5))).mul(0.5).add(0.5)), float(0.45), { reflect: 0.05, snow: 0.3 }),
-      banner: flag(space, far, mix(mix(vec3(0.16, 0.022, 0.03), vec3(0.025, 0.05, 0.15), step(0.34, st.y.fract())), vec3(0.45, 0.32, 0.06), step(0.67, st.y.fract())).mul(grain.mul(0.4).add(0.75))),
+      banner: flag(space, far, bannerCloth()),
       yellow: plain(vec3(0.42, 0.24, 0.02).mul(grain.mul(0.3).add(0.8)), float(0.5)),
       paint: painted(space, far),
       bulb: plain(vec3(0.6), float(0.4), { snow: 0.2, extra: vec3(1, 0.7, 0.42).mul(5).mul(space.lampPower) }),
@@ -98,6 +96,37 @@ export function painted(space: CampusSpace, far: boolean, move?: (p: N) => N): T
   const cover = space.snowCover(float(0.55)).mul(step(tag.w, 0.01));
   const albedo = mix(tag.rgb.mul(noise(uv().mul(0.9)).g.mul(0.35).add(0.8)), SNOW, cover);
   return space.finish(m, { albedo, rough: mix(float(0.42), float(0.85), cover), ao: attribute('ao', 'float'), far, home: far ? attribute('home', 'float') : undefined, reflectivity: float(0.05), extra: tag.rgb.mul(tag.w), ...(move ? { move } : {}) });
+}
+
+/**
+ * The printed side of a winter banner: a snowflake over two pale bands, in the three colours of the
+ * campus. Deliberately no crest and no lettering. u = metres from the post, v = cloth number + height.
+ */
+function bannerCloth(): N {
+  return Fn(() => {
+    const st = uv();
+    const tone = floor(st.y).toVar();
+    const h = fract(st.y).div(0.98).toVar();
+    const base = mix(mix(vec3(0.2, 0.02, 0.03), vec3(0.022, 0.05, 0.17), step(0.5, tone)), vec3(0.5, 0.34, 0.05), step(1.5, tone));
+    const print = mix(vec3(0.68, 0.64, 0.52), vec3(0.03, 0.05, 0.14), step(1.5, tone));
+    // six arms: fold the circle into one twelfth and draw a stem with two pairs of twigs
+    const p = vec2(st.x.sub(0.32), h.sub(0.62).mul(1.65)).toVar();
+    const sixth = Math.PI / 3;
+    const a = abs(fract(atan(p.y, p.x).div(sixth).add(0.5)).sub(0.5)).mul(sixth).toVar();
+    const q = vec2(cos(a), sin(a)).mul(length(p)).toVar();
+    const twig = (at: number, long: number): N => {
+      const e = q.sub(vec2(at, 0));
+      const k = e.x.mul(0.5).add(e.y.mul(0.866)).clamp(0, long);
+      return length(e.sub(vec2(0.5, 0.866).mul(k)));
+    };
+    const stem = length(q.sub(vec2(q.x.clamp(0, 0.225), 0)));
+    const flake = smoothstep(0.014, 0.008, min(stem, min(twig(0.1, 0.055), twig(0.16, 0.05))));
+    const bands = step(abs(h.sub(0.17)), 0.022).add(step(abs(h.sub(0.235)), 0.01));
+    const hem = smoothstep(0.03, 0.02, min(min(st.x, float(0.64).sub(st.x)), min(h, h.oneMinus()).mul(1.65)));
+    const wear = noise(st.mul(vec2(1.3, 0.9))).g.mul(0.5).add(0.68);
+    const weave = noise(st.mul(vec2(9, 24))).b.mul(0.14).add(0.93);
+    return mix(base, print, max(flake, bands).mul(0.9)).mul(hem.mul(0.35).oneMinus()).mul(wear).mul(weave);
+  })();
 }
 
 /** Cloth on two rods, bellying and flapping in the wind. u runs from the post outwards. */

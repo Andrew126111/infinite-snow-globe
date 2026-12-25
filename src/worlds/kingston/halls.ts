@@ -397,7 +397,7 @@ function town(b: Builder): void {
     const at = (u: number, v: number): readonly [number, number] => [cx + u * c - v * n, cz + u * n + v * c];
     const far = Math.hypot(cx, cz);
     const ground = terrain(cx);
-    b.begin('town', far - Math.max(w, d) / 2, 0.75 + r() * 0.45);
+    b.begin(`town ${cz > 12 ? 'east' : 'west'} ${cx > -90 ? 0 : cx > -300 ? 1 : 2}`, far - Math.max(w, d) / 2, 0.75 + r() * 0.45);
     const house = w * d < 420;
     const storeys = levels || (house ? (r() < 0.8 ? 2 : 3) : 3 + Math.floor(r() * 2));
     const tall = house ? 3 : 3.7;
