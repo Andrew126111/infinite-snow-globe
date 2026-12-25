@@ -41,6 +41,8 @@ export interface Opening {
   /** 0..1.25 brightness of the room; undefined = by chance */
   lit?: number;
   fill?: 'glass' | 'curtain' | 'door' | 'none';
+  /** far away: only the pane, no frame */
+  simple?: boolean;
   /** width of the cut-stone border; 0 = none */
   trim?: number;
 }
@@ -228,7 +230,7 @@ export class Builder {
       const [a, b] = [arc[i]!, arc[i + 1]!];
       pane.quad([a[0], w.y, back], [b[0], w.y, back], [b[0], b[1], back], [a[0], a[1], back], [0, 0, 1], [...uv(a[0], w.y), ...uv(b[0], w.y), ...uv(b[0], b[1]), ...uv(a[0], a[1])] as [number, number, number, number, number, number, number, number]);
     }
-    if (fill !== 'glass') return;
+    if (fill !== 'glass' || w.simple) return;
     // frame and glazing bars
     const [columns, rows] = w.bars ?? [w.w > 1 ? 2 : 1, 2];
     const bar = this.m('white');

@@ -178,6 +178,8 @@ export interface Trees {
   bare: { value: number };
   /** one bare crown, to hang lights in */
   crown: THREE.BufferGeometry;
+  /** gives the maples round you all their twigs */
+  update(eye: THREE.Vector3): void;
 }
 
 /** Bare maples and dark spruces with snow lying on every branch. */
@@ -190,7 +192,7 @@ export function trees(space: CampusSpace): Trees {
     const p = space.flat;
     const near = smoothstep(4.6, 4.2, length(p.xz.sub(vec2(loose.x, loose.z))));
     // only the upper side of a branch is white; underneath the bark stays dark
-    const cover = smoothstep(0.38, 0.8, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.7))).mul(0.92).mul(float(1).sub(near.mul(bare)));
+    const cover = smoothstep(0.55, 0.95, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.7))).mul(0.8).mul(float(1).sub(near.mul(bare)));
     const base = (c: N, r: number, lift: number): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial();
       return space.finish(m, {
@@ -207,30 +209,54 @@ export function trees(space: CampusSpace): Trees {
   const core = new THREE.Group();
   const far = new THREE.Group();
   const trunks: Trees['trunks'] = [];
-  const place = (geo: THREE.BufferGeometry, m: THREE.Material, list: typeof TREES, to: THREE.Group, own = false): void => {
-    if (!list.length) return;
-    const g = own ? geo.clone() : geo;
-    const inst = new THREE.InstancedMesh(g, m, list.length);
-    const mat = new THREE.Matrix4();
-    list.forEach((t, i) => {
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.x * 2.3 + t.z);
-      inst.setMatrixAt(i, mat.compose(new THREE.Vector3(t.x, groundAt(t.x, t.z).y - 0.15, t.z), q, new THREE.Vector3().setScalar(t.size)));
-    });
+  const matrix = (t: (typeof TREES)[number]): THREE.Matrix4 =>
+    new THREE.Matrix4().compose(new THREE.Vector3(t.x, groundAt(t.x, t.z).y - 0.15, t.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), t.x * 2.3 + t.z), new THREE.Vector3().setScalar(t.size));
+  const place = (geo: THREE.BufferGeometry, m: THREE.Material, list: typeof TREES, to: THREE.Group, shadow: boolean): THREE.InstancedMesh | null => {
+    if (!list.length) return null;
+    const inst = new THREE.InstancedMesh(geo, m, list.length);
+    list.forEach((t, i) => inst.setMatrixAt(i, matrix(t)));
     inst.frustumCulled = false;
-    inst.castShadow = inst.receiveShadow = true;
+    inst.castShadow = shadow;
+    inst.receiveShadow = true;
     to.add(inst);
+    return inst;
   };
-  const near = (t: (typeof TREES)[number]): boolean => Math.hypot(t.x, t.z) < 44;
-  for (const [group, inside] of [[core, true], [far, false]] as const) {
-    const m = make(!inside);
-    const mine = TREES.filter((t) => near(t) === inside);
-    maples.forEach((g, i) => place(g, m.bark, mine.filter((t) => t.kind === 'maple' && TREES.indexOf(t) % 3 === i), group, !inside));
-    place(spruceShape, m.needles, mine.filter((t) => t.kind === 'spruce'), group, !inside);
-  }
+  const inside = TREES.filter((t) => Math.hypot(t.x, t.z) < 44);
+  const outside = TREES.filter((t) => !inside.includes(t));
+  const kind = (list: typeof TREES, i: number): typeof TREES => list.filter((t) => (i < 3 ? t.kind === 'maple' && TREES.indexOf(t) % 3 === i : t.kind === 'spruce'));
+  const [mine, theirs] = [make(false), make(true)];
+  // two versions of each maple: every twig when you are near, only the boughs further off
+  const swaps: { list: typeof TREES; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
+  [3, 8, 21].forEach((seed, i) => {
+    place(maple(seed, 5), mine.bark, kind(inside, i), core, true);
+    const list = kind(outside, i);
+    const a = place(maples[i]!, theirs.bark, list, far, true);
+    const b = place(maple(seed, 4), theirs.bark, list, far, false);
+    if (a && b) swaps.push({ list, near: a, far: b });
+  });
+  place(spruceShape, theirs.needles, kind(outside, 3), far, true);
+  const last = new THREE.Vector3(1e6, 0, 0);
+  const update = (eye: THREE.Vector3): void => {
+    if (last.distanceTo(eye) < 4) return;
+    last.copy(eye);
+    for (const s of swaps) {
+      let [n, f] = [0, 0];
+      for (const t of s.list) {
+        const d = Math.hypot(t.x - eye.x, t.z - eye.z);
+        if (d < 42) s.near.setMatrixAt(n++, matrix(t));
+        else s.far.setMatrixAt(f++, matrix(t));
+      }
+      for (const [m, count] of [[s.near, n], [s.far, f]] as const) {
+        m.count = count;
+        m.visible = count > 0;
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
+  };
   for (const t of TREES) trunks.push({ x: t.x, z: t.z, r: t.kind === 'maple' ? 0.13 * t.size : 0.3 });
   // the trees of the town: simpler, smaller in number of twigs, no shadows
   const r = rng(12);
-  const plain = [maple(31, 4), maple(47, 4)].map((g) => ({ g, spots: [] as THREE.Matrix4[] }));
+  const plain = [maple(31, 3), maple(47, 3)].map((g) => ({ g, spots: [] as THREE.Matrix4[] }));
   for (const [x, z, w, d] of TOWN) {
     if (r() < 0.35) continue;
     const a = r() * 7;
@@ -247,10 +273,10 @@ export function trees(space: CampusSpace): Trees {
     inst.frustumCulled = false;
     far.add(inst);
   }
-  return { core, far, trunks, bare, crown: maples[0]! };
+  return { core, far, trunks, bare, crown: maples[0]!, update };
 }
 
-function maple(seed: number, twigs = 6): THREE.BufferGeometry {
+export function maple(seed: number, twigs = 6): THREE.BufferGeometry {
   const r = rng(seed);
   const m = new Mesher();
   m.sDir = [1, 0, 0];
@@ -284,7 +310,7 @@ function maple(seed: number, twigs = 6): THREE.BufferGeometry {
   return m.build();
 }
 
-function spruce(seed: number): THREE.BufferGeometry {
+export function spruce(seed: number): THREE.BufferGeometry {
   const r = rng(seed);
   const m = new Mesher();
   m.sDir = [1, 0, 0];

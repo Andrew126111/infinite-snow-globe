@@ -56,7 +56,7 @@ export function halls(b: Builder): void {
 function dunning(b: Builder): void {
   const main = { x0: -87, x1: -38, z0: -36, z1: -12 };
   b.begin('dunning', home(main), 1);
-  b.litChance = 0.42;
+  b.litChance = 0.5;
   const rows = [sash(0.35, 1.05, 1.15), sash(3.0), sash(6.35), sash(9.7)];
   const door = 17.6;
   mass(b, main, 'tan', 14, {
@@ -418,7 +418,7 @@ function town(b: Builder): void {
       const gap = house ? 2.7 : 4.2;
       const count = Math.max(1, Math.floor((wide - 1.6) / gap));
       const holes: Opening[] = seen
-        ? Array.from({ length: count * storeys }, (_, k): Opening => ({ s: wide / 2 + ((k % count) - (count - 1) / 2) * gap, y: ground + 1 + Math.floor(k / count) * tall, w: house ? 1.05 : 2.4, h: 1.65, trim: 0, bars: [1, 2], ...(house ? {} : { fill: 'curtain' as const, lit: b.random() < b.litChance ? 0.55 : 0.02 }) }))
+        ? Array.from({ length: count * storeys }, (_, k): Opening => ({ s: wide / 2 + ((k % count) - (count - 1) / 2) * gap, y: ground + 1 + Math.floor(k / count) * tall, w: house ? 1.05 : 2.4, h: 1.65, trim: 0, bars: [1, 2], simple: far > 120, ...(house ? {} : { fill: 'curtain' as const, lit: b.random() < b.litChance ? 0.55 : 0.02 }) }))
         : [];
       const gable = house && (along ? i % 2 === 1 : i % 2 === 0);
       b.wall(key, 0, wide, ground - 1.5, h, holes, 0, gable ? { peak: wide / 2, ridge: top } : undefined);

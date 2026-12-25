@@ -63,14 +63,14 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
     slate.normalNode = tile.normal;
     // steep roofs shed: smooth fields of snow, broken by long slides that show the slates
     const slid = noise(vec2(p.x.add(p.z).mul(0.11), p.y.mul(0.045))).r.add(noise(p.xz.mul(0.35)).g.mul(0.22));
-    const lying = smoothstep(0.68, 0.58, slid).mul(smoothstep(0.2, 0.45, space.normal().y));
+    const lying = smoothstep(0.8, 0.66, slid).mul(smoothstep(0.2, 0.45, space.normal().y));
     const tiles = tile.albedo.mul(vec3(0.42, 0.47, 0.5));
     space.finish(slate, { albedo: mix(tiles, SNOW, lying), rough: mix(tile.roughness.mul(0.8), float(0.85), lying), ao: ao().mul(tile.ao), far, home });
 
     return {
       pale: stone(rough, 1.35, 0.05, [0.56, 0.51, 0.42], { vary: 0.62, dark: 0.2, normal: 1.25, dirt: 0.35 }),
       rock: stone(rough, 2.3, 0.05, [0.43, 0.425, 0.405], { vary: 0.62, dark: 0.42, normal: 1.4, dirt: 0.6 }),
-      tan: stone(smooth, 2.4, 0.34, [0.43, 0.39, 0.325], { vary: 0.9, dark: 0.22, normal: 1, dirt: 0.6 }),
+      tan: stone(smooth, 1.5, 0.34, [0.5, 0.455, 0.38], { vary: 0.6, dark: 0.14, normal: 0.55, dirt: 0.5 }),
       brick: stone(brick, 1.7, 0.1, [0.26, 0.11, 0.075], { vary: 0.8, dark: 0.3, normal: 1 }),
       dressed: plain(vec3(0.42, 0.41, 0.385).mul(grain.mul(0.35).add(0.8)), float(0.8)),
       concrete: plain(vec3(0.3, 0.29, 0.27).mul(noise(st.mul(0.2)).g.mul(0.5).add(0.72)).mul(smoothstep(0, 0.012, abs(fract(st.y.div(1.2)).sub(0.5)).sub(0.49).abs()).mul(0.25).add(0.75)), float(0.85)),

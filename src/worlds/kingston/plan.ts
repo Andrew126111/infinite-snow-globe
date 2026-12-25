@@ -50,8 +50,8 @@ const WINDOW = [1, 0.62, 0.32] as const;
 
 /** Tall gooseneck lamps on both pavements. `arm` points over the road. */
 export const LANTERNS: readonly { x: number; z: number; arm: -1 | 1 }[] = [
-  ...[-42, -68, -94, -120, -146, -172, -198, -224, -250, -276, -302, -330].map((x) => ({ x, z: AVENUE.z + 6.7, arm: -1 as const })),
-  ...[-55, -81, -107, -133, -159, -185, -211, -237, -263, -290, -318].map((x) => ({ x, z: AVENUE.z - 6.7, arm: 1 as const })),
+  ...[-42, -68, -94, -120, -146, -172, -198, -224, -250, -276, -302, -330, -356, -382, -408, -434, -460, -486, -512, -538].map((x) => ({ x, z: AVENUE.z + 6.7, arm: -1 as const })),
+  ...[-55, -81, -107, -133, -159, -185, -211, -237, -263, -290, -318, -343, -369, -395, -421, -447, -473, -499, -525].map((x) => ({ x, z: AVENUE.z - 6.7, arm: 1 as const })),
 ];
 export const LANTERN = { height: 6.1, reach: 1.45 } as const;
 /** Short posts with a round globe, round the library and on the lawns. */
@@ -107,6 +107,11 @@ export const TREES: readonly Tree[] = (() => {
   for (const x of [-122, -131, -139, -150]) maple(x, 25.5, 0.9);
   for (const x of [-160, -176, -190, -207]) maple(x, -1.8, 0.85);
   for (const [x, z] of [[-213, 29], [-231, 31], [-291, -2], [-303, -2], [-316, -2], [-292, 29], [-305, 30], [-318, 31], [-22.5, 45], [-6, 38], [91, -1.5], [30, 22.5], [44, 22.5], [58, 22]] as const) maple(x, z, 0.95);
+  for (let x = -330; x > -545; x -= 17) {
+    maple(x, -3 - r() * 5, 0.9 + r() * 0.3);
+    maple(x + 8, 28 + r() * 6, 0.9 + r() * 0.3);
+  }
+  for (const [x, z] of [[-338, -16], [-352, -22], [-384, -14], [-412, -24], [-436, -15], [-470, -20], [-345, 44], [-364, 52], [-392, 43], [-427, 50], [-452, 41]] as const) out.push({ x, z, size: 0.7 + r() * 0.6, kind: r() < 0.6 ? 'spruce' : 'maple' });
   out.push({ x: -199, z: 30, size: 1.15, kind: 'spruce' }, { x: -192.5, z: 33, size: 0.9, kind: 'spruce' }, { x: -114, z: 30.5, size: 0.8, kind: 'spruce' }, { x: -119, z: 34, size: 0.95, kind: 'spruce' }, { x: -160, z: -4, size: 0.85, kind: 'spruce' });
   return out;
 })();
@@ -198,7 +203,7 @@ export function groundAt(x: number, z: number, out: Ground = { y: 0, road: 0, wa
   const island = smoothstep(0.75, 0.55, Math.abs(x - UNION.x)) * smoothstep(15, 16, Math.abs(z - AVENUE.z)) * 0.42;
   out.road = 1 - smoothstep(-0.1, 0.18, r);
   out.walk = (1 - out.road) * (1 - deep);
-  const base = AVENUE.kerb * smoothstep(-0.02, 0.12, r);
+  const base = AVENUE.kerb * smoothstep(-0.2, 0.4, r);
   out.y = terrain(x) + base + 0.025 * lump(x * 1.7, z * 1.7) + deep * (lawn + bank) + ridge + island * out.road;
   return out;
 }
@@ -210,15 +215,16 @@ export const RAIL: readonly PoseKey[] = [
   { t: 0.15, pos: [-17.5, 2.5, 18], look: [6, 9.2, -14], fov: 58 },
   // turning left with the street
   { t: 0.215, pos: [-24, 2.3, 13.6], look: [-37, 5.2, -14], fov: 56 },
-  { t: 0.28, pos: [-42, 2.2, 12.6], look: [-86, 6, -9], fov: 55 },
-  { t: 0.35, pos: [-74, 2.1, 12], look: [-128, 8.5, 26], fov: 54 },
-  { t: 0.43, pos: [-117, 2.0, 12], look: [-190, 10.5, 30], fov: 52 },
+  { t: 0.28, pos: [-42, 2.2, 14], look: [-84, 6, -7], fov: 55 },
+  // on the east side of the road, with everyone else walking the same way on your right
+  { t: 0.35, pos: [-74, 2.1, 14.8], look: [-126, 6.5, 20], fov: 54 },
+  { t: 0.43, pos: [-117, 2.0, 14.8], look: [-190, 9.5, 27], fov: 52 },
   // midnight: the tower ahead, the sky opens
-  { t: 0.5, pos: [-160, 1.95, 12.6], look: [-232, 16.5, 33], fov: 54 },
-  { t: 0.56, pos: [-180, 1.9, 12.4], look: [-224, 12.5, 25], fov: 58 },
-  { t: 0.63, pos: [-201, 1.85, 11.5], look: [-242, 11.5, 28], fov: 58 },
-  { t: 0.7, pos: [-222, 2.0, 11], look: [-253, 15.5, 37], fov: 58 },
-  { t: 0.77, pos: [-243, 9.0, 6], look: [-256, 18.5, 37], fov: 56 },
+  { t: 0.5, pos: [-160, 1.95, 14.6], look: [-232, 14, 31], fov: 54 },
+  { t: 0.56, pos: [-180, 1.9, 14.2], look: [-224, 11, 24], fov: 58 },
+  { t: 0.63, pos: [-201, 1.85, 13], look: [-242, 10.5, 27], fov: 58 },
+  { t: 0.7, pos: [-222, 2.4, 12], look: [-253, 15.5, 37], fov: 58 },
+  { t: 0.77, pos: [-240, 9.0, 8], look: [-255, 18, 36], fov: 56 },
   // from up here the street runs down to the frozen lake
   { t: 0.835, pos: [-250, 18.5, 11], look: [-330, 12, 22], fov: 56 },
   { t: 0.895, pos: [-253, 23.7, 24], look: [-254, 23.6, 38], fov: 50 },

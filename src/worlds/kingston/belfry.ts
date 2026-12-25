@@ -3,7 +3,7 @@ import { rng } from '../../core/math';
 import { type AssetScope, pbr } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { mix, smoothstep, uv, vec2, vec3 } from '../../core/tsl';
-import { metricBox, metricUv, shadowed } from '../room/props';
+import { metricBox, metricUv, mug, notebook, shadowed } from '../room/props';
 import { Mesher } from '../street/mesher';
 import { TOWER } from './plan';
 
@@ -84,7 +84,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
 
   // the clockkeeper's table
   const t = TOWER.tableTop;
-  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0xc9b094 }));
+  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0xbfb8a4 }));
   plank.position.set(0, t - 0.0225, 0.72);
   g.add(shadowed(plank));
   for (const x of [-0.55, 0.55]) for (const z of [0.38, 1.06]) beam(0.065, t - 0.04, 0.065, x, (t - 0.04) / 2, z);
@@ -108,6 +108,44 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
     tool.rotation.y = a;
     g.add(shadowed(tool));
   }
+
+  // the log book with tonight's page open, tea gone cold, and the wheels of a clock that is being mended
+  const book = notebook(scope);
+  book.position.set(-0.3, t, 0.98);
+  book.rotation.y = 0.35;
+  book.scale.setScalar(0.8);
+  const cup = mug();
+  cup.position.set(0.5, t, 0.55);
+  cup.rotation.y = 2.4;
+  g.add(book, cup);
+  const brass = new THREE.MeshStandardNodeMaterial({ metalness: 0.95, roughness: 0.32, color: 0xb98a3c });
+  for (const [x, z, rad, teeth, y] of [[0.24, 0.98, 0.075, 44, 0], [0.33, 0.93, 0.042, 26, 0.008], [-0.17, 0.52, 0.055, 32, 0], [0.21, 0.45, 0.03, 18, 0]] as const) {
+    const shape = new THREE.Shape();
+    for (let i = 0; i < teeth * 4; i++) {
+      const a = (i / (teeth * 4)) * Math.PI * 2;
+      const q = rad * (i % 4 < 2 ? 1 : 0.9);
+      if (i) shape.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+      else shape.moveTo(q, 0);
+    }
+    // five openings leave the spokes standing
+    for (let k = 0; k < 5; k++) {
+      const hole = new THREE.Path();
+      const [a0, a1] = [(k / 5) * Math.PI * 2 + 0.14, ((k + 1) / 5) * Math.PI * 2 - 0.14];
+      hole.absarc(0, 0, rad * 0.76, a0, a1, false);
+      hole.absarc(0, 0, rad * 0.24, a1 - 0.1, a0 + 0.1, true);
+      shape.holes.push(hole);
+    }
+    const wheel = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0006, bevelThickness: 0.0006, bevelSegments: 1, curveSegments: 10 }).rotateX(-Math.PI / 2), brass);
+    wheel.position.set(x, t + y + 0.001, z);
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.09, rad * 0.09, 0.03, 10), iron);
+    pin.position.set(x, t + y + 0.015, z);
+    g.add(shadowed(wheel), shadowed(pin));
+  }
+  // a stub of candle in a jar lid, for when the bulb fails
+  const wax = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, color: 0xd9cba8 });
+  const candle = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.038, 0], [0.04, 0.008], [0.02, 0.009], [0.019, 0.05], [0.016, 0.054], [0.006, 0.05], [0, 0.05]].map(([x, y]) => new THREE.Vector2(x, y)), 24), wax);
+  candle.position.set(-0.5, t, 0.86);
+  g.add(shadowed(candle));
 
   // bulb on a flex under a tin shade, hung from the head beam
   const lampAt = new THREE.Vector3(0.95, 2.45, 0.1);

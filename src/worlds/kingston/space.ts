@@ -8,7 +8,7 @@ import { StreetSpace } from '../street/space';
 import { DISC, LAMPS } from './plan';
 
 /** The lamp map covers this rectangle, in cells of 3 m. */
-const MAP = { x0: -345, x1: 96, z0: -72, z1: 84, cell: 3 };
+const MAP = { x0: -555, x1: 96, z0: -72, z1: 84, cell: 3 };
 const W = (MAP.x1 - MAP.x0) / MAP.cell;
 const H = (MAP.z1 - MAP.z0) / MAP.cell;
 

@@ -69,6 +69,7 @@ export class KingstonWorld implements World {
   private breath!: Breath;
   private squall!: THREE.Mesh;
   private plough!: Plough;
+  private twigs!: (eye: THREE.Vector3) => void;
   private faces!: ClockFaces;
   private room!: Belfry;
   private umbrella!: Umbrella;
@@ -86,7 +87,7 @@ export class KingstonWorld implements World {
     const { scene, scope } = this;
     const { level, quality } = ctx.gpu;
     // the show's own "away from you" is -z; here you walk towards -x
-    this.fireworks = new Fireworks('kingston', level, { origin: [-178, 4, 9], yaw: Math.PI / 2, seed: 12 });
+    this.fireworks = new Fireworks('kingston', level, { origin: [-178, 4, 3], yaw: Math.PI / 2, seed: 12 });
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.fireworks.lightPower.value *= 2.2; // snow and limestone take the colour of every burst
     this.clock = new WorldClock(this.fireworks.show.freezeAt);
@@ -102,6 +103,7 @@ export class KingstonWorld implements World {
     }
     const wood = trees(space);
     await ctx.breathe();
+    this.twigs = wood.update;
     const bulbs = smallLights(space, b, wood.crown);
     const materials = await campusMaterials(scope, space);
     const sets = { core: materials(false), far: materials(true) };
@@ -188,7 +190,7 @@ export class KingstonWorld implements World {
     };
     const library = await Crowd.create({
       ...common, seed: 1994, count: 130, phones: 0.2, sparklers: 0.14,
-      paths: [loop(-7, 70, 2.6, 4.4, 2.2), loop(-6, 60, 19.6, 21.2, 1), loop(-8.6, -7, -60, -1, 1.2), loop(-30, -95, 2.6, 4.4, 1.5), loop(-32, -95, 19.8, 21.6, 1.5)],
+      paths: [loop(-7, 70, 2.6, 4.4, 2.2), loop(-6, 60, 19.6, 21.2, 1), loop(-8.6, -7, -60, -1, 1.2), loop(-30, -95, 2.6, 4.4, 1.2), loop(-32, -95, 21, 22.4, 1.2), loop(-34, -100, 6.2, 8, 2.6)],
       areas: [
         { centre: [3.5, 1], size: [9, 5], round: true, facing: [-10, 12], weight: 3 },
         { centre: [15, 1.5], size: [9, 5], facing: [14, -8], weight: 2 },
@@ -202,11 +204,11 @@ export class KingstonWorld implements World {
     });
     const square = await Crowd.create({
       ...common, seed: 1841, count: 300, phones: 0.16, sparklers: 0.22,
-      paths: [loop(-96, -232, 2.4, 4.2, 3), loop(-96, -190, 19.8, 21.6, 2.6)],
+      paths: [loop(-96, -232, 2.4, 4.2, 1.8), loop(-96, -190, 21, 22.4, 1.8), loop(-100, -238, 6, 7.8, 4.5)],
       areas: [
         { centre: [-226, 23], size: [24, 8], facing: clock, weight: 7 },
         { centre: [-246, 25], size: [16, 8], facing: [-225, 14], weight: 5 },
-        { centre: [-272, 14], size: [20, 16], facing: [-235, 16], weight: 7 },
+        { centre: [-270, 13], size: [22, 18], facing: [-235, 16], weight: 7 },
         { centre: [STAND.x, 21.6], size: [8, 3.4], facing: [STAND.x, STAND.z], weight: 2.4 },
         { centre: [-181, 21.4], size: [12, 4], facing: clock, weight: 2 },
         { centre: [-212, 2], size: [22, 5], facing: clock, weight: 4 },
@@ -295,6 +297,7 @@ export class KingstonWorld implements World {
     const a = handAngles(minutesAt(t));
     const shiver = 0.16 * Math.exp(-this.touch.clockAge * 1.3) * Math.sin(this.touch.clockAge * (calm ? 4 : 11));
     this.faces.set(a.hour, a.minute + shiver);
+    this.twigs(f.pose.pos);
     this.plough.update(p < 1 ? 0 : dt, time, f.pose.pos.x, calm);
     this.room.ring(Math.min(this.clock.ringing, this.touch.clockAge));
     const here = p >= 1 && t > 0.72;

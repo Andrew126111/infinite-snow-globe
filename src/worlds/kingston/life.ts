@@ -224,7 +224,7 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
     const posts = LANTERNS.filter((l) => l.arm === arm).sort((p, q) => q.x - p.x);
     for (let i = 0; i < posts.length - 1; i++) {
       const [p, q] = [posts[i]!, posts[i + 1]!];
-      if (p.x < -300) continue;
+      if (p.x < -340) continue;
       const n = 40;
       let last: readonly [number, number, number] | null = null;
       b.begin('street', Math.hypot(p.x, p.z), 1);
@@ -240,6 +240,26 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
       }
     }
   }
+  // and across the street between the library and Ontario Hall, from side to side
+  const [west, east] = [1, -1].map((arm) => LANTERNS.filter((l) => l.arm === arm && l.x > -150));
+  b.begin('street', 60, 1);
+  b.world();
+  for (let i = 0; i < Math.min(west!.length, east!.length); i++)
+    for (const q of [east![i]!, east![i + 1]]) {
+      const p = west![i]!;
+      if (!q) continue;
+      let last: readonly [number, number, number] | null = null;
+      const n = 30;
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        const at = [p.x + (q.x - p.x) * t, LANTERN.height + 0.3 - 1.1 * 4 * t * (1 - t), p.z + (q.z - p.z) * t] as const;
+        if (k % 3 === 0) {
+          if (last) b.rod(last, at, 0.008, 'iron', 3);
+          last = at;
+        }
+        if (k > 0 && k < n) add(at[0], at[1] - 0.06, at[2], 0.36, warm, 1);
+      }
+    }
   // lights wound round some crowns
   const pos = crown.attributes.position!;
   for (const t of TREES.filter((t) => t.kind === 'maple' && [-45, 33, 4, -131, -238, -250, -178].some((x) => Math.abs(t.x - x) < 1))) {
@@ -269,7 +289,7 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
   line(-330, -285, 330, -260);
   line(200, -400, 200, 420);
   line(-420, 330, 340, 345);
-  line(-350, 19, -790, 19);
+  line(-600, 19, -790, 19);
   const geo = new THREE.PlaneGeometry(1, 1);
   geo.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(data), 4));
   geo.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(tone), 4));

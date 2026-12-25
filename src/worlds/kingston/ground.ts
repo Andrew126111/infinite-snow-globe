@@ -12,6 +12,8 @@ const steps = (a: number, b: number, gap: number): number[] => Array.from({ leng
 /** Rows across the street: fine where you walk, coarse on the lawns behind the halls. */
 const ROWS = [...steps(-200, -72, 4), ...steps(-72, -14, 1.6), ...steps(-14, -2, 0.6), ...steps(-2, 26, 0.33), ...steps(26, 38, 0.6), ...steps(38, 72, 1.7), ...steps(72, 121, 5)];
 const FROM = -350;
+/** where the detailed street ends, at King Street */
+const END = -590;
 const TO = 100;
 /** The part that is there while you look in from outside. */
 const CORE = 50;
@@ -70,11 +72,14 @@ export async function buildGround(scope: AssetScope, space: CampusSpace, breathe
   far.add(await strip(-CORE, CORE, 1.25, before), await strip(-CORE, CORE, 1.25, after), await strip(CORE, TO, 1.5, ROWS));
   for (let x = -CORE; x > FROM; x -= 60) far.add(await strip(x - 60, x, 0.6, ROWS));
 
+  const south = ROWS.filter((z, i) => (Math.abs(z - 12) < 14 ? i % 2 === 0 : Math.abs(z) < 122 && i % 2 === 0));
+  for (let x = FROM; x > END; x -= 80) far.add(await strip(x - 80, x, 1.6, south));
+
   // the town beyond, down to the water: a coarse sheet a little lower than the detailed one
   const sheet = new THREE.PlaneGeometry(1300, 1000, 60, 24).rotateX(-Math.PI / 2);
   sheet.translate(-270, 0, 0);
   const p = sheet.attributes.position!;
-  for (let i = 0; i < p.count; i++) p.setY(i, Math.abs(p.getX(i) - LAKE.shore) < 30 || p.getX(i) < LAKE.shore ? LAKE.y - 1.4 : terrain(p.getX(i)) + (p.getX(i) > FROM - 25 && p.getX(i) < TO + 20 && Math.abs(p.getZ(i)) < 220 ? -0.9 : 0.12));
+  for (let i = 0; i < p.count; i++) p.setY(i, Math.abs(p.getX(i) - LAKE.shore) < 30 || p.getX(i) < LAKE.shore ? LAKE.y - 1.4 : terrain(p.getX(i)) + (p.getX(i) > END - 15 && p.getX(i) < TO + 20 && Math.abs(p.getZ(i)) < 220 ? -0.9 : 0.12));
   sheet.computeVertexNormals();
   sheet.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
   far.add(new THREE.Mesh(sheet, material), lake(space));
