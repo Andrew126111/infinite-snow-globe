@@ -30,6 +30,8 @@ export class Giant {
 
   private readonly room = cubeTexture(blackCube());
   private readonly roomPower = uniform(0);
+  /** how clearly you see the room outside in the sky, 0..1. A world may fade it once you are well inside. */
+  readonly outside = uniform(1);
   private readonly bones = uniformArray(Array.from({ length: SEGMENTS * 2 }, () => new THREE.Vector4()));
   private readonly toHand = uniform(new THREE.Matrix4());
   private readonly blur = uniform(0.02);
@@ -99,7 +101,7 @@ export class Giant {
       const arc = smoothstep(0.05, 0, abs(length(vec2(across.add(0.2), d.y.sub(0.52))).sub(0.3))).mul(smoothstep(0.35, 0.95, dot(d, lampSide)));
       const scratches = pow(noise(vec2(across.mul(0.8).add(d.y.mul(0.13)), d.y.mul(0.05).add(across.mul(0.02)))).g, 5).mul(6);
       const sheen = pow(max(dot(d, lampSide), 0), 26).mul(0.35).mul(scratches.mul(0.7).add(0.5));
-      const glass = room.mul(0.5).mul(this.roomPower).add(vec3(1, 0.72, 0.42).mul(arc.mul(0.05).add(sheen.mul(0.16)))).mul(above).toVar();
+      const glass = room.mul(0.5).mul(this.roomPower).mul(this.outside).add(vec3(1, 0.72, 0.42).mul(arc.mul(0.05).add(sheen.mul(0.16)))).mul(above).toVar();
 
       // the hand
       const ro = this.toHand.mul(vec4(0, 0, 0, 1)).xyz.toVar();

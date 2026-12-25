@@ -284,6 +284,7 @@ export class CityWorld implements World {
     // the room's window is all you see at the end, so the street may go quiet by then
     const party = left === 0 ? 1 : 0;
     this.space.beacon.value.set(1, 0.56, 0.22).multiplyScalar(f.presence * (0.85 + 0.75 * party));
+    this.giant.outside.value = lerp(1, 0.35, smoothstep(0.04, 0.2, t));
     this.fireSky(f, t, dt, inside);
     this.space.flash.value.copy(this.flash);
     const early = 0.3 * smoothstep(0.12, 0.3, t);
