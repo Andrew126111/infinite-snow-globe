@@ -169,11 +169,11 @@ export class Gathering {
     const sit = (x: number, z: number, toX: number, toZ: number): void => void guests.push({ x, z, turn: Math.atan2(-(toZ - z), toX - x) + (random() - 0.5) * 0.5, size: 0.94 + random() * 0.12, colour: ROBES[Math.floor(random() * ROBES.length)]!, lift: 0.03 });
     // rings around the fires, with gaps where people come and go
     FIRES.forEach(([x, z], k) => {
-      const n = k === 0 ? 5 : 9;
+      const n = k === 0 ? 3 : 9;
       for (let i = 0; i < n; i++) {
-        const a = k === 0 ? 3.35 + i * 0.5 : (i / n) * 6.283 + k;
+        const a = k === 0 ? 4.15 + i * 0.55 : (i / n) * 6.283 + k;
         if (k > 0 && random() < 0.16) continue;
-        const r = 2.15 + random() * 0.45;
+        const r = 2.15 + random() * 0.45 + (k === 0 ? 1.15 : 0); // nobody sits within eight metres of your path
         sit(x + Math.cos(a) * r, z + Math.sin(a) * r, x, z);
       }
     });

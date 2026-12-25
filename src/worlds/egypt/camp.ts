@@ -258,8 +258,9 @@ export class Camp {
     const map = scope.own(kilim());
     const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
     const wool = noise(uv().mul(vec2(43, 61))).b.mul(0.3).add(0.8);
-    const dusty = smoothstep(0.42, 0.72, noise(positionWorld.xz.div(1.9)).g);
-    const albedo = mix(texture(map, uv()).rgb.mul(wool).mul(0.78), vec3(0.5, 0.36, 0.22), dusty.mul(0.45));
+    // sand trodden into the wool: thin, uneven, grainy, with no edge anywhere
+    const dusty = noise(positionWorld.xz.div(2.7)).r.mul(0.7).add(noise(positionWorld.xz.div(0.31)).b.mul(0.5)).sub(0.25).clamp(0, 1);
+    const albedo = mix(texture(map, uv()).rgb.mul(wool).mul(0.78), vec3(0.5, 0.36, 0.22), dusty.mul(0.34));
     this.space.finish(m, { albedo, rough: float(0.97), ao: this.space.under(positionWorld) });
     for (const [x, z, w, d, turn, lift] of [[7.4, -17.1, 5.4, 3.4, 0.03, 0.05], [5.7, -14.0, 2.6, 1.5, 0.22, 0.03], [2.6, -16.9, 2.3, 1.45, 0.75, 0.03], [-6.4, -13.2, 2.8, 1.8, -0.25, 0.03], [1.2, -5.4, 2.7, 1.7, 0.4, 0.03],
       [-10.4, -11.2, 3.2, 2.1, 0.5, 0.03], [-5.8, -22.2, 5, 3, 0.05, 0.04], [11.6, -10.2, 2.6, 1.7, -0.5, 0.03], [-18.6, -29, 7, 4.4, 0.4, 0.05], [-14.9, -19.9, 2.2, 1.4, 0.4, 0.03], [-11.2, -17.7, 2.2, 1.4, 1.4, 0.03], [17.6, -39, 8, 5.4, -0.35, 0.05],

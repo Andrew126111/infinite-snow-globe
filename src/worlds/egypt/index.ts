@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { clamp, damp, noise1, type Pose, type PoseKey, Rail, smoothstep } from '../../core/math';
-import { type N, mix, smoothstep as sstep, vec3, vec4 } from '../../core/tsl';
+import { type N, mix, smoothstep as sstep, vec3 } from '../../core/tsl';
 import { AssetScope, disposeTree } from '../../materials/assets';
 import { nightAmbience } from '../city';
 import { Crowd } from '../crowd/crowd';
@@ -138,10 +138,6 @@ export class EgyptWorld implements World {
     moon.position.copy(moon.target.position).addScaledVector(MOON, 100);
 
     this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(vec3(0.008, 0.013, 0.03), colour.mul(0.05), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
-    // the room outside may shimmer in the sky, but must not outshine the night over the desert
-    const seen = this.giant.mesh.material as THREE.MeshBasicNodeMaterial;
-    const all = seen.colorNode as N;
-    seen.colorNode = vec4(all.rgb.mul(mix(space.glassy, 1, all.a)), all.a);
     this.giant.mesh.scale.setScalar(1.6);
     this.camp.group.add(gathering.group);
     near.add(this.herd.group, redUmbrella(space, ground), creepingSand(space), this.horse.group);
@@ -256,6 +252,8 @@ export class EgyptWorld implements World {
     this.near.visible = inside;
     this.camp.group.visible = p > 0.02;
     this.sky.follow(photo ? this.probe : f.pose.pos, photo ? SKY_NEAR : SKY);
+    // a last hint of water light from the city this globe stands in, gone long before the horse comes
+    this.giant.outside.value = 0.6 * (1 - smoothstep(0.03, 0.13, f.t));
     this.giant.mesh.position.copy(photo ? this.probe : f.pose.pos);
 
     const flood = s.flood.value as THREE.Vector3;
@@ -310,7 +308,6 @@ export class EgyptWorld implements World {
     const cloud = Math.max(horse.raining * 0.62, time > -RISE && time < BREAK + 2 ? 0.1 * close : 0);
     this.space.dust.value = damp(this.space.dust.value as number, cloud, 1.4, f.simDt);
     attention.point.copy(horse.centre);
-    this.space.glassy.value = 0.14 * (1 - 0.85 * horse.weight); // the glass far above you must not compete with the horse
     // you never bend your neck further back than a person can
     const flat = Math.hypot(attention.point.x - f.pose.pos.x, attention.point.z - f.pose.pos.z);
     attention.point.y = Math.min(attention.point.y, f.pose.pos.y + Math.max(flat, 6) * 0.95);

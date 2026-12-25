@@ -32,8 +32,6 @@ export class EgyptSpace {
   readonly calm = uniform(0);
   /** things further than this are drawn smaller and nearer, so the camera can still see them */
   readonly reach = uniform(1290);
-  /** how clearly the glass of the globe shows in the sky */
-  readonly glassy = uniform(0.14);
   readonly fogStart = uniform(0);
   readonly deskLight = uniform(0);
   /** xyz position, w brightness */

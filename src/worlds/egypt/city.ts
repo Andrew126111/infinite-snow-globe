@@ -108,7 +108,7 @@ function mosque(): THREE.BufferGeometry {
 const mist = (space: EgyptSpace, middle: N): { thick: N; colour: N } => {
   const to = middle.sub(cameraPosition);
   const far = length(to);
-  return { thick: varying(float(1).sub(exp(far.sub(700).max(0).div(-3400)))), colour: varying(space.haze(normalize(vec3(to.x, 1, to.z))).add(vec3(1, 0.5, 0.2).mul(0.02))) };
+  return { thick: varying(float(1).sub(exp(far.sub(450).max(0).div(-2100)))), colour: varying(space.haze(normalize(vec3(to.x, 1, to.z))).add(vec3(1, 0.5, 0.2).mul(0.02))) };
 };
 
 /** Turns, lifts and places a copy, and lets it rise out of the ground while the globe opens. */
@@ -207,18 +207,22 @@ export class City {
     const side = varying(normalGeometry);
     const roof = varying(step(o.y.add(0.01), real.y));
     const across = mix(local.x, local.z, step(0.5, abs(side.x)));
-    const cell = vec2(across.div(2.9), local.y.div(3));
+    // no two houses alike: windows of other widths and rhythms, blind side walls, shops below
+    const pick = (k: number): N => fract(seed.mul(k));
+    const cell = vec2(across.div(pick(23.7).mul(2.1).add(2.2)).add(pick(5.1)), local.y.div(3).add(0.001));
     const id = floor(cell).add(seed.mul(57)).add(side.x.mul(13)).add(side.z.mul(29));
     const inCell = fract(cell);
     const wallOnly = step(abs(side.y), 0.5).mul(roof.oneMinus());
-    const pane = step(abs(inCell.x.sub(0.5)), 0.21).mul(step(abs(inCell.y.sub(0.52)), 0.25));
     const roll = noise(id.mul(0.137)).b;
-    const lit = step(0.56, roll).mul(pane);
+    const odd = noise(id.mul(0.291).add(0.4)).b; // balconies walled in, shutters, air conditioners: every opening differs
+    const faced = step(0.34, fract(seed.mul(41.3).add(side.x.mul(0.31)).add(side.z.mul(0.57)))); // a third of the walls have no windows
+    const pane = step(abs(inCell.x.sub(odd.mul(0.24).add(0.38))), pick(11.9).mul(0.12).add(0.1).add(odd.mul(0.07))).mul(step(abs(inCell.y.sub(0.52)), pick(31.3).mul(0.1).add(0.17))).mul(step(0.3, odd)).mul(faced);
+    const lit = step(pick(17.9).mul(0.16).add(0.56), roll).mul(pane);
     const tone = fract(roll.mul(17.3));
-    const window = mix(vec3(1, 0.6, 0.27), mix(vec3(1, 0.86, 0.66), vec3(0.62, 0.95, 0.88), step(0.86, tone)), step(0.6, tone)).mul(tone.mul(0.9).add(0.5));
+    const window = mix(vec3(1, 0.6, 0.27), mix(vec3(1, 0.86, 0.66), vec3(0.62, 0.95, 0.88), step(0.86, tone)), step(0.6, tone)).mul(tone.mul(tone).mul(0.75).add(0.14));
     // windows smaller than a pixel would flicker: from there on their average is used
     const tiny = smoothstep(0.45, 1.1, max(fwidth(cell.x), fwidth(cell.y)));
-    const glow = mix(window.mul(lit), vec3(1, 0.68, 0.36).mul(fract(seed.mul(7.7)).mul(0.1).add(0.05)), tiny).mul(wallOnly);
+    const glow = mix(window.mul(lit), vec3(1, 0.68, 0.36).mul(fract(seed.mul(7.7)).mul(0.05).add(0.022)), tiny).mul(wallOnly);
     // bare red brick between grey concrete frames, or plaster that was once cream
     const frame = max(step(0.9, inCell.y), step(0.92, inCell.x)).mul(tiny.oneMinus());
     const brick = mix(vec3(0.21, 0.095, 0.058), vec3(0.24, 0.215, 0.18), frame);
@@ -226,7 +230,7 @@ export class City {
     const dark = mix(float(1), float(0.35), pane.mul(tiny.oneMinus()).mul(wallOnly));
     const wall = mix(brick, plaster, step(0.55, seed)).mul(noise(vec2(across.div(23), local.y.div(31)).add(seed)).g.mul(0.7).add(0.6)).mul(dark);
     // street light washes up the walls from below, more of it on busy corners
-    const street = vec3(1, 0.5, 0.19).mul(exp(local.y.max(0).div(-9)).mul(fract(seed.mul(13.1)).mul(1.5).add(0.7)).add(0.1));
+    const street = vec3(1, 0.5, 0.19).mul(exp(local.y.max(0).div(-9)).mul(fract(seed.mul(13.1)).mul(1.2).add(0.4)).add(0.05));
     const air = mist(space, at.xyz);
     const clear = air.thick.oneMinus();
     space.finish(m, { albedo: wall.mul(clear), rough: float(0.95), extra: glow.add(wall.mul(street)).mul(clear).add(air.colour.mul(air.thick)) });

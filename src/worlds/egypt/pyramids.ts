@@ -205,11 +205,39 @@ export async function buildPyramids(space: EgyptSpace, scope: AssetScope, breath
   const box = (x: number, z: number, w: number, d: number, h: number): void => {
     const y0 = groundAt(x, z) - 3;
     const y1 = y0 + 3 + h;
-    const [a, b, c, e] = [[x - w / 2, z + d / 2], [x + w / 2, z + d / 2], [x + w / 2, z - d / 2], [x - w / 2, z - d / 2]] as [[number, number], [number, number], [number, number], [number, number]];
-    const lean = Math.min(w, d) * 0.06;
-    const inn = ([px, pz]: [number, number]): [number, number, number] => [px + Math.sign(x - px) * lean, y1, pz + Math.sign(z - pz) * lean];
-    for (const [s, t] of [[a, b], [b, c], [c, e], [e, a]] as const) q.add([[s[0], y0, s[1]], [t[0], y0, t[1]], inn(t), inn(s)], 0, y0, Math.hypot(t[0] - s[0], t[1] - s[1]), y1 - y0, random(), CORE);
-    q.add([inn(a), inn(b), inn(c), inn(e)], 0, 0, w, d, random(), CORE);
+    // laid in courses of separate stones that weather has pushed out of line, each layer a little further in
+    const rows = Math.max(1, Math.round((h + 0.6) / 0.95));
+    const low = y1 - rows * ((h + 0.6) / rows);
+    const corners = (k: number): [number, number, number, number] => [x - w / 2 + k, x + w / 2 - k, z - d / 2 + k, z + d / 2 - k];
+    const step = Math.min(0.16, Math.min(w, d) * 0.05);
+    for (let r = 0; r < rows; r++) {
+      const [ya, yb] = [r === 0 ? y0 : low + (r * (h + 0.6)) / rows, low + ((r + 1) * (h + 0.6)) / rows];
+      const [xa, xb, za, zb] = corners(r * step);
+      for (const [sx, sz, ex, ez] of [[xa, zb, xb, zb], [xb, zb, xb, za], [xb, za, xa, za], [xa, za, xa, zb]] as const) {
+        const long = Math.hypot(ex - sx, ez - sz);
+        const [dx, dz] = [(ex - sx) / long, (ez - sz) / long];
+        for (let a = 0; a < long - 0.01;) {
+          let b = a + 1.5 + random() * 2.2;
+          if (long - b < 1.2) b = long;
+          const out = random() * 0.17 - 0.12;
+          const slip = random() < 0.08 ? 0.35 : random() * 0.07;
+          const at = (t: number, y: number, o: number): [number, number, number] => [sx + dx * t - dz * o, y, sz + dz * t + dx * o];
+          const tag = random();
+          q.add([at(a + 0.02, ya, out), at(b - 0.02, ya, out), at(b - 0.02, yb - slip, out), at(a + 0.02, yb - slip, out)], a, ya, b - a, yb - ya, tag, CORE);
+          q.add([at(a, yb - slip, out), at(b, yb - slip, out), at(b, yb - 0.01, -0.7), at(a, yb - 0.01, -0.7)], a, 0, b - a, 0.9, tag, CORE);
+          a = b;
+        }
+      }
+    }
+    // the roof: slabs of different height, some sunken
+    const [xa, xb, za, zb] = corners(rows * step + 0.4);
+    const [nx, nz] = [Math.max(1, Math.round((xb - xa) / 3.4)), Math.max(1, Math.round((zb - za) / 3))];
+    for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) {
+      const [x0, x1] = [xa + ((xb - xa) * a) / nx, xa + ((xb - xa) * (a + 1)) / nx];
+      const [z0, z1] = [za + ((zb - za) * b) / nz, za + ((zb - za) * (b + 1)) / nz];
+      const tilt = (): number => y1 - 0.02 - random() * 0.16;
+      q.add([[x0, tilt(), z1], [x1, tilt(), z1], [x1, tilt(), z0], [x0, tilt(), z0]], x0, z0, x1 - x0, z1 - z0, random(), CORE);
+    }
   };
   for (const [x, z, w, d, h] of RUINS)
     for (let i = 0; i < 26; i++) {
