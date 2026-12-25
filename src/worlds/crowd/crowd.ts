@@ -35,6 +35,8 @@ export interface CrowdOptions {
   phones?: number;
   sparklers?: number;
   hoods?: number;
+  /** colours of coats, shirts and dresses, instead of the outfit's own mix */
+  colours?: readonly number[];
   /** 0..1 snow lying on hats and shoulders */
   snow?: number;
   lighting?: CrowdLighting;
@@ -47,8 +49,9 @@ export interface CrowdOptions {
 }
 
 /**
- * People at real size, four draw calls for all of them: the detailed bodies near you, the simple
- * ones further away, the shade under their feet, and the glow of sparklers and phones.
+ * People at real size, four or five draw calls for all of them: the detailed bodies near you, the simple
+ * ones further away, the shade under their feet, the glow of sparklers and phones, and, on open paths, whoever is
+ * just appearing or leaving.
  *
  * Positions are world metres, so add `crowd.group` to the scene without moving or turning it.
  */
@@ -70,6 +73,8 @@ export class Crowd {
   private readonly gaps: Float32Array;
   private readonly near: THREE.Mesh;
   private readonly far: THREE.Mesh;
+  /** people dissolving at the open end of a path. Only there when a crowd has open paths. */
+  private readonly fading: THREE.Mesh[] = [];
   private readonly shade: THREE.Mesh;
   private readonly glow: THREE.Mesh;
   private readonly v = new THREE.Vector3();
@@ -120,13 +125,23 @@ export class Crowd {
     };
     this.near = make(fine, body, 'crowd near');
     this.far = make(coarse, body, 'crowd far');
+    if (people.some((p) => p.lane && !p.lane.closed)) {
+      // both bodies once more, sharing their vertices, with a material that can dissolve
+      const dissolving = bodyMaterial(this.tables, o.outfit, this.u.snow, lighting, true);
+      for (const g of [coarse, fine]) {
+        const same = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(g.attributes)) if (name !== 'who') same.setAttribute(name, a);
+        same.setIndex(g.index);
+        this.fading.push(make(same, dissolving, 'crowd fading'));
+      }
+    }
     this.shade = make(quads(1), shadeMaterial(this.tables, lighting), 'crowd shade');
     this.glow = make(quads(2), glowMaterial(this.tables, this.u.time, this.u.calm, lighting), 'crowd glow');
     this.shade.renderOrder = 1;
     this.glow.renderOrder = 6;
     this.fill(this.shade, people);
     this.fill(this.glow, people.filter((p) => p.holds !== 'nothing'));
-    for (const mesh of [this.near, this.far]) {
+    for (const mesh of [this.near, this.far, ...this.fading]) {
       mesh.castShadow = o.shadows ?? false;
       mesh.receiveShadow = true;
     }
@@ -169,7 +184,7 @@ export class Crowd {
       movePerson(p, mood);
       const row = p.index * LIVE_COLUMNS * 4;
       solvePose(p.pose, live, row);
-      const at = row + (LIVE_COLUMNS - 2) * 4;
+      const at = row + (LIVE_COLUMNS - 3) * 4;
       live[at] = p.x;
       live[at + 1] = p.ground;
       live[at + 2] = p.z;
@@ -177,12 +192,14 @@ export class Crowd {
       live[at + 4] = p.scale;
       // sparklers crackle: small quick changes of brightness, none in calm mode
       const crackle = this.calm ? 1 : 0.88 + 0.12 * Math.sin(time * 31 + p.index * 7) * Math.sin(time * 19.7 + p.index);
-      live[at + 5] = p.lit > 0.002 ? p.lit * crackle : 0;
-      live[at + 6] = p.holds === 'phone' ? 1 : 0;
+      live[at + 5] = p.lit > 0.002 ? p.lit * crackle * p.fade : 0;
+      live[at + 6] = p.holds === 'phone' ? p.fade : 0;
       live[at + 7] = p.r[0]!;
+      live[at + 8] = p.fade;
     }
     this.tables.live.needsUpdate = true;
-    if (eye || !this.started) this.share(eye ?? null);
+    this.share(eye ?? this.eye);
+    if (eye) this.eye = (this.eye ?? new THREE.Vector3()).copy(eye);
     this.started = true;
   }
 
@@ -193,21 +210,25 @@ export class Crowd {
     for (const p of people) {
       const d = eye ? Math.hypot(p.x - eye.x, p.ground + 1 - eye.y, p.z - eye.z) : 1e6;
       // someone who is already detailed stays so a little longer, so nobody flips back and forth
-      gaps[p.index] = this.detailed[p.index] ? d - 0.8 : d;
+      gaps[p.index] = this.detailed[p.index]! % 2 === 1 ? d - 0.8 : d;
     }
     order.sort((a, b) => gaps[a]! - gaps[b]!);
+    // 0 = simple, 1 = detailed, 2 and 3 = the same while dissolving
     let n = 0;
     while (n < order.length && n < this.quality.near && gaps[order[n]!]! < limit) n++;
     let changed = !this.started;
     for (let i = 0; i < order.length; i++) {
-      const is = i < n ? 1 : 0;
+      const is = (i < n ? 1 : 0) + (people[order[i]!]!.fade < 1 ? 2 : 0);
       if (this.detailed[order[i]!] !== is) changed = true;
       this.detailed[order[i]!] = is;
     }
     if (!changed) return;
-    this.fill(this.near, people.filter((p) => this.detailed[p.index]));
+    this.fill(this.near, people.filter((p) => this.detailed[p.index] === 1));
     this.fill(this.far, people.filter((p) => !this.detailed[p.index]));
+    this.fading.forEach((mesh, i) => this.fill(mesh, people.filter((p) => this.detailed[p.index] === 2 + i)));
   }
+  /** last known place of the camera */
+  private eye: THREE.Vector3 | null = null;
   private readonly detailed: Record<number, number> = {};
 
   private remember(dt: number): void {
@@ -271,7 +292,7 @@ export class Crowd {
 
   dispose(): void {
     this.group.removeFromParent();
-    for (const mesh of [this.near, this.far, this.shade, this.glow]) {
+    for (const mesh of [this.near, this.far, this.shade, this.glow, ...this.fading]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
     }
