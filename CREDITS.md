@@ -31,3 +31,5 @@ All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhav
 | concrete_pavement_02 | https://polyhaven.com/a/concrete_pavement_02 |
 | wood_floor_worn | https://polyhaven.com/a/wood_floor_worn |
 | coral_mud_01 | https://polyhaven.com/a/coral_mud_01 |
+| stone_brick_wall_001 | https://polyhaven.com/a/stone_brick_wall_001 |
+| roof_slates_03 | https://polyhaven.com/a/roof_slates_03 |

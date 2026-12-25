@@ -50,6 +50,8 @@ const TEXTURES = {
   concrete_pavement_02: 1024,
   wood_floor_worn: 1024,
   coral_mud_01: 1024,
+  stone_brick_wall_001: 1024,
+  roof_slates_03: 1024,
 };
 
 const exists = (p) => stat(p).then(() => true, () => false);
