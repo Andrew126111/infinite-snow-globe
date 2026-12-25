@@ -12,10 +12,12 @@ import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, 
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
+import type { Crowd } from './crowd/crowd';
 import { Fireworks } from './fireworks';
 import { barriers } from './newyork/barriers';
 import { Confetti } from './newyork/confetti';
 import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
+import { people } from './newyork/people';
 import { skyline } from './newyork/skyline';
 import { TowerLights } from './newyork/tower';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
@@ -58,10 +60,10 @@ export class CityWorld implements World {
     { t: 0.41, pos: [-0.2, 5.4, -60], look: [0, 23, -92], fov: 62 },
     { t: 0.49, pos: [0, 9, -79], look: [0, 60, -104], fov: 76, roll: 0.05 },
     { t: 0.57, pos: [0, 11.5, -99], look: [0, 66, -124], fov: 78, roll: -0.12 },
-    { t: 0.64, pos: [1.2, 11, -118], look: [0, 30, -152], fov: 66, roll: -0.07 },
-    // midnight
-    { t: 0.7, pos: [1.5, 10.6, -127], look: [0, 34, -190], fov: 58 },
-    { t: 0.77, pos: [1.7, 10.4, -135], look: [0, 36, -190], fov: 51 },
+    { t: 0.64, pos: [0.6, 7.6, -115], look: [0, 27, -152], fov: 66, roll: -0.07 },
+    // midnight, down among the people
+    { t: 0.7, pos: [0.4, 3.6, -122], look: [0, 24, -190], fov: 66 },
+    { t: 0.77, pos: [0.5, 3.5, -130], look: [0, 24.5, -190], fov: 66 },
     { t: 0.84, pos: [2.6, 9.6, -147], look: [-7.5, 9.6, -167], fov: 50, roll: 0.03 },
     { t: 0.905, pos: [0.4, 9.0, -162.5], look: [-9, 8.8, -168], fov: 47 },
     { t: 0.962, pos: [-8.3, 8.95, -168], look: [-12.2, 8.35, -167.98], fov: 44 },
@@ -72,6 +74,7 @@ export class CityWorld implements World {
   private lights!: TowerLights;
   private confetti!: Confetti;
   private fireworks!: Fireworks;
+  private crowd!: Crowd;
   /** world seconds the show has run since it was frozen */
   private after = 0;
   private readonly flash = new THREE.Vector3();
@@ -122,6 +125,8 @@ export class CityWorld implements World {
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.far.add(this.fireworks.group);
     await ctx.breathe();
+    this.crowd = await people(space, ctx.gpu.level, 300, () => ctx.breathe());
+    scene.add(this.crowd.group);
     const fence = barriers(scope, space);
     scene.add(fence.core);
     this.far.add(fence.far);
@@ -231,6 +236,8 @@ export class CityWorld implements World {
     s.fogDensity.value = lerp(0.0074, 0.0052, fold);
     // eyes adjust from the dark street to the lit room
     this.look.exposure = p < 1 ? 1.5 : lerp(1.5, 1.2, smoothstep(0.88, 0.97, t));
+    // midnight is a wide picture: people in front and the sky behind them, both fairly sharp
+    this.look.aperture = lerp(0.28, 0.09, smoothstep(0.62, 0.69, t) * (1 - smoothstep(0.8, 0.87, t)));
     s.lean.value = 0.3 * fold;
     s.curlStart.value = f.pose.pos.z - lerp(26, 7, smoothstep(0, 1, fold));
 
@@ -264,6 +271,11 @@ export class CityWorld implements World {
       else if (left <= 10) this.cue?.('count', this.lights.ballAt, 0.4 + (10 - left) * 0.06);
     }
     this.left = left;
+    // they get louder with every number; at midnight the wave starts just ahead of you
+    if (left === 0 && this.since < 0) this.crowd.cheerFrom.set(0, 0, f.pose.pos.z - 14);
+    this.crowd.cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
+    this.crowd.calm = f.calm;
+    this.crowd.update(dt, this.space.time.value as number, f.pose.pos);
     this.since = left === 0 ? (this.since < 0 ? 0 : this.since + dt) : -1;
     // the room's window is all you see at the end, so the street may go quiet by then
     const party = left === 0 ? 1 : 0;
@@ -273,7 +285,8 @@ export class CityWorld implements World {
     const early = 0.3 * smoothstep(0.12, 0.3, t);
     this.confetti.update(dt, inside && t < 0.965 ? Math.min(1, early + party * 0.78 * smoothstep(0, 1.2, this.since)) : 0, f.pose.pos);
     // look up at midnight, and do not rush past it
-    this.attention.point.copy(this.lights.ballAt);
+    // at the board, not the ball: then the sky above and the people below are both in the picture
+    this.attention.point.set(0, 25, this.lights.ballAt.z);
     this.attention.weight = inside ? 0.5 * smoothstep(0.66, 0.7, t) * (1 - smoothstep(0.76, 0.81, t)) : 0;
   }
   /** Fireworks behind the tower, and how much of their light reaches the street. */
@@ -298,10 +311,15 @@ export class CityWorld implements World {
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
 
   tap(t: Tap): boolean {
-    return this.touch.tap(t, this.cue);
+    if (this.crowd.tap(t, this.cue) || this.touch.tap(t, this.cue)) return true;
+    // after midnight the sky is yours: a tap sends up a shell. Before that it calls the giant hand.
+    const at = this.since > 0 ? Fireworks.aim(t, 330) : null;
+    if (!at) return false;
+    this.fireworks.launchAt(at, FREEZE + this.after, { from: new THREE.Vector3(at.x * 0.8, 0, at.z) });
+    return true;
   }
   touchable(t: Tap): boolean {
-    return this.touch.find(t) !== null;
+    return this.crowd.find(t) !== null || this.touch.find(t) !== null;
   }
 
   private culled = true;
@@ -329,6 +347,8 @@ export class CityWorld implements World {
   dispose(): void {
     this.signs?.dispose();
     this.lights.dispose();
+    this.fireworks.dispose();
+    this.crowd.dispose();
     disposeTree(this.scene);
     this.space.dispose();
     this.scope.dispose();

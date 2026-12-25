@@ -509,6 +509,25 @@ export class GlobeAudio {
       case 'letters':
         [81, 86, 88, 93].forEach((n, i) => this.bell(n, t + i * 0.11, 0.1, out));
         break;
+      case 'person': // a short "wooh": breath through a mouth that opens
+        for (const [f, q, loud] of [[620, 5, 0.75], [1180, 6, 0.4], [2500, 5, 0.12]] as const) {
+          const mouth = this.filter('bandpass', f * 0.7, q);
+          const high = 0.86 + this.random() * 0.4;
+          mouth.frequency.setValueAtTime(f * 0.7 * high, t);
+          mouth.frequency.linearRampToValueAtTime(f * high, t + 0.12);
+          mouth.frequency.linearRampToValueAtTime(f * 0.8 * high, t + 0.42);
+          this.burst('white', t, 0.24, loud, mouth, out);
+          const voice = this.tone('sawtooth', 210 * high, t, 0.5);
+          voice.frequency.linearRampToValueAtTime(330 * high, t + 0.14);
+          voice.frequency.linearRampToValueAtTime(240 * high, t + 0.45);
+          voice.connect(this.filter('bandpass', f, q)).connect(this.envelope(t, 0.06, loud * 0.28, 0.16, out));
+        }
+        break;
+      case 'sparkler': {
+        this.burst('white', t, 1.9, 0.12, this.filter('highpass', 4200), out);
+        for (let i = 0; i < 60; i++) this.burst('white', t + this.random() * 2.2, 0.003, 0.5 * this.random(), this.filter('bandpass', 3200 + this.random() * 5000, 2), out);
+        break;
+      }
       case 'count': // a street full of people saying one number
         for (const [f, q, loud] of [[520, 3, 0.7], [1150, 4, 0.4], [240, 2, 0.8]] as const) this.burst('white', t, 0.2, loud, this.filter('bandpass', f * (0.94 + this.random() * 0.12), q), out);
         this.bell(74, t, 0.12, out);
