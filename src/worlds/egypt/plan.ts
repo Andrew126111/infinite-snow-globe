@@ -107,7 +107,7 @@ export const HORSE_SCALE = 20;
 export const HORSE_SPEED = 12 * Math.sqrt(HORSE_SCALE);
 
 const curve = new CatmullRomCurve3(
-  ([[455, -335], [330, -262], [225, -196], [130, -150], [40, -122], [-45, -108], [-112, -90], [-136, -62], [-112, -38], [-62, -28], [-8, -26], [60, -28], [150, -34]] as const).map(([x, z]) => new Vector3(x, 0, z)),
+  ([[205, -480], [203, -400], [186, -318], [146, -236], [88, -172], [18, -130], [-52, -110], [-112, -90], [-136, -62], [-112, -38], [-62, -28], [-8, -26], [60, -28], [150, -34]] as const).map(([x, z]) => new Vector3(x, 0, z)),
   false,
   'centripetal',
 );
@@ -131,7 +131,7 @@ export function metresAt(time: number): number {
   return HORSE_SPEED * (u < PICKUP ? (u * u) / (2 * PICKUP) : u - PICKUP / 2);
 }
 /** The moment it falls apart, right in front of you and above you, and when the last grain lies still. */
-export const BREAK = (ABOVE - 4) / HORSE_SPEED + PICKUP / 2 - RISE;
+export const BREAK = (ABOVE - 26) / HORSE_SPEED + PICKUP / 2 - RISE;
 export const RUN_END = BREAK + 9;
 
 export interface Place {

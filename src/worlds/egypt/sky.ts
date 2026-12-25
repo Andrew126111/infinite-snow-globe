@@ -70,7 +70,7 @@ export class Sky {
     // the moon: half a degree wide, 95 % full, with its dark seas
     const disc = smoothstep(0.99999, 0.999993, near.mul(1));
     const seas = noise(d.xy.sub(vec2(MOON.x, MOON.y)).mul(34).add(0.4)).r;
-    const halo = pow(near, 900).mul(0.5).add(pow(near, 60).mul(0.045)).add(pow(near, 7).mul(0.016));
+    const halo = pow(near, 1500).mul(0.35).add(pow(near, 80).mul(0.03)).add(pow(near, 7).mul(0.016));
     // a few thin high clouds catch the moon
     const q = vec2(d.x, d.z).div(up.add(0.22)).mul(vec2(0.1, 0.19)).add(space.time.mul(0.0004));
     const wisps = smoothstep(0.5, 0.78, noise(q).r.mul(0.7).add(noise(q.mul(3.1)).g.mul(0.3))).mul(smoothstep(0.05, 0.3, d.y));

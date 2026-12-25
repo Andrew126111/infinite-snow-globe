@@ -24,6 +24,8 @@ export class EgyptSpace {
   readonly storm = uniform(0.1);
   /** how much sand hangs in the air around you, 0..1 */
   readonly dust = uniform(0);
+  /** how clearly the glass of the globe shows in the sky */
+  readonly glassy = uniform(0.05);
   readonly fogStart = uniform(0);
   readonly deskLight = uniform(0);
   /** xyz position, w brightness */
@@ -134,7 +136,7 @@ export class EgyptSpace {
     const side = dot(flat, vec3(CAIRO.x, 0, CAIRO.z)).mul(0.5).add(0.5);
     const low = exp(max(d.y, 0).mul(-7.5));
     const lower = exp(max(d.y, 0).mul(-26));
-    return vec3(1, 0.58, 0.29).mul(low.mul(0.055).add(lower.mul(0.1))).mul(pow(side, 1.7).mul(0.92).add(0.08));
+    return vec3(1, 0.58, 0.29).mul(low.mul(0.07).add(lower.mul(0.15))).mul(pow(side, 1.7).mul(0.92).add(0.08));
   }
   /** Glow of the city on surfaces that face it. The blue of the night sky comes from the environment map. */
   ambient(n: N): N {

@@ -188,7 +188,7 @@ export class SandHorse {
       const n = normal[lo]!;
       const upper = h.bone === NECK || h.bone === NAPE;
       const limb = h.bone >= LEGS[0];
-      const loose = upper && n[1] > 0.1 ? 0.75 : h.bone === HEAD ? 0.05 : limb ? ((h.bone - 5) % 4 >= 2 ? 0.16 : 0.08) : h.bone === PELVIS || h.bone === CHEST ? 0.12 + 0.3 * Math.max(0, n[1]) : 0.12;
+      const loose = upper && n[1] > 0.1 ? (h.bone === NECK ? 0.75 : 0.34) : h.bone === HEAD ? 0.05 : limb ? ((h.bone - 5) % 4 >= 2 ? 0.2 : 0.12) : h.bone === PELVIS || h.bone === CHEST ? 0.2 + 0.36 * Math.max(0, n[1]) + 0.12 * random() : 0.16;
       spot.set([...fromStatue(...s), seed], i * 4);
       facing.set([...n, loose], i * 4);
       ride.set([h.bone, h.other, h.mix], i * 3);
@@ -261,6 +261,10 @@ export class SandHorse {
     const turn = (p: N): N => vec3(p.x.mul(ch).add(p.z.mul(sh)), p.y, p.z.mul(ch).sub(p.x.mul(sh)));
     const skin = turn(lean(vec3(flat, spot.z)).mul(HORSE_SCALE)).add(at.xyz).toVar();
     const n = normalize(turn(lean(vec3(nn, facing.z)))).toVar();
+    // the skin itself is never still: ridges of sand run backwards over it like ripples over a dune
+    const flowing = noise(vec2(spot.x.mul(0.19).add(now.mul(0.23)), spot.y.mul(0.42).add(spot.z.mul(0.3)))).level(0).toVar();
+    const ridge = smoothstep(0.38, 0.66, flowing.g).toVar();
+    skin.addAssign(n.mul(ridge.sub(0.45).mul(smoothstep(0.02, 0.2, loose)).add(r1.sub(0.5).mul(0.35)).mul(1.25)));
     const ahead = vec3(ch, 0, sh.negate());
 
     // off the skin: carried on a little by its own speed, spread by eddies, sinking
@@ -273,9 +277,9 @@ export class SandHorse {
     // the end: every grain keeps its speed for a moment, then the air stops it and it rains down
     const k = 0.85;
     const glide = float(1).sub(exp(falling.mul(-k))).div(k);
-    const out = vec3(r1.sub(0.5), r2.sub(0.35).mul(0.8), r3.sub(0.5)).mul(17).add(n.mul(5));
+    const out = vec3(r1.sub(0.5), r2.sub(0.35).mul(0.8), r3.sub(0.5)).mul(26).add(n.mul(8));
     const sink = r2.mul(6).add(8).mul(falling.sub(glide));
-    const rain = ahead.mul(26).add(vec3(0, 3, 9)).add(out).mul(glide).sub(vec3(0, sink, 0));
+    const rain = ahead.mul(24).add(vec3(0, 3, 15)).add(out).mul(glide).sub(vec3(0, sink, 0));
     const p = flying.add(rain).toVar();
 
     // the beginning: grains creep together over the sand and climb up in a twist
@@ -293,10 +297,10 @@ export class SandHorse {
     const lit = mix(smoothstep(-0.12, 1, dot(n, vec3(MOON.x, MOON.y, MOON.z))), float(0.42), loosened.mul(0.75));
     // folds: the belly, the inside of the legs and the hollow behind the elbow see less sky
     const inner = smoothstep(-0.9, 0.5, n.y).mul(0.75).add(0.25);
-    const albedo = vec3(0.66, 0.47, 0.29).mul(r2.mul(0.5).add(0.72));
+    const albedo = vec3(0.6, 0.41, 0.245).mul(r2.mul(r2).mul(1.05).add(0.45)).mul(ridge.mul(0.45).add(0.75));
     const moon = vec3(0.62, 0.75, 1).mul(lit.mul(1.05)).mul(this.space.moonlit(p));
     const sky = vec3(0.045, 0.058, 0.09).mul(inner);
-    const city = vec3(0.13, 0.066, 0.028).mul(clampN(dot(n, vec3(0.8, 0.05, -0.6)), 0, 1));
+    const city = vec3(0.085, 0.045, 0.021).mul(clampN(dot(n, vec3(0.8, 0.05, -0.6)), 0, 1));
     tint.assign(albedo.mul(moon.add(sky).add(city)).add(albedo.mul(this.space.warmAir(p)).mul(5)));
 
     // a little square that faces the camera, turned at random. Never thinner than about a pixel.
@@ -304,13 +308,18 @@ export class SandHorse {
     const far = length(away).toVar();
     const fades = smoothstep(flight, flight.mul(0.35), age).mul(smoothstep(8.6, 5, falling)).mul(step(-RISE, now)).mul(step(-6, p.y));
     const close = smoothstep(4, 70, far).mul(0.8).add(0.2);
-    const size = max(r1.mul(0.17).add(0.17).mul(close), far.mul(this.pixel).mul(1.15)).mul(fades).mul(smoothstep(0.6, 3, far)).mul(mix(float(1), float(0.72), loosened)).toVar();
+    const fine = clampN(falling.mul(0.7), 0, 1).mul(0.72).oneMinus();
+    const size = max(r1.mul(0.17).add(0.17).mul(close).mul(fine), far.mul(this.pixel).mul(1.15)).mul(fades).mul(smoothstep(0.6, 3, far)).mul(mix(float(1), float(0.72), loosened)).toVar();
     const forward = away.div(far).toVar();
     const right = normalize(cross(forward, vec3(0.01, 1, 0))).toVar();
     const above = cross(right, forward);
     const corner = attribute('position', 'vec3');
-    const c = cos(r3.mul(6.283)), s = sin(r3.mul(6.283));
-    return p.add(right.mul(corner.x.mul(c).sub(corner.y.mul(s)).mul(size))).add(above.mul(corner.x.mul(s).add(corner.y.mul(c)).mul(size)));
+    // while it rains down a grain is seen as a short thread
+    const thread = clampN(falling.mul(0.8), 0, 1).toVar();
+    const spin = r3.mul(6.283).mul(thread.oneMinus());
+    const c = cos(spin), s = sin(spin);
+    const long = thread.mul(5).add(1);
+    return p.add(right.mul(corner.x.mul(c).sub(corner.y.mul(s)).mul(size))).add(above.mul(corner.x.mul(s).add(corner.y.mul(c)).mul(size).mul(long)));
   }
 
   /** Clouds of dust: a burst under every hoof, and the big one when it all comes down. */

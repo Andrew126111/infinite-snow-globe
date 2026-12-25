@@ -196,7 +196,7 @@ export class Desert {
     const broad = noise(p.div(613)).r.mul(0.5).add(noise(turned.div(171)).g.mul(0.3)).add(noise(p.div(47)).r.mul(0.2));
     const patches = smoothstep(0.5, 0.62, noise(turned.div(530).add(0.3)).r.mul(0.6).add(noise(p.div(229)).g.mul(0.4)));
     const paler = smoothstep(0.5, 0.7, noise(turned.div(39)).r.mul(0.6).add(noise(p.div(11.3)).g.mul(0.4))).mul(patches.mul(0.8).add(0.2)).mul(smoothstep(700, 120, away).mul(0.75).add(0.25));
-    let albedo = grain.mul(vec3(1.22, 0.98, 0.74)).mul(broad.mul(0.75).add(0.6));
+    let albedo = grain.mul(vec3(1.36, 1.0, 0.68)).mul(broad.mul(0.75).add(0.6));
     albedo = mix(albedo, vec3(0.63, 0.5, 0.36), paler.mul(0.32)); // bare limestone shows through
     albedo = albedo.mul(small.crest.mul(0.055).mul(worn).add(1)).mul(deep.mul(-0.3).add(1));
     // dark ash around the fire

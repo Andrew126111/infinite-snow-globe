@@ -52,15 +52,15 @@ export class EgyptWorld implements World {
   readonly id = 'egypt' as const;
   readonly scene = new THREE.Scene();
   readonly dome = DOME;
-  readonly look = { exposure: 1.5, aperture: 0.04, saturation: 1.0, tint: [1, 0.99, 0.97] as const };
+  readonly look = { exposure: 1.5, aperture: 0.004, saturation: 1.0, tint: [1, 0.99, 0.97] as const };
   readonly rail = new ShakingRail([
     { t: 0, pos: [235, 215, 250], look: [170, 0, -480], fov: 55 },
     { t: 0.07, pos: [62, 58, 66], look: [70, 10, -400], fov: 54 },
     { t: 0.14, pos: [6, 7.5, 24], look: [48, 22, -250], fov: 52 },
-    { t: 0.2, pos: [-2.4, 2.1, 3], look: [44, 23, -250], fov: 52 },
-    { t: 0.3, pos: [-3.1, 1.72, -2.4], look: [44, 25, -250], fov: 54 },
-    { t: 0.62, pos: [-3.2, 1.7, -6.4], look: [30, 16, -180], fov: 54 },
-    { t: 0.71, pos: [-1.8, 1.68, -8.6], look: [9, 2.5, -30], fov: 50 },
+    { t: 0.2, pos: [-6, 2.1, 4], look: [44, 23, -250], fov: 52 },
+    { t: 0.3, pos: [-7.2, 1.75, -2], look: [44, 25, -250], fov: 54 },
+    { t: 0.62, pos: [-7, 1.72, -5.6], look: [30, 16, -180], fov: 54 },
+    { t: 0.71, pos: [-3.2, 1.68, -8.8], look: [9, 2.5, -30], fov: 50 },
     { t: 0.81, pos: [2.4, 1.62, -10.6], look: [7.0, 1.1, -16.4], fov: 47 },
     { t: 0.91, pos: [5.9, 1.35, -13.4], look: [7.1, 0.76, -16.1], fov: 43 },
     { t: 1, pos: [7.13, 0.78, -15.3], look: [7.1, 0.66, -16.1], fov: 38 },
@@ -129,7 +129,7 @@ export class EgyptWorld implements World {
     moon.target.position.set(3, 0, -16);
     moon.position.copy(moon.target.position).addScaledVector(MOON, 100);
 
-    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(space.haze(d).mul(1.2), colour.mul(0.05), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(space.haze(d).mul(1.2), colour.mul(space.glassy), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     this.giant.mesh.scale.setScalar(1.6);
     near.add(redUmbrella(space, ground), creepingSand(space), this.horse.group);
     scene.add(this.sky.group, this.desert.group, pyramids, this.town, this.camp.group, this.camp.hourglass, moon, moon.target, this.giant.mesh, this.air.mesh, near);
@@ -219,7 +219,7 @@ export class EgyptWorld implements World {
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 700) : 0;
     s.moon.intensity = 2.1;
     // a wide sharp view of the plateau; close to the hourglass the background may go soft
-    this.look.aperture = 0.035 + 0.12 * smoothstep(0.84, 0.98, f.t);
+    this.look.aperture = 0.004 + 0.15 * smoothstep(0.84, 0.98, f.t);
     this.desert.plate.visible = p < 0.9;
     this.town.visible = p > 0.35;
     this.sky.group.visible = p > 0.01;
@@ -281,6 +281,7 @@ export class EgyptWorld implements World {
     const cloud = Math.max(horse.raining * 0.62, time > -RISE && time < BREAK + 2 ? 0.1 * close : 0);
     this.space.dust.value = damp(this.space.dust.value as number, cloud, 1.4, f.simDt);
     attention.point.copy(horse.centre);
+    this.space.glassy.value = 0.05 * (1 - 0.85 * horse.weight); // the glass far above you must not compete with the horse
     // you never bend your neck further back than a person can
     const flat = Math.hypot(attention.point.x - f.pose.pos.x, attention.point.z - f.pose.pos.z);
     attention.point.y = Math.min(attention.point.y, f.pose.pos.y + Math.max(flat, 6) * 0.95);
