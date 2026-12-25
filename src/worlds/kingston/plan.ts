@@ -116,7 +116,7 @@ export const TREES: readonly Tree[] = (() => {
   return out;
 })();
 /** the maple that shakes off its snow when you touch it */
-export const LOOSE_TREE = TREES.findIndex((t) => t.x < -205 && t.x > -219 && t.z > 20);
+export const LOOSE_TREE = TREES.findIndex((t) => t.x < -205 && t.x > -219 && t.z > 20 && t.z < 35);
 
 /** Alone at the far side of the avenue, against the low wall, out of the lamp light. */
 export const FIGURE = { x: -203.6, z: -3.1 } as const;
@@ -198,11 +198,12 @@ export function groundAt(x: number, z: number, out: Ground = { y: 0, road: 0, wa
   const bank = (0.22 + 0.42 * lump(x * 0.4 + 3, z * 0.4)) * smoothstep(0, 0.45, edge) * (1 - smoothstep(0.7, 2, edge));
   // the plough leaves a ridge along the kerb, broken where people cross
   const gap = smoothstep(1.2, 2.2, Math.min(Math.abs(x + 81), Math.abs(x + 133), Math.abs(x + 166), Math.abs(x + 203), Math.abs(x + 253.6) - 1.2, Math.max(0, Math.hypot(x - UNION.x, z - AVENUE.z) - 13)));
-  const ridge = (0.16 + 0.42 * lump(x * 0.33, z * 0.33 + 7)) * smoothstep(0.15, 0.6, r) * (1 - smoothstep(0.8, 1.55, r)) * gap;
+  const heap = smoothstep(0.15, 0.6, r) * (1 - smoothstep(0.8, 1.55, r)) * gap;
+  const ridge = (0.16 + 0.34 * lump(x * 0.33, z * 0.33 + 7) + 0.14 * lump(x * 1.9, z * 2.3)) * heap;
   // the island in the middle of Union Street
   const island = smoothstep(0.75, 0.55, Math.abs(x - UNION.x)) * smoothstep(15, 16, Math.abs(z - AVENUE.z)) * 0.42;
   out.road = 1 - smoothstep(-0.1, 0.18, r);
-  out.walk = (1 - out.road) * (1 - deep);
+  out.walk = (1 - out.road) * (1 - deep) * (1 - smoothstep(0.1, 0.5, heap)); // the ridge is loose snow, not trodden
   const base = AVENUE.kerb * smoothstep(-0.2, 0.4, r);
   out.y = terrain(x) + base + 0.025 * lump(x * 1.7, z * 1.7) + deep * (lawn + bank) + ridge + island * out.road;
   return out;

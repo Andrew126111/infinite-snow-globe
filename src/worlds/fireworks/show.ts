@@ -204,9 +204,12 @@ export function planShow(style: FireworkStyle, level: QualityLevel, options: Sho
       // round the path itself: beside, above and ahead of someone walking down the middle of the road
       [0.5, 3, 5.5, -17, 5.5, 1], [0.85, -11, 11.5, -27, 7.5, 2], [0.4, 0, 6.5, -33, 6, 2], [1.1, -4, 12.5, -45, 8, 0],
       [0.7, 5, 8, -46, 7, 1], [1.3, -3, 13, -57, 9, 2], [0.6, 4, 9, -61, 7.5, 0], [0.35, 12, 7.5, -38, 6, 5],
-      [0.65, -21, 11, -50, 5.5, 1], [0.45, -1, 10, -74, 7, 1], [0.3, -3, 5, -52, 4.5, 0], [0.9, -17, 16, -38, 6.5, 2],
+      [0.65, -25, 13, -48, 4.6, 1], [0.45, -1, 10, -74, 7, 1], [0.3, -3, 5, -52, 4.5, 0], [0.9, -17, 16, -38, 6.5, 2],
     ] as const;
     freezeAt = 16;
+    // When time runs on, everything that was held back goes up at once: higher and wider, beyond the tower.
+    for (let t = freezeAt + 0.5, side = 1; t < freezeAt + 20; t += between(random, 0.5, 0.95), side = -side)
+      add(t, pick(), side < 0 ? between(random, -78, -52) : between(random, -26, 26), between(random, 30, 52), between(random, -150, -84), between(random, 11, 17), 0.12);
     for (const [ago, x, y, z, r, look] of spots) add(freezeAt - ago, looks[look]!, x, y, z, r, 0.1);
     for (let t = 1; t < period - 1; t += between(random, 0.9, 1.7)) {
       if (Math.abs(t - freezeAt) < 3.2) continue; // the still picture is composed by hand

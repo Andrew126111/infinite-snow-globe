@@ -195,7 +195,7 @@ export function trees(space: CampusSpace): Trees {
     const p = space.flat;
     const near = smoothstep(4.6, 4.2, length(p.xz.sub(vec2(loose.x, loose.z))));
     // only the upper side of a branch is white; underneath the bark stays dark
-    const cover = smoothstep(0.62, 1, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.8))).mul(0.78).mul(float(1).sub(near.mul(bare)));
+    const cover = smoothstep(0.5, 0.9, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.8))).mul(0.78).mul(float(1).sub(near.mul(bare)));
     const base = (c: N, r: number, lift: number): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial();
       return space.finish(m, {
@@ -234,16 +234,28 @@ export function trees(space: CampusSpace): Trees {
     place(maple(seed, 5), mine.bark, kind(inside, i), core, true);
     const list = kind(outside, i);
     const a = place(maples[i]!, theirs.bark, list, far, true);
-    const b = place(maple(seed, 5), theirs.bark, list, far, false);
+    const b = place(maple(seed, 4), theirs.bark, list, far, false);
     if (a && b) swaps.push({ list, near: a, far: b });
   });
   place(spruceShape, theirs.needles, kind(outside, 3), far, false);
+  const crowns: { inst: THREE.InstancedMesh; spots: THREE.Matrix4[] }[] = [];
   const last = new THREE.Vector3(1e6, 0, 0);
   const way = new THREE.Vector3();
   const update = (eye: THREE.Vector3, ahead: THREE.Vector3 | null): void => {
     if (last.distanceTo(eye) < 4 && (!ahead || way.dot(ahead) > 0.998)) return;
     last.copy(eye);
     if (ahead) way.copy(ahead);
+    for (const { inst, spots } of crowns) {
+      let n = 0;
+      for (const m of spots) {
+        const [dx, dz] = [m.elements[12]! - eye.x, m.elements[14]! - eye.z];
+        const d = Math.hypot(dx, dz);
+        if (!ahead || (d < 330 && dx * way.x + dz * way.z > d * Math.hypot(way.x, way.z) * 0.35)) inst.setMatrixAt(n++, m);
+      }
+      inst.count = n;
+      inst.visible = n > 0;
+      inst.instanceMatrix.needsUpdate = true;
+    }
     for (const s of swaps) {
       let [n, f] = [0, 0];
       for (const t of s.list) {
@@ -251,7 +263,7 @@ export function trees(space: CampusSpace): Trees {
         const d = Math.hypot(dx, dz);
         // well outside the picture: only trees close by may still throw a shadow into it
         if (ahead && d > 22 && dx * way.x + dz * way.z < d * Math.hypot(way.x, way.z) * 0.35) continue;
-        if (d < 34) s.near.setMatrixAt(n++, matrix(t));
+        if (d < 28) s.near.setMatrixAt(n++, matrix(t));
         else s.far.setMatrixAt(f++, matrix(t));
       }
       for (const [m, count] of [[s.near, n], [s.far, f]] as const) {
@@ -280,6 +292,7 @@ export function trees(space: CampusSpace): Trees {
     spots.forEach((m, i) => inst.setMatrixAt(i, m));
     inst.frustumCulled = false;
     far.add(inst);
+    crowns.push({ inst, spots });
   }
   return { core, far, trunks, bare, crown: maples[0]!, update };
 }
