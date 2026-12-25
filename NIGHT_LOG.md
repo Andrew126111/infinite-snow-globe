@@ -22,10 +22,12 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - [x] **3 Dive**: cracks, slow-motion shards that refract and reflect, reversible. Four rounds of looking and fixing.
 - [x] **4 Snow city**: folding street, murals, lamp / car / window / vent / tram react to touch, exit through the apartment window.
 - [x] **5 Drowned city**: same generator, flooded. Whale, shoal, kelp, moonbeams, caustics. Exit through a bubble back to the desk, so the loop closes.
-- [ ] **6 Sound, shake strength, giant hand**
-- [ ] **7 Make your own globe**
+- [x] **6 Sound, shake strength, giant hand**: all sound synthesised; a hard shake becomes a blizzard inside; tap the sky or press Space and your own giant hand shakes the world.
+- [x] **7 Make your own globe**: name on the brass plate, message in bulb letters over the street that crumble into snow, everything in the link.
 - [ ] Polish, README, MORNING.md
 
 ## Notes
 - Visitor test (`npm run e2e`) passes on WebGPU, WebGL2 (`-- --gl`) and phone size (`-- --phone`).
 - About 330-420 draw calls and 2-2.4 M triangles in the streets, two worlds in memory at most.
+- Found and fixed: every lap leaked 50 textures and one globe. Models are now loaded once per world and freed with it; the visitor test goes round twice and compares.
+- Nobody has LISTENED to the sound yet. Tests only prove it plays, does not clip and mutes.

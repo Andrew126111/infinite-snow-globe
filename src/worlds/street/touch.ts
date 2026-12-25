@@ -82,7 +82,7 @@ export class StreetTouch {
       this.guestAge = 0;
     } else if (t.kind === 'vent') this.steam = 1.6;
     this.onTouch(t.kind, heard);
-    cue?.(s.sea && t.kind !== 'lamp' ? 'bubbles' : t.kind, heard, 1);
+    cue?.(!s.sea ? t.kind : t.kind === 'lamp' ? 'glow' : 'bubbles', heard, 1);
     return true;
   }
 

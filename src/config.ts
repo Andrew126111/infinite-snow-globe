@@ -93,6 +93,9 @@ export const CONFIG = {
     shardSpeed: 0.62,
   },
 
+  /** how fast a storm you brought with you blows itself out (1/s) */
+  storm: { fade: 0.02 },
+
   post: {
     bloom: 0.16,
     bloomRadius: 0.62,

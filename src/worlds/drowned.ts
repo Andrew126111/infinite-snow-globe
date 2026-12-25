@@ -1,14 +1,16 @@
 import * as THREE from 'three/webgpu';
 import { clamp, Rail, smoothstep, type Pose } from '../core/math';
-import { type N, float, vec3 } from '../core/tsl';
+import { type N, float, mix, smoothstep as sstep, vec3 } from '../core/tsl';
 import { AssetScope, disposeTree } from '../materials/assets';
 import { nightAmbience } from './city';
+import { Giant } from './giant';
 import { Bubbles, kelp, MOON, Shoal, shafts, surfaceFromBelow } from './sea/water';
 import { Whale } from './sea/whale';
 import type { StreetPlan } from './street/buildings';
 import { buildGround, DISC } from './street/ground';
 import { buildHouses } from './street/houses';
 import { AirParticles, clutter, ironwork, lamps, skyDome, tram } from './street/props';
+import { Signs } from './street/sign';
 import { STREET, StreetSpace } from './street/space';
 import { StreetTouch } from './street/touch';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
@@ -43,6 +45,7 @@ export class DrownedWorld implements World {
   readonly liquid = [0.018, 0.14, 0.14, 0.5] as const;
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
   cue?: SoundCue;
+  giant!: Giant;
 
   private readonly scope = new AssetScope();
   private readonly space = new StreetSpace(true);
@@ -50,6 +53,7 @@ export class DrownedWorld implements World {
   private readonly near = new THREE.Group();
   private readonly whale = new Whale(this.space);
   private plan!: StreetPlan;
+  private signs: Signs | null = null;
   private touch!: StreetTouch;
   private air!: AirParticles;
   private shoal!: Shoal;
@@ -103,7 +107,14 @@ export class DrownedWorld implements World {
 
     this.sky = skyDome((d) => surfaceFromBelow(d, space.time, space.fogColor), space.presence.mul(2).min(1));
     this.air = new AirParticles(Math.round(high.airParticles * 0.6), space, true, (p) => vec3(0.075, 0.2, 0.19).mul(space.caustics().mul(0.25).add(0.7)).add(space.air(p).mul(0.5)));
-    scene.add(plate, moon, moon.target, this.sky, this.air.mesh, this.far, this.near);
+    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.03, 0.12, 0.12], (d, c) => mix(space.fogColor.mul(1.5), c.mul(vec3(0.35, 0.75, 0.7)), sstep(0.1, 0.9, d.y).mul(0.7).add(0.05)));
+    scene.add(plate, moon, moon.target, this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
+
+    if (ctx.card?.world === this.id) {
+      this.signs = new Signs(space, ctx.card.message || ctx.card.name, 9.6, 1.6);
+      this.signs.onCrumble = (at) => this.cue?.('letters', at, 1);
+      scene.add(this.signs.group);
+    }
 
     this.touch = new StreetTouch(space, this.plan, things.cars, VENTS);
     this.touch.onTouch = (kind, at) => {
@@ -141,6 +152,7 @@ export class DrownedWorld implements World {
     this.sky.visible = p > 0.01;
     this.air.mesh.visible = p > 0.3;
     this.touch.update(f.simDt);
+    this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.air.update(f.simDt, f.pose.pos);
     this.follow(f.pose, p);
     if (p < 1) return;
@@ -194,6 +206,7 @@ export class DrownedWorld implements World {
   }
 
   dispose(): void {
+    this.signs?.dispose();
     disposeTree(this.scene);
     this.space.dispose();
     this.scope.dispose();

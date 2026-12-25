@@ -4,7 +4,7 @@ import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import {
   type N, Fn, abs, attribute, float, fract, hash, instanceIndex, length, mix, positionLocal, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, normalMap,
-  cameraPosition, normalLocal,
+  cameraPosition, max, normalLocal, pow, varyingProperty,
 } from '../../core/tsl';
 import { CROSSING } from './buildings';
 import { windowGlass } from './materials';
@@ -434,7 +434,8 @@ export class AirParticles {
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
     const size = random.mul(random).mul(drowned ? 0.011 : 0.034).add(drowned ? 0.003 : 0.014);
     m.positionNode = Fn(() => space.bendPoint(p))();
-    m.scaleNode = vec2(size);
+    // in a storm the flakes nearest you are bigger clumps
+    m.scaleNode = vec2(drowned ? size : size.mul(smoothstep(0.3, 1.4, space.storm).mul(0.7).add(1)));
     m.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       const keep = step(hash(i.add(555)), this.amount);
@@ -452,12 +453,51 @@ export class AirParticles {
 
   update(dt: number, camera: THREE.Vector3): void {
     const s = this.space.storm.value as number;
-    if (this.drowned) this.offset.add(new THREE.Vector3(0.05, 0.02, 0.09).multiplyScalar(dt));
-    else this.offset.add(new THREE.Vector3(0.25 + s * 3.4, -(0.85 + s * 1.1), 0.35 + s * 4.6).multiplyScalar(dt));
+    if (this.drowned) this.offset.add(new THREE.Vector3(0.05 + s * 1.1, 0.02, 0.09 + s * 1.7).multiplyScalar(dt));
+    else this.offset.add(new THREE.Vector3(0.25 + s * s * 5.4, -(0.75 + s * 1.7), 0.35 + s * s * 8.5).multiplyScalar(dt));
     this.drift.value.copy(this.offset);
     this.centre.value.copy(camera);
-    this.amount.value = this.drowned ? 0.8 : Math.min(1, 0.52 + s * 0.8);
+    this.amount.value = this.drowned ? 0.8 : Math.min(1, 0.34 + s * 0.85);
   }
+}
+
+/**
+ * A blizzard: curtains of snow whirling round you, one inside the other.
+ *
+ * Single flakes cannot fill the air without millions of them, so far flakes are painted on
+ * cylinders around the camera. They turn at different speeds and are lit by the street lamps.
+ */
+export function blizzard(space: StreetSpace, light: (p: N) => N): THREE.Mesh {
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 48, 6, true);
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
+  m.fog = false;
+  const shell = float(instanceIndex);
+  const r = pow(1.75, shell).mul(2.6);
+  const at = varyingProperty('vec3', 'vBlizzard');
+  m.positionNode = Fn(() => {
+    const p = positionLocal.mul(vec3(r, r.mul(2.6), r)).add(vec3(cameraPosition.x, cameraPosition.y, cameraPosition.z));
+    at.assign(p);
+    return p;
+  })();
+  m.colorNode = Fn(() => {
+    const st = uv();
+    const t = space.time;
+    const fast = shell.mul(-0.028).add(0.2);
+    const around = st.x.mul(7).add(t.mul(fast)).add(shell.mul(0.37)); // whole number of repeats, so no seam
+    const up = st.y.mul(2.8).add(t.mul(0.16)).add(sin(st.x.mul(6.2832).add(t.mul(0.4))).mul(0.12));
+    const flakes = smoothstep(0.17, 0.05, noise(vec2(around, up.mul(2))).a).add(smoothstep(0.12, 0.03, noise(vec2(around.mul(2).add(0.3), up.mul(3.1))).a).mul(0.7));
+    const gust = smoothstep(0.36, 0.72, noise(vec2(around.mul(0.25), up.mul(0.3).add(t.mul(0.05)))).r);
+    const strength = smoothstep(0.35, 1.3, space.storm).mul(space.presence);
+    const veil = gust.mul(0.2).add(flakes.mul(gust.mul(0.7).add(0.3)).mul(0.75));
+    const ends = smoothstep(0, 0.2, st.y).mul(smoothstep(1, 0.8, st.y));
+    const inStreet = step(abs(at.x), STREET.front);
+    return vec4(light(at), veil.mul(strength).mul(ends).mul(max(inStreet, step(24, at.y))).min(0.95));
+  })();
+  const mesh = new THREE.Mesh(geo, m);
+  (mesh as unknown as { count: number }).count = 5;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 10;
+  return mesh;
 }
 
 /** Night sky, or the surface seen from the bottom of the sea. */

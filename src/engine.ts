@@ -12,7 +12,9 @@ import { Shards, ShardUniforms } from './globe/shards';
 import { AssetScope, disposeTree } from './materials/assets';
 import { Lens } from './post/lens';
 import type { GlobeCard } from './share/link';
-import type { Look, World, WorldId } from './worlds/types';
+import type { GlobeAudio } from './audio/audio';
+import { HAND_DIRECTION } from './worlds/giant';
+import type { Look, Tap, World, WorldId } from './worlds/types';
 
 /** One loaded world. */
 interface Slot {
@@ -24,6 +26,8 @@ interface Slot {
   gateCube: THREE.CubeRenderTarget;
   /** a globe full of whirling snow that stands in until the next world is ready */
   standIn: { globe: Globe; scope: AssetScope } | null;
+  /** surroundings of the globe this world sits in; outlives the world outside, because it stays in the sky */
+  sky: THREE.CubeRenderTarget | null;
 }
 
 /** The glass between two loaded worlds. */
@@ -42,11 +46,26 @@ interface Link {
   rest: Portal;
 }
 
+export interface WorldSpec {
+  id: WorldId;
+  make: () => World;
+  /** how long its track takes at normal speed */
+  seconds: number;
+  /** words on the brass plate of the globe it is in */
+  engraving: string;
+}
+
 export interface EngineOptions {
-  worlds: { id: WorldId; make: () => World; seconds: number }[];
+  worlds: WorldSpec[];
   card: GlobeCard | null;
   reducedMotion: boolean;
+  audio: GlobeAudio;
 }
+
+/** Weather when nobody shakes anything. */
+const CALM = 0.12;
+/** How long the giant hand takes to come, shake and leave. */
+const QUAKE = 6;
 
 const pause = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
@@ -59,7 +78,11 @@ export class Engine {
   reducedMotion: boolean;
   place: Place = { step: 0, phase: 'world', t: 0 };
   dive: DiveState = diveState(0);
-  storm = 0.12;
+  /** weather in the world you are in, and in the globe in front of you */
+  storm = CALM;
+  private stir = CALM;
+  /** seconds since the giant hand was called */
+  private quake = 99;
   time = 0;
   onChange: (id: WorldId, phase: Place['phase']) => void = () => {};
 
@@ -111,9 +134,16 @@ export class Engine {
     gpu.renderer.setClearColor(0x000000, 0);
   }
 
-  private spec(step: number): EngineOptions['worlds'][number] {
+  private spec(step: number): WorldSpec {
     const n = this.o.worlds.length;
     return this.o.worlds[((step % n) + n) % n]!;
+  }
+
+  /** What the plate of the globe standing in a world says. */
+  private engraving(step: number): string {
+    const next = this.spec(step + 1);
+    const { card } = this.o;
+    return card?.name && card.world === next.id ? `For ${card.name}` : next.engraving;
   }
 
   // ---------------------------------------------------------------- loading
@@ -137,13 +167,14 @@ export class Engine {
     };
     const cube = await photograph(world.probe);
     const gateCube = world.gateProbe ? await photograph(world.gateProbe) : cube;
-    const slot: Slot = { step, world, cube, gateCube, standIn: null };
+    const slot: Slot = { step, world, cube, gateCube, standIn: null, sky: null };
+    world.cue = (name, at, strength) => this.hear(slot, name, at, strength);
     if (world.gate.kind === 'globe') {
       const scope = new AssetScope();
       const { gate } = world;
       const globe = new Globe(
-        this.gpu, scope,
-        { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: { centre: new THREE.Vector3(), radius: 1 }, innerTarget: this.blank, roomCube: gateCube.texture, engraving: gate.engraving ?? '' },
+        scope,
+        { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: { centre: new THREE.Vector3(), radius: 1 }, innerTarget: this.blank, roomCube: gateCube.texture, engraving: this.engraving(step) },
         await scope.textures('dark_wood'),
       );
       globe.optics.veil.value = 1;
@@ -158,11 +189,15 @@ export class Engine {
     const wood = await scope.textures('dark_wood');
     const { gate } = outer.world;
     const { dome } = inner.world;
-    const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: gate.engraving ?? '' };
+    const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: this.engraving(outer.step) };
     const water = gate.kind === 'bubble';
-    const globe: Gate = water ? new Bubble(scope, options) : new Globe(this.gpu, scope, options, wood);
+    const globe: Gate = water ? new Bubble(scope, options) : new Globe(scope, options, wood);
     globe.optics.veil.value = water ? 0 : 1;
     globe.optics.liquid.value.set(...(inner.world.liquid ?? [1, 1, 1, 0]));
+    if (!inner.sky) {
+      inner.sky = outer.cube;
+      inner.world.giant?.setRoom(outer.cube.texture);
+    }
     const heights = scope.own(heightTexture((x, z) => inner.world.heightAt(x, z), dome.centre, dome.radius));
     const flakes = new GlobeFlakes(water ? 64 : this.gpu.quality.globeFlakes, dome.centre, dome.radius, heights, (p) => inner.world.flakeLight(p));
     if (!water) inner.world.scene.add(flakes.sprite);
@@ -228,9 +263,9 @@ export class Engine {
       s.standIn.scope.dispose();
     }
     s.world.dispose();
-    s.cube.dispose();
-    s.gateCube.dispose();
     this.slots.delete(step);
+    const used = new Set([...this.slots.values()].flatMap((o) => [o.cube, o.gateCube, o.sky]));
+    for (const cube of new Set([s.cube, s.gateCube, s.sky])) if (cube && !used.has(cube)) cube.dispose();
   }
 
   /** The two worlds that should be loaded for a place on the track. */
@@ -313,9 +348,91 @@ export class Engine {
     this.pitch.target = clamp(this.pitch.target + dy * k, -c.lookPitch, c.lookPitch);
   }
 
+  private tapAt(x: number, y: number): Tap {
+    return { x: (x / this.css.w) * 2 - 1, y: 1 - (y / this.css.h) * 2, camera: this.camera, aspect: this.css.w / this.css.h };
+  }
+
+  /** Your giant hand follows your pointer. */
+  point(x: number, y: number): void {
+    const g = this.world?.giant;
+    if (g) g.pointer.set((x / this.css.w) * 2 - 1, 1 - (y / this.css.h) * 2);
+  }
+
+  /** What would a click here do? Used for the cursor. */
+  hover(x: number, y: number): 'globe' | 'touch' | 'look' {
+    if (this.overGlobe(x, y)) return 'globe';
+    return this.place.phase === 'world' && this.world?.touchable?.(this.tapAt(x, y)) ? 'touch' : 'look';
+  }
+
+  /** Shakes the globe in front of you, or when you are inside one, calls your own giant hand to do it. */
+  shake(): void {
+    const world = this.world;
+    if (this.place.phase !== 'world') return;
+    const g = this.globe;
+    const close = g && this.outerPose.pos.distanceTo(g.portal.position) < g.portal.outerRadius * 14;
+    if (g && (close || !world?.giant)) g.jolt();
+    else if (world?.giant && this.quake > QUAKE) this.quake = 0;
+  }
+
+  /** The hand closes around the sky, tips the world a few times and lets go. */
+  private shakeWorld(dt: number, world: World): void {
+    const { giant } = world;
+    if (!giant || this.quake > QUAKE) return;
+    this.quake += dt;
+    const a = this.quake;
+    giant.grip = smoothstep(0.5, 1.35, a) * (1 - smoothstep(4.1, 5.2, a));
+    // look up at it while it comes, look back down when the storm breaks loose
+    this.v.copy(this.outerPose.pos).addScaledVector(HAND_DIRECTION, 50);
+    const up = smoothstep(0, 1.1, a) * (1 - smoothstep(3.6, 5.6, a)) * (this.reducedMotion ? 0.35 : 0.72);
+    this.outerPose.quat.slerp(lookQuat(this.outerPose.pos, this.v, this.q), up);
+    const power = smoothstep(1.4, 1.8, a) * (1 - smoothstep(3.2, 4.2, a));
+    const k = power * (this.reducedMotion ? 0.12 : 1);
+    this.e.set(Math.sin(a * 6.1 + 1) * 0.05 * k, Math.sin(a * 4.3) * 0.045 * k, Math.sin((a - 1.4) * 7.6) * 0.17 * k);
+    this.outerPose.quat.multiply(this.q.setFromEuler(this.e));
+    this.storm = Math.min(1.5, this.storm + power * dt * 0.95);
+    if (a > 1.35 && a - dt <= 1.35) this.o.audio.thump(0.9);
+    this.shaking = power;
+  }
+  private shaking = 0;
+
+  // ---------------------------------------------------------------- sound
+
+  private hear(slot: Slot, name: string, at?: THREE.Vector3, strength = 1): void {
+    if (slot.step !== this.mainStep) return;
+    this.o.audio.cue(name, at ? at.clone().applyMatrix4(this.camera.matrixWorldInverse) : { x: 0, y: 0, z: -1 }, strength);
+  }
+
+  private listen(diving: boolean, crossed: boolean, mainSlot: Slot): void {
+    const { audio } = this.o;
+    const { link, place, dive: d } = this;
+    const worlds: Partial<Record<WorldId, number>> = {};
+    if (diving && link) {
+      const k = smoothstep(CONFIG.dive.impact - 0.01, CONFIG.dive.cross, place.t);
+      worlds[link.outer.world.id] = 1 - k;
+      // the closer you get to the glass, the more you hear of what is behind it
+      worlds[link.inner.world.id] = Math.max(k, 0.3 * smoothstep(0.05, CONFIG.dive.impact, place.t));
+      audio.dive(d.crack, d.shardTime, this.journey.velocity >= 0, link.globe.rides);
+    } else worlds[mainSlot.world.id] = 1;
+    const wind = diving ? smoothstep(CONFIG.dive.slowEnd - 0.04, CONFIG.dive.slowEnd + 0.05, place.t) * (1 - smoothstep(0.9, 1, place.t)) * 1.7 : 0;
+    audio.update({ worlds, muffle: d.muffle, timeScale: diving ? d.timeScale : 1, storm: this.storm, speed: Math.max(Math.abs(this.journey.velocity) / CONFIG.journey.maxSpeed, wind) });
+    if (!crossed) for (const h of mainSlot.world.hums ?? []) audio.place(h.kind, this.v.copy(h.point).applyMatrix4(this.camera.matrixWorldInverse), h.loud);
+    const g = this.globe;
+    if (g) {
+      if (g.thump > 0) audio.thump(g.thump);
+      g.thump = 0;
+      audio.slosh(g.energy, g.held ? g.localSpin.length() : 0);
+    } else audio.slosh(this.storm, this.quake < QUAKE ? this.shaking * 7 : 0);
+  }
+
   tap(x: number, y: number): boolean {
     const world = this.world;
-    return world?.tap?.({ x: (x / this.css.w) * 2 - 1, y: 1 - (y / this.css.h) * 2, camera: this.camera, aspect: this.css.w / this.css.h }) ?? false;
+    if (this.place.phase !== 'world') return false;
+    if (world?.tap?.(this.tapAt(x, y))) return true;
+    // a tap on the open sky calls the hand
+    const d = this.v.set((x / this.css.w) * 2 - 1, 1 - (y / this.css.h) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
+    if (!world?.giant || d.y < 0.45) return false;
+    this.shake();
+    return true;
   }
 
   // ---------------------------------------------------------------- frame
@@ -398,7 +515,8 @@ export class Engine {
     // the globe moves first, because the inner camera hangs on it
     if (link) {
       link.globe.update(dt, diving ? smoothstep(0, 0.2, place.t) : 0, diving ? place.t : link.inner.step === place.step ? 1 : 0, link.outer.step === place.step && !diving ? place.t : 1);
-      if (link.outer.step === place.step) this.storm = Math.max(0.12, link.globe.energy);
+      // a shake is remembered long enough to carry through the glass
+      this.stir = Math.max(link.outer.step === place.step ? link.globe.energy : 0, CALM + (this.stir - CALM) * Math.exp(-0.05 * dt));
     }
 
     // camera poses in both worlds
@@ -421,6 +539,7 @@ export class Engine {
       slot.world.rail.sample(place.t, this.outerPose);
       const pull = slot.world.attention;
       if (pull && pull.weight > 0) this.outerPose.quat.slerp(lookQuat(this.outerPose.pos, pull.point, this.q), pull.weight);
+      this.shakeWorld(dt, slot.world);
       this.humanise(this.outerPose, 1);
       if (this.inspect) {
         this.outerPose.pos.set(...this.inspect.pos);
@@ -432,7 +551,11 @@ export class Engine {
     const crossed = mainStep !== place.step;
 
     // at the swap the units change; translate last frame's camera so motion blur carries on smoothly
+    this.storm = CALM + (this.storm - CALM) * Math.exp(-CONFIG.storm.fade * dt);
     if (mainStep !== this.mainStep) {
+      if (mainStep > this.mainStep) this.storm = this.stir;
+      this.stir = CALM;
+      this.quake = 99;
       if (link && link.outer.step === Math.min(mainStep, this.mainStep) && Math.abs(mainStep - this.mainStep) === 1) {
         this.m.copy(this.lens.lastViewProjection).multiply(mainStep > this.mainStep ? link.globe.portal.toOuter : link.globe.portal.toInner);
         this.lens.resetMotion(this.m.clone());
@@ -454,7 +577,7 @@ export class Engine {
     if (link) {
       const g = link.globe;
       const nested = !crossed && link.outer.step === mainStep;
-      link.inner.world.update({ dt, simDt, time: this.time, pose: crossed || link.outer.step !== mainStep ? mainPose : this.glassPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: this.storm });
+      link.inner.world.update({ dt, simDt, time: this.time, pose: crossed || link.outer.step !== mainStep ? mainPose : this.glassPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: nested ? this.stir : this.storm });
       if (nested || crossed) {
         const f = link.flakes;
         f.spin.value.copy(g.localSpin);
@@ -482,6 +605,9 @@ export class Engine {
         mainSlot.world.update({ dt, simDt, time: this.time, pose: mainPose, presence: 1, t: place.phase === 'world' ? place.t : 1, storm: this.storm });
     }
 
+    mainSlot.world.giant?.update(dt, crossed ? smoothstep(CONFIG.dive.slowEnd - 0.1, 1, place.t) : 1);
+    if (link && link.inner !== mainSlot) link.inner.world.giant?.update(dt, 0);
+
     // draw the inner world for the glass
     const scene = mainSlot.world.scene;
     if (link && link.outer === mainSlot) {
@@ -503,6 +629,7 @@ export class Engine {
 
     this.applyLook(dt, mainSlot, crossed, diving);
     this.lens.render(this.camera, this.time);
+    this.listen(diving, crossed, mainSlot);
     this.stats.calls = renderer.info.render.drawCalls;
     this.stats.triangles = renderer.info.render.triangles;
   }

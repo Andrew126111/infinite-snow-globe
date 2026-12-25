@@ -1,0 +1,537 @@
+import { CONFIG } from '../config';
+import { clamp, lerp, rng } from '../core/math';
+import type { WorldId } from '../worlds/types';
+import { brownNoise, crack, impulse, reversed, shatter, whiteNoise } from './synth';
+
+export interface SoundState {
+  /** how present each world is, 0..1; a dive blends two of them */
+  worlds: Partial<Record<WorldId, number>>;
+  /** 0..1, ear against the glass */
+  muffle: number;
+  /** speed of time, 1 = normal */
+  timeScale: number;
+  storm: number;
+  /** how fast you travel, 0..1 */
+  speed: number;
+}
+type Vec = { x: number; y: number; z: number };
+
+/** Four chords in D minor. Every world plays the same ones, each on its own instrument, so crossing the glass never clashes. */
+const CHORDS: readonly (readonly number[])[] = [
+  [38, 57, 60, 64, 65], // Dm9
+  [34, 57, 58, 62, 65], // Bb maj7
+  [41, 57, 60, 64, 67], // F maj9
+  [36, 55, 58, 62, 64], // C7 without its root's shine
+];
+const BAR = 9;
+const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
+
+interface Layer {
+  gain: GainNode;
+  send: GainNode;
+  /** how much this world echoes */
+  reverb: number;
+  music: GainNode;
+  /** set every frame from the storm, speed and so on */
+  tune: (s: SoundState, at: number) => void;
+  /** plays this world's part of the chord starting at `at` */
+  play: (chord: readonly number[], at: number) => void;
+}
+
+/**
+ * All sound, synthesised. Nothing exists until the first gesture, because browsers forbid sound before it.
+ *
+ *   world ambience + music -> glass filter (muffles, and sinks in slow motion) -> master
+ *   effects (cracks, shatter, whale) -> master
+ */
+export class GlobeAudio {
+  muted = false;
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private glass!: BiquadFilterNode;
+  private effects!: GainNode;
+  private echo!: GainNode;
+  private layers!: Record<WorldId, Layer>;
+  private clock!: PannerNode;
+  private clockGain!: GainNode;
+  private tramPan!: PannerNode;
+  private tramGain!: GainNode;
+  private sloshGain!: GainNode;
+  private sloshTone!: BiquadFilterNode;
+  private rush!: GainNode;
+  private rushTone!: BiquadFilterNode;
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private nextBar = 0;
+  private bar = 0;
+  private nextTick = 0;
+  private nextBlip = 0;
+  private lastCrack = 0;
+  private lastShard = 0;
+  private readonly random = rng(42);
+
+  /** Loudest sample right now, 0..1. For tests: silence and clipping are easy to miss without ears. */
+  peak(): number {
+    if (!this.meter) return 0;
+    const d = new Float32Array(this.meter.fftSize);
+    this.meter.getFloatTimeDomainData(d);
+    return d.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  }
+  private meter: AnalyserNode | null = null;
+
+  get running(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
+  /** Call from a click, tap or key press. */
+  wake(): void {
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended' && !document.hidden) void this.ctx.resume();
+      return;
+    }
+    if (typeof AudioContext === 'undefined') return;
+    this.ctx = new AudioContext({ latencyHint: 'interactive' });
+    this.build(this.ctx);
+    document.addEventListener('visibilitychange', () => void (document.hidden ? this.ctx?.suspend() : this.ctx?.resume()));
+  }
+
+  setMuted(m: boolean): void {
+    this.muted = m;
+    if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : CONFIG.audio.master, this.ctx.currentTime, 0.12);
+  }
+
+  // ------------------------------------------------------------ building
+
+  private build(c: AudioContext): void {
+    const rate = c.sampleRate;
+    const add = (name: string, ...channels: Float32Array<ArrayBuffer>[]): void => {
+      const b = c.createBuffer(channels.length, channels[0]!.length, rate);
+      channels.forEach((d, i) => b.copyToChannel(d, i));
+      this.buffers.set(name, b);
+    };
+    add('white', whiteNoise(rate, 3));
+    add('brown', brownNoise(rate, 7, 2), brownNoise(rate, 7, 3));
+    const broken = shatter(rate);
+    add('shatter', broken);
+    add('mend', reversed(broken));
+    for (let i = 0; i < 3; i++) add(`crack${i}`, crack(rate, 11 + i));
+
+    const limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -12;
+    limiter.ratio.value = 5;
+    limiter.connect(c.destination);
+    this.meter = c.createAnalyser();
+    limiter.connect(this.meter);
+    this.master = c.createGain();
+    this.master.gain.value = 0;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : CONFIG.audio.master, c.currentTime, 0.9); // fade in
+    this.master.connect(limiter);
+
+    this.glass = c.createBiquadFilter();
+    this.glass.type = 'lowpass';
+    this.glass.frequency.value = 18000;
+    this.glass.Q.value = 0.6;
+    this.glass.connect(this.master);
+
+    const reverb = c.createConvolver();
+    const room = c.createBuffer(2, Math.floor(rate * 4.2), rate);
+    room.copyToChannel(impulse(rate, 4.2, 21), 0);
+    room.copyToChannel(impulse(rate, 4.2, 22), 1);
+    reverb.buffer = room;
+    this.echo = c.createGain();
+    this.echo.connect(reverb).connect(this.glass);
+
+    this.effects = c.createGain();
+    this.effects.gain.value = CONFIG.audio.effects;
+    this.effects.connect(this.master);
+
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned() };
+
+    // liquid moving in the globe while you shake it
+    this.sloshGain = c.createGain();
+    this.sloshGain.gain.value = 0;
+    this.sloshTone = this.filter('bandpass', 700, 1.1);
+    this.loop('brown', 1.6).connect(this.sloshTone).connect(this.sloshGain).connect(this.effects);
+    // cold air rushing past your ears
+    this.rush = c.createGain();
+    this.rush.gain.value = 0;
+    this.rushTone = this.filter('bandpass', 500, 0.7);
+    this.loop('white', 0.7).connect(this.rushTone).connect(this.rush).connect(this.effects);
+    this.nextBar = c.currentTime + 0.6;
+    this.nextTick = c.currentTime + 1;
+  }
+
+  private filter(type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode {
+    const n = this.ctx!.createBiquadFilter();
+    n.type = type;
+    n.frequency.value = f;
+    n.Q.value = q;
+    return n;
+  }
+  private loop(name: string, rate = 1): AudioBufferSourceNode {
+    const s = this.ctx!.createBufferSource();
+    s.buffer = this.buffers.get(name)!;
+    s.loop = true;
+    s.playbackRate.value = rate;
+    s.start(0, this.random() * s.buffer.duration);
+    return s;
+  }
+  private amp(value: number, to: AudioNode): GainNode {
+    const g = this.ctx!.createGain();
+    g.gain.value = value;
+    g.connect(to);
+    return g;
+  }
+  /** A slow wobble added to a parameter. */
+  private wobble(target: AudioParam, frequency: number, depth: number): void {
+    const o = this.ctx!.createOscillator();
+    o.frequency.value = frequency;
+    const g = this.ctx!.createGain();
+    g.gain.value = depth;
+    o.connect(g).connect(target);
+    o.start();
+  }
+  private panner(near: number): PannerNode {
+    const p = this.ctx!.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = near;
+    p.rolloffFactor = 1.1;
+    return p;
+  }
+  private layer(reverb: number): { gain: GainNode; send: GainNode; reverb: number; music: GainNode; air: GainNode } {
+    const gain = this.amp(0, this.glass);
+    const music = this.amp(CONFIG.audio.music, gain);
+    const send = this.amp(0, this.echo);
+    music.connect(send);
+    const air = this.amp(CONFIG.audio.ambience, gain);
+    return { gain, send, reverb, music, air };
+  }
+
+  /** Quiet room at night: walls, a clock, snow against the window. Felt piano. */
+  private desk(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.5);
+    this.loop('brown').connect(this.filter('lowpass', 210)).connect(this.amp(0.42, air));
+    const outside = this.amp(0.05, air);
+    const tone = this.filter('bandpass', 420, 1.4);
+    this.wobble(tone.frequency, 0.07, 130);
+    this.wobble(outside.gain, 0.11, 0.025);
+    this.loop('white', 0.6).connect(tone).connect(outside);
+    this.clock = this.panner(0.5);
+    this.clockGain = this.amp(0.5, air);
+    this.clock.connect(this.clockGain);
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void outside.gain.setTargetAtTime(0.04 + 0.05 * s.storm, at, 0.4),
+      play: (chord, at) => {
+        const order = [0, 2, 4, 3, 1];
+        order.forEach((k, i) => {
+          if (i > 1 && this.random() < 0.35) return;
+          this.piano(chord[k]!, at + i * (BAR / 6) + this.random() * 0.09, k === 0 ? 0.3 : 0.2, music);
+        });
+        if (this.random() < 0.6) this.piano(chord[2 + Math.floor(this.random() * 3)]! + 12, at + BAR * 0.8, 0.11, music);
+      },
+    };
+  }
+
+  /** Snowy street: wind between houses, the hush of falling snow, a far-off tram. Glass bells over a soft pad. */
+  private city(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.85);
+    this.loop('brown', 0.8).connect(this.filter('lowpass', 160)).connect(this.amp(0.5, air));
+    const wind = this.amp(0.1, air);
+    const low = this.filter('bandpass', 380, 2.2);
+    const high = this.filter('bandpass', 950, 5);
+    const howl = this.amp(0.05, air);
+    this.wobble(low.frequency, 0.09, 160);
+    this.wobble(high.frequency, 0.13, 320);
+    this.wobble(wind.gain, 0.061, 0.04);
+    this.loop('white', 0.5).connect(low).connect(wind);
+    this.loop('white', 0.8).connect(high).connect(howl);
+    this.loop('white').connect(this.filter('highpass', 5200)).connect(this.amp(0.008, air)); // flakes landing
+    this.tramPan = this.panner(7);
+    this.tramGain = this.amp(0, this.tramPan);
+    this.tramPan.connect(air);
+    this.loop('brown', 1.3).connect(this.filter('lowpass', 420)).connect(this.tramGain);
+    const rails = this.amp(0.05, this.tramGain);
+    this.wobble(rails.gain, 3.1, 0.04);
+    this.loop('white', 0.9).connect(this.filter('bandpass', 2300, 9)).connect(rails);
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => {
+        wind.gain.setTargetAtTime(0.1 + 0.42 * s.storm + 0.05 * s.speed, at, 0.5);
+        howl.gain.setTargetAtTime(0.02 + 0.13 * s.storm * s.storm, at, 0.8);
+      },
+      play: (chord, at) => {
+        this.pad(chord, at, 0.05, 900, music);
+        for (let i = 0; i < 4; i++) if (this.random() < 0.62) this.bell(chord[1 + Math.floor(this.random() * 4)]! + 24, at + this.random() * BAR, 0.05, music);
+      },
+    };
+  }
+
+  /** Under water: pressure, far groans of metal, bubbles. A choir-like pad that swells like the tide. */
+  private drowned(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(1.2);
+    const deep = this.amp(0.85, air);
+    this.wobble(deep.gain, 0.08, 0.25);
+    this.loop('brown', 0.6).connect(this.filter('lowpass', 130)).connect(deep);
+    const wash = this.filter('bandpass', 300, 0.8);
+    this.wobble(wash.frequency, 0.06, 120);
+    const flow = this.amp(0.07, air);
+    this.loop('white', 0.35).connect(wash).connect(flow);
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void flow.gain.setTargetAtTime(0.06 + 0.16 * s.storm + 0.05 * s.speed, at, 0.6),
+      play: (chord, at) => {
+        this.pad(chord, at, 0.075, 430, music);
+        if (this.random() < 0.55) this.groan(at + 1 + this.random() * 6, music);
+      },
+    };
+  }
+
+  // ------------------------------------------------------------ instruments
+
+  private tone(type: OscillatorType, f: number, at: number, length: number): OscillatorNode {
+    const o = this.ctx!.createOscillator();
+    o.type = type;
+    o.frequency.value = f;
+    o.start(at);
+    o.stop(at + length);
+    return o;
+  }
+  private envelope(at: number, attack: number, peak: number, release: number, to: AudioNode): GainNode {
+    const g = this.ctx!.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + attack);
+    g.gain.setTargetAtTime(0, at + attack, release);
+    g.connect(to);
+    return g;
+  }
+  private piano(note: number, at: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const soft = this.filter('lowpass', 700 + f * 1.2);
+    soft.connect(this.envelope(at, 0.012, loud, 0.95, to));
+    [[1, 1], [2.003, 0.32], [3.01, 0.12], [4.03, 0.05]].forEach(([m, a]) => this.tone('sine', f * m!, at, 6).connect(this.amp(a!, soft)));
+    this.burst('white', at, 0.012, loud * 0.12, this.filter('lowpass', 900), to); // felt touching the string
+  }
+  private bell(note: number, at: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    [[1, 1, 1.3], [2.76, 0.4, 0.5], [5.4, 0.18, 0.2]].forEach(([m, a, r]) => this.tone('sine', f * m!, at, 6).connect(this.envelope(at, 0.004, loud * a!, r!, to)));
+  }
+  private pad(chord: readonly number[], at: number, loud: number, bright: number, to: AudioNode, shift = 0): void {
+    const g = this.ctx!.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + BAR * 0.45);
+    g.gain.linearRampToValueAtTime(0, at + BAR * 1.35);
+    const f = this.filter('lowpass', bright * 0.6, 0.8);
+    f.frequency.setValueAtTime(bright * 0.6, at);
+    f.frequency.linearRampToValueAtTime(bright, at + BAR * 0.5);
+    f.frequency.linearRampToValueAtTime(bright * 0.6, at + BAR * 1.3);
+    f.connect(g).connect(to);
+    for (const n of chord) for (const cents of [-7, 6]) {
+      const o = this.tone('sawtooth', hz(n + shift), at, BAR * 1.4);
+      o.detune.value = cents;
+      o.connect(f);
+    }
+  }
+  /** Steel hull settling somewhere far away. */
+  private groan(at: number, to: AudioNode): void {
+    const f = 60 + this.random() * 40;
+    const o = this.tone('sawtooth', f, at, 4);
+    o.frequency.linearRampToValueAtTime(f * (0.7 + this.random() * 0.5), at + 3);
+    o.connect(this.filter('bandpass', 260, 9)).connect(this.envelope(at, 0.9, 0.09, 0.7, to));
+  }
+  private burst(buffer: string, at: number, length: number, loud: number, through: BiquadFilterNode, to: AudioNode): void {
+    const s = this.ctx!.createBufferSource();
+    s.buffer = this.buffers.get(buffer)!;
+    s.start(at, this.random() * 2, length + 1.2);
+    s.connect(through).connect(this.envelope(at, length * 0.15, loud, length * 0.5, to));
+  }
+  private once(name: string, loud: number, rate = 1, to: AudioNode = this.effects): void {
+    const s = this.ctx!.createBufferSource();
+    s.buffer = this.buffers.get(name)!;
+    s.playbackRate.value = rate;
+    s.connect(this.amp(loud, to));
+    s.start();
+  }
+
+  // ------------------------------------------------------------ per frame
+
+  update(s: SoundState): void {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const now = c.currentTime;
+    for (const id of Object.keys(this.layers) as WorldId[]) {
+      const l = this.layers[id];
+      const w = s.worlds[id] ?? 0;
+      l.gain.gain.setTargetAtTime(w, now, 0.08);
+      l.send.gain.setTargetAtTime(w * l.reverb, now, 0.3);
+      if (w > 0) l.tune(s, now);
+    }
+    // glass between your ear and the world, or time running slowly: both take the treble away
+    const slow = 1 - s.timeScale;
+    this.glass.frequency.setTargetAtTime(18000 * (320 / 18000) ** clamp(Math.max(s.muffle, slow * 0.72)), now, 0.06);
+    this.rush.gain.setTargetAtTime(0.02 * s.speed + 0.16 * clamp(s.speed - 0.8, 0, 1), now, 0.12);
+    this.rushTone.frequency.setTargetAtTime(lerp(260, 900, clamp(s.speed)) * (1 - slow * 0.6), now, 0.1);
+
+    if (now > this.nextBar - 0.25) {
+      const chord = CHORDS[this.bar++ % CHORDS.length]!;
+      const at = Math.max(this.nextBar, now + 0.02);
+      for (const id of Object.keys(this.layers) as WorldId[]) if ((s.worlds[id] ?? 0) > 0.02) this.layers[id].play(chord, at);
+      this.nextBar = at + BAR;
+    }
+    if (now > this.nextTick) {
+      if ((s.worlds.desk ?? 0) > 0.05) this.burst('white', now, 0.006, this.bar % 2 ? 0.5 : 0.42, this.filter('bandpass', Math.floor(now) % 2 ? 2500 : 2050, 5), this.clock);
+      this.nextTick = Math.max(now, this.nextTick) + 1;
+    }
+    if ((s.worlds.drowned ?? 0) > 0.3 && now > this.nextBlip) {
+      this.blip(now, 0.025, this.effects);
+      this.nextBlip = now + 0.2 + this.random() ** 3 * 5;
+    }
+  }
+
+  /** Places the lasting sound sources. Positions are relative to the camera. */
+  place(what: 'clock' | 'tram', p: Vec, loud = 1): void {
+    if (!this.ctx) return;
+    const node = what === 'clock' ? this.clock : this.tramPan;
+    const t = this.ctx.currentTime;
+    node.positionX.setTargetAtTime(p.x, t, 0.05);
+    node.positionY.setTargetAtTime(p.y, t, 0.05);
+    node.positionZ.setTargetAtTime(p.z, t, 0.05);
+    (what === 'clock' ? this.clockGain : this.tramGain).gain.setTargetAtTime(what === 'clock' ? 0.5 * loud : 1.5 * loud, t, 0.2);
+  }
+
+  /** The liquid in a globe you hold. */
+  slosh(energy: number, speed: number): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.sloshGain.gain.setTargetAtTime(clamp(speed * 0.075, 0, 0.5) * clamp(0.3 + energy), t, 0.05);
+    this.sloshTone.frequency.setTargetAtTime(420 + clamp(speed, 0, 9) * 70, t, 0.06);
+  }
+  /** The base lands on wood. */
+  thump(strength: number): void {
+    if (!this.running) return;
+    const t = this.ctx!.currentTime;
+    const o = this.tone('sine', 118, t, 0.4);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.12);
+    o.connect(this.envelope(t, 0.003, 0.5 * strength, 0.05, this.effects));
+    this.burst('brown', t, 0.03, 0.7 * strength, this.filter('lowpass', 900), this.effects);
+  }
+
+  /**
+   * Sounds of the dive, derived from its state so they fit in both directions.
+   * @param crackAt radians the cracks have run, @param shardTime seconds of shard flight, @param water true for the bubble
+   */
+  dive(crackAt: number, shardTime: number, forward: boolean, water: boolean): void {
+    if (this.running) {
+      const stage = (x: number): number => [0.08, 0.3, 0.7].filter((k) => x > k).length;
+      if (!water && stage(crackAt) !== stage(this.lastCrack)) this.once(`crack${stage(Math.max(crackAt, this.lastCrack)) - 1}`, 0.75, 0.9 + this.random() * 0.2);
+      if (forward && this.lastShard === 0 && shardTime > 0) {
+        if (water) this.splash(1);
+        else this.once('shatter', 1.15);
+      }
+      // coming back out: the last seconds of the flight run backwards into a whole globe
+      if (!forward && this.lastShard > 0.62 && shardTime <= 0.62) {
+        if (water) this.splash(0.6);
+        else this.once('mend', 0.8, 1.5);
+      }
+    }
+    this.lastCrack = crackAt;
+    this.lastShard = shardTime;
+  }
+  private blip(at: number, loud: number, to: AudioNode): void {
+    const f = 260 + this.random() * 700;
+    const o = this.tone('sine', f, at, 0.2);
+    o.frequency.exponentialRampToValueAtTime(f * (1.7 + this.random()), at + 0.07);
+    o.connect(this.envelope(at, 0.006, loud, 0.025, to));
+  }
+  private splash(loud: number): void {
+    const t = this.ctx!.currentTime;
+    const f = this.filter('lowpass', 2600);
+    f.frequency.setValueAtTime(2600, t);
+    f.frequency.exponentialRampToValueAtTime(260, t + 1.1);
+    this.burst('white', t, 0.7, 0.34 * loud, f, this.effects);
+    for (let i = 0; i < 46; i++) this.blip(t + this.random() ** 1.6 * 2.2, 0.09 * loud * (0.3 + this.random()), this.effects);
+  }
+
+  /** One-off sounds from things in a world. Position is relative to the camera. */
+  cue(name: string, p: Vec, strength = 1): void {
+    if (!this.running) return;
+    const t = this.ctx!.currentTime;
+    const out = this.panner(name === 'whale' ? 16 : 5);
+    out.positionX.value = p.x;
+    out.positionY.value = p.y;
+    out.positionZ.value = p.z;
+    out.connect(this.amp(strength, this.effects));
+    if (name === 'whale' || name === 'tram' || name === 'car') out.connect(this.amp(0.8, this.echo));
+    switch (name) {
+      case 'lamp': {
+        const o = this.tone('sawtooth', 100, t, 1.1);
+        const g = this.amp(0, out);
+        for (let i = 0; i < 12; i++) g.gain.setValueAtTime(this.random() < 0.5 ? 0.13 : 0, t + i * 0.05);
+        g.gain.setValueAtTime(0, t + 0.6);
+        o.connect(this.filter('highpass', 700)).connect(g);
+        this.burst('white', t + 0.56, 0.01, 0.5, this.filter('bandpass', 3000, 2), out);
+        break;
+      }
+      case 'car': // a tired alarm under a blanket of snow
+        for (let i = 0; i < 8; i++) this.tone('square', i % 2 ? 587 : 440, t + i * 0.42, 0.36).connect(this.filter('lowpass', 1100)).connect(this.envelope(t + i * 0.42, 0.02, 0.11 * (1 - i * 0.07), 0.14, out));
+        break;
+      case 'window':
+        this.burst('white', t, 0.008, 0.6, this.filter('bandpass', 1900, 3), out);
+        for (let i = 0; i < 2; i++) this.burst('brown', t + 0.7 + i * 0.5, 0.06, 0.9, this.filter('lowpass', 260), out); // steps on floorboards
+        break;
+      case 'vent': {
+        const f = this.filter('bandpass', 2400, 0.6);
+        this.burst('white', t, 1.5, 0.5, f, out);
+        break;
+      }
+      case 'tram':
+        for (const d of [0, 0.34]) this.bell(86, t + d, 0.5, out);
+        break;
+      case 'bubbles':
+        for (let i = 0; i < 26; i++) this.blip(t + this.random() * 1.5, 0.22 * (0.3 + this.random()), out);
+        break;
+      case 'shoal': {
+        const f = this.filter('bandpass', 500, 0.9);
+        f.frequency.setValueAtTime(400, t);
+        f.frequency.linearRampToValueAtTime(1500, t + 0.25);
+        this.burst('white', t, 0.4, 0.6, f, out);
+        break;
+      }
+      case 'glow': // plankton waking up
+        [74, 77, 81, 84].forEach((n, i) => this.bell(n, t + i * 0.16, 0.16, out));
+        break;
+      case 'letters':
+        [81, 86, 88, 93].forEach((n, i) => this.bell(n, t + i * 0.11, 0.1, out));
+        break;
+      case 'whale':
+        this.song(t, out);
+        break;
+    }
+  }
+
+  /** Humpback phrases: long glides with a throaty edge. */
+  private song(t: number, to: AudioNode): void {
+    const phrases = [[196, 262, 147, 2.6], [147, 110, 131, 2.2], [294, 440, 220, 1.7], [98, 82, 73, 3]] as const;
+    let at = t + 0.1;
+    for (const [a, b, c, len] of phrases) {
+      const voice = this.envelope(at, len * 0.3, 0.42, len * 0.22, to);
+      const throat = this.filter('bandpass', 420, 1.6);
+      throat.frequency.setValueAtTime(320, at);
+      throat.frequency.linearRampToValueAtTime(760, at + len * 0.4);
+      throat.frequency.linearRampToValueAtTime(280, at + len);
+      throat.connect(voice);
+      for (const [type, k, g] of [['sine', 1, 0.9], ['sawtooth', 1.004, 0.5], ['sine', 2.01, 0.25]] as const) {
+        const o = this.tone(type, a * k, at, len * 1.7);
+        o.frequency.setValueAtTime(a * k, at);
+        o.frequency.exponentialRampToValueAtTime(b * k, at + len * 0.45);
+        o.frequency.exponentialRampToValueAtTime(c * k, at + len);
+        const v = this.ctx!.createGain();
+        v.gain.value = b * 0.012;
+        this.tone('sine', 5.2, at, len * 1.7).connect(v).connect(o.frequency);
+        o.connect(this.amp(g, throat));
+        if (type === 'sine') o.connect(this.amp(g * 0.35, voice));
+      }
+      at += len * 0.95;
+    }
+  }
+}

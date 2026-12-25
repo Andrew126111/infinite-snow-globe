@@ -14,7 +14,7 @@ export type N = any;
 const t = TSL as any;
 
 export const {
-  Fn, If, Loop, Break, Discard, select, uniform, attribute, varying, vertexStage, struct,
+  Fn, If, Loop, Break, Discard, select, uniform, attribute, varying, vertexStage, struct, uniformArray,
   float, int, uint, bool, vec2, vec3, vec4, mat3, color,
   positionLocal, positionWorld, positionView, positionGeometry, positionViewDirection,
   normalLocal, normalWorld, normalView, normalGeometry, normalMap, tangentLocal,

@@ -86,6 +86,7 @@ export class StreetSpace {
 
   /** Records a lit window (or shop front) so wet ground, cars and other windows can reflect it. */
   addGlow(side: number, z0: number, z1: number, y0: number, y1: number, r: number, g: number, b: number): void {
+    if (this.sea) return; // nobody is home
     const toX = (z: number): number => ((z - MAP_Z.from) / (MAP_Z.to - MAP_Z.from)) * this.mapW;
     const toY = (y: number): number => (y / MAP_H) * this.mapH;
     const x0 = toX(Math.min(z0, z1));
@@ -355,7 +356,7 @@ export class StreetSpace {
 
   fogNode(): N {
     const d = max(length(positionView).sub(this.fogStart), 0);
-    const density = this.fogDensity.mul(this.storm.mul(1.1).add(0.86)).mul(this.presence);
+    const density = this.fogDensity.mul(this.storm.mul(this.storm).mul(2.2).add(0.96)).mul(this.presence);
     const amount = float(1).sub(exp(d.mul(density).negate()));
     // fog near the ground glows a little with the lamps
     const warm = this.lampColor.mul(0.05).mul(exp(positionWorld.y.max(0).mul(-0.09)));

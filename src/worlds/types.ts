@@ -3,6 +3,7 @@ import type { Gpu } from '../core/gpu';
 import type { Pose, Rail } from '../core/math';
 import type { N } from '../core/tsl';
 import type { GlobeCard } from '../share/link';
+import type { Giant } from './giant';
 
 export type WorldId = 'desk' | 'city' | 'drowned';
 
@@ -59,7 +60,7 @@ export interface World {
   readonly look: Look;
   readonly rail: Rail;
   /** where the next world waits */
-  readonly gate: { kind: 'globe' | 'bubble'; stand: THREE.Vector3; radius: number; yaw?: number; engraving?: string };
+  readonly gate: { kind: 'globe' | 'bubble'; stand: THREE.Vector3; radius: number; yaw?: number };
   /** where to stand when photographing the surroundings for glass reflections */
   readonly probe: THREE.Vector3;
   /** the same for the globe in this world, when that is somewhere else */
@@ -73,6 +74,11 @@ export interface World {
   cue?: SoundCue;
   /** something worth turning your head for; the camera leans towards it by `weight` */
   attention?: { point: THREE.Vector3; weight: number };
+
+  /** the glass sky and your own giant hand, for worlds under an open sky */
+  readonly giant?: Giant;
+  /** things that sound all the time */
+  readonly hums?: { kind: 'clock' | 'tram'; point: THREE.Vector3; loud: number }[];
 
   preload(ctx: WorldContext): Promise<void>;
   /** the camera has just come through the glass */

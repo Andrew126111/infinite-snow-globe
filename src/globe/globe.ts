@@ -1,9 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { CONFIG } from '../config';
-import type { Gpu } from '../core/gpu';
 import { Spring } from '../core/math';
 import { Portal } from '../core/portal';
-import { type AssetScope, pbr } from '../materials/assets';
+import { type AssetScope, disposeTree, pbr } from '../materials/assets';
 import { noise } from '../materials/noise';
 import { type N, float, mix, positionLocal, smoothstep, texture, uv, vec2, vec3 } from '../core/tsl';
 import { GlassOptics, smudgeTexture } from './glass';
@@ -92,7 +91,6 @@ export class Globe implements Gate {
   readonly localSlosh = new THREE.Vector3();
 
   constructor(
-    private readonly gpu: Gpu,
     scope: AssetScope,
     private readonly o: GlobeOptions,
     wood: Awaited<ReturnType<AssetScope['textures']>>,
@@ -151,6 +149,8 @@ export class Globe implements Gate {
     const cut = texture(plate, uv()).r;
     plateMat.colorNode = mix(vec3(0.8, 0.57, 0.26).mul(noise(uv().mul(vec2(2.3, 0.6))).r.mul(0.5).add(0.7)), vec3(0.012, 0.007, 0.004), cut.mul(1.6).clamp(0, 1));
     plateMat.roughnessNode = float(0.3).add(noise(uv().mul(vec2(1, 9))).g.sub(0.5).mul(0.25)).add(cut.mul(0.4));
+    // the plate faces away from the lamp; a touch of light from the reader's side keeps it legible
+    plateMat.emissiveNode = vec3(0.2, 0.125, 0.05).mul(cut.mul(1.6).clamp(0, 1).oneMinus()).mul(noise(uv().mul(vec2(2.3, 0.6))).r.add(0.3)).mul(0.75);
     const label = new THREE.Mesh(new THREE.CylinderGeometry(1.031 * r, 1.031 * r, 0.13 * r, 48, 1, true, -0.42, 0.84), plateMat);
     label.position.y = -0.99 * r;
 
@@ -277,7 +277,7 @@ export class Globe implements Gate {
   }
 
   dispose(): void {
-    void this.gpu;
+    disposeTree(this.group);
   }
 }
 

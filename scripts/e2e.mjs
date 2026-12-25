@@ -3,7 +3,7 @@
  * Fails on wrong behaviour or on anything printed to the console.   npm run e2e [-- --gl] [-- --phone]
  */
 import { mkdirSync } from 'node:fs';
-import { launch, openSite, SIZES, startServer } from './browser.mjs';
+import { cardHash, launch, openSite, SIZES, startServer } from './browser.mjs';
 
 const gl = process.argv.includes('--gl');
 const size = process.argv.includes('--phone') ? 'phone' : 'desktop';
@@ -58,7 +58,75 @@ await page.waitForTimeout(500);
 for (let i = 0; i < 14; i++) await page.mouse.wheel(0, -120);
 check('scrolling back puts the glass together again', await until(() => window.__globe.engine.place.step === 0 && window.__globe.engine.place.phase === 'world'), JSON.stringify(await place()));
 
-if (globalThis.extra) await globalThis.extra();
+// --- sound: running after the first gesture, neither silent nor clipping, and quiet when muted
+const loudest = async (ms) => {
+  let top = 0;
+  for (let i = 0; i < ms / 60; i++) {
+    top = Math.max(top, await read(() => window.__globe.audio.peak()));
+    await page.waitForTimeout(60);
+  }
+  return top;
+};
+await page.waitForTimeout(1500);
+const loud = await loudest(4000);
+check('sound plays without clipping', loud > 0.01 && loud < 0.99, `peak ${loud.toFixed(3)}`);
+await page.keyboard.press('m');
+await page.waitForTimeout(900);
+const quiet = await loudest(400);
+check('M mutes', quiet < 0.002, `peak ${quiet.toFixed(4)}`);
+await page.keyboard.press('m');
+
+// --- a shake carries into the world
+await read(() => window.__globe.seek('desk', 1));
+await page.waitForTimeout(300);
+for (let i = 0; i < 3; i++) await page.keyboard.press(' ');
+await page.waitForTimeout(200);
+for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 120);
+await until(() => window.__globe.engine.place.step === 1 && window.__globe.engine.place.phase === 'world');
+const storm = await read(() => window.__globe.engine.storm);
+check('a hard shake is a storm inside', storm > 0.5, `storm ${storm.toFixed(2)}`);
+
+// --- the giant hand
+await read(() => window.__globe.seek('city', 0.12));
+await page.waitForTimeout(300);
+await read(() => (window.__globe.engine.storm = 0.12));
+await page.keyboard.press(' ');
+await page.waitForTimeout(2300);
+const grip = await read(() => window.__globe.engine.world.giant.grip);
+await page.waitForTimeout(4200);
+const after = await read(() => ({ storm: window.__globe.engine.storm, grip: window.__globe.engine.world.giant.grip }));
+check('space calls the giant hand, which starts a storm and lets go', grip > 0.9 && after.storm > 0.6 && after.grip < 0.05, JSON.stringify({ grip, ...after }));
+
+// --- all the way round, by scrolling only, twice; nothing may pile up
+const memory = [];
+const ids = [];
+for (let lap = 0; lap < 2; lap++) {
+  for (const where of ['city', 'drowned', 'desk']) {
+    const step = await read(() => window.__globe.engine.place.step);
+    await read(() => {
+      const e = window.__globe.engine; // skip most of the walk; the last part and the dive are travelled for real
+      return window.__globe.engine.seek({ step: e.place.step, phase: 'world', t: 0.93 });
+    });
+    const arrived = page.waitForFunction((s) => window.__globe.engine.place.step === s + 1 && window.__globe.engine.place.phase === 'world', step, { timeout: 40000 }).then(() => true, () => false);
+    for (let i = 0; i < 60 && (await read(() => window.__globe.engine.place.phase)) === 'world'; i++) {
+      await page.mouse.wheel(0, 160);
+      await page.waitForTimeout(100);
+    }
+    ids.push((await arrived) ? await read(() => window.__globe.engine.world.id) : `stuck before ${where}`);
+  }
+  memory.push(await read(() => ({ t: window.__globe.stats().textures, g: window.__globe.stats().geometries, worlds: window.__globe.engine.loaded.length })));
+}
+check('scrolling goes round the whole loop twice', ids.join() === 'drowned,desk,city,drowned,desk,city', ids.join(' > '));
+check('memory stays level between laps', memory[1].t <= memory[0].t + 6 && memory[1].g <= memory[0].g + 6 && memory[1].worlds <= 2, JSON.stringify(memory));
+
+// --- a globe somebody made, with text that tries to be code
+{
+  const { page: p2, problems: more } = await openSite(browser, server.url, { size, gl, hash: cardHash('<img src=x onerror=alert(1)>|<script>alert(1)</script> hello|drowned') });
+  p2.on('dialog', () => more.push('a script in the link ran'));
+  await p2.waitForTimeout(1200);
+  const made = await p2.evaluate(() => ({ next: window.__globe.engine.loaded[1], markup: document.querySelectorAll('#ui img, #ui script').length }));
+  check('a made globe opens its own world and stays plain text', made.next === '1:drowned' && made.markup === 0 && more.length === 0, JSON.stringify(made) + more.join());
+}
 check('no console errors or warnings', problems.length === 0, [...new Set(problems)].slice(0, 6).join('\n      '));
 await browser.close();
 await server.close();

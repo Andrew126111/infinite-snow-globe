@@ -7,7 +7,7 @@
  *   options: --phone  --gl (WebGL2 fallback)  --name=prefix  --settle=1.5 (seconds)  --query=&quality=low
  */
 import { mkdirSync } from 'node:fs';
-import { launch, openSite, startServer } from './browser.mjs';
+import { cardHash, launch, openSite, startServer } from './browser.mjs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -20,7 +20,8 @@ const settle = Number(opt('settle', '1.5'));
 mkdirSync('shots', { recursive: true });
 const server = await startServer();
 const browser = await launch();
-const { page, problems } = await openSite(browser, server.url, { size, gl, query: opt('query', '') });
+const { page, problems } = await openSite(browser, server.url, { size, gl, query: opt('query', ''), hash: opt('card') ? cardHash(opt('card')) : '' });
+if (!args.includes('--ui')) await page.addStyleTag({ content: '#ui{display:none}' });
 let views = 0;
 for (const place of places.length ? places : ['desk:0.2']) {
   const [main, click] = place.split('!');

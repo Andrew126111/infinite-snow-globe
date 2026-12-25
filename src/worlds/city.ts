@@ -3,11 +3,13 @@ import { clamp, lerp, Rail, smoothstep, type Pose } from '../core/math';
 import { type N, dot, float, max, mix, normalize, positionLocal, pow, smoothstep as sstep, uniform, vec2, vec3 } from '../core/tsl';
 import { AssetScope, disposeTree } from '../materials/assets';
 import { noise } from '../materials/noise';
+import { Giant } from './giant';
 import { apartment, roomGlobe } from './street/apartment';
 import type { StreetPlan } from './street/buildings';
 import { buildGround, DISC } from './street/ground';
 import { buildHouses } from './street/houses';
-import { AirParticles, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
+import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
+import { Signs } from './street/sign';
 import { STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
@@ -29,7 +31,7 @@ export class CityWorld implements World {
   readonly scene = new THREE.Scene();
   readonly dome = { centre: new THREE.Vector3(0, 20, 0), radius: 44 };
   readonly look = { exposure: 1.5, aperture: 0.28, saturation: 1.02, tint: [1, 1, 1] as const };
-  readonly gate = { kind: 'globe' as const, stand: globeAt, radius: 0.09, yaw: Math.PI / 2, engraving: 'What the tide kept' };
+  readonly gate = { kind: 'globe' as const, stand: globeAt, radius: 0.09, yaw: Math.PI / 2 };
   readonly probe = new THREE.Vector3(0, 7, 22);
   readonly gateProbe = globeAt.clone().add(new THREE.Vector3(0, 0.12, 0));
   readonly rail = new Rail([
@@ -51,6 +53,7 @@ export class CityWorld implements World {
   private readonly scope = new AssetScope();
   private readonly space = new StreetSpace();
   private plan!: StreetPlan;
+  private signs: Signs | null = null;
   private far = new THREE.Group();
   private near = new THREE.Group();
   private room!: Awaited<ReturnType<typeof apartment>>;
@@ -60,6 +63,8 @@ export class CityWorld implements World {
   private tramZ = -210;
   private touch!: StreetTouch;
   cue?: SoundCue;
+  giant!: Giant;
+  readonly hums = [{ kind: 'tram' as const, point: new THREE.Vector3(), loud: 0 }];
 
   async preload(ctx: WorldContext): Promise<void> {
     const { scene, scope, space } = this;
@@ -85,7 +90,15 @@ export class CityWorld implements World {
     scene.add(steamVents(space, vents.slice(0, 2), this.steamBoost));
     this.far.add(steamVents(space, vents.slice(2), this.steamBoost));
     this.near.add(alarmLights(space));
+    this.blizzard = blizzard(space, (p) => space.air(p).mul(0.6).add(space.fogColor.mul(2.2)));
+    this.near.add(this.blizzard);
     this.touch = new StreetTouch(space, this.plan, things.cars, vents);
+
+    if (ctx.card?.world === this.id) {
+      this.signs = new Signs(space, ctx.card.message || ctx.card.name, 6.3);
+      this.signs.onCrumble = (at) => this.cue?.('letters', at, 1);
+      scene.add(this.signs.group);
+    }
 
     // the plate the model city stands on, seen from outside
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(DISC, DISC - 1.5, 5, 96, 1, true), new THREE.MeshStandardNodeMaterial({ color: 0xcfd6de, roughness: 0.8 }));
@@ -109,11 +122,13 @@ export class CityWorld implements World {
 
     this.sky = skyDome((d) => this.skyColor(d), space.presence.mul(2).min(1));
     this.air = new AirParticles(ctx.gpu.quality.airParticles, space, false, (p) => space.air(p).mul(0.8).add(space.fogColor.mul(2.6)));
-    scene.add(this.sky, this.air.mesh, this.far, this.near);
+    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
 
     this.room = await apartment(ctx, scope, space.time);
     this.far.add(this.room.group);
   }
+  private blizzard!: THREE.Mesh;
   private plate!: THREE.Mesh;
   private sky!: THREE.Mesh;
 
@@ -156,6 +171,7 @@ export class CityWorld implements World {
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 40) : 0;
     this.far.visible = p > 0.02;
     this.near.visible = p >= 1;
+    this.blizzard.visible = f.storm > 0.36 && f.t < 0.9;
     this.setCulling(s.curl.value < 1e-4);
     this.plate.visible = p < 0.9;
     this.sky.visible = p > 0.01;
@@ -175,12 +191,15 @@ export class CityWorld implements World {
     if (p >= 1) this.tramZ += f.simDt * 8.5;
     if (this.tramZ > STREET.zNear + 20) this.tramZ = -290;
     s.tram.value.z = this.tramZ;
+    this.hums[0]!.point.set(s.tram.value.x, 1.2, this.tramZ);
+    this.hums[0]!.loud = p >= 1 ? 1 : 0;
     s.tram.value.w = p >= 1 ? smoothstep(-300, -230, this.tramZ) : 0;
 
     // traffic light: green, amber, red
     const cycle = f.time % 17;
     this.signalPhase.value = cycle < 7 ? 2 : cycle < 9 ? 1 : 0;
     this.touch.update(f.simDt);
+    this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.steamBoost.value = this.touch.steam;
 
     this.air.update(f.simDt, f.pose.pos);
@@ -216,6 +235,7 @@ export class CityWorld implements World {
   }
 
   dispose(): void {
+    this.signs?.dispose();
     disposeTree(this.scene);
     this.space.dispose();
     this.scope.dispose();

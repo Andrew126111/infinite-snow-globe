@@ -34,3 +34,9 @@ export async function openSite(browser, base, { size = 'desktop', gl = false, qu
   await page.waitForFunction(() => window.__globe?.ready, null, { timeout: 60000 }).catch(() => problems.push('timeout: site never became ready'));
   return { page, context, problems };
 }
+
+/** Link part for a made-up globe, the same format as src/share/link.ts: "Mia|Some words|city" */
+export function cardHash(text) {
+  const [name, message, world = 'city'] = text.split('|');
+  return '#g=' + Buffer.from(JSON.stringify([1, name, message, ['city', 'drowned'].indexOf(world)])).toString('base64url');
+}

@@ -9,3 +9,8 @@
 - **The bubble opens instead of shattering**: glass breaks, water skins do not. Same portal, inverted optics (air inside water).
 - **A globe full of whirling snow hides loading**: the next world is built while you travel; if it is late, the blizzard in the globe just clears a little later. No loading screen.
 - **Taps compare screen positions, no colliders**: the street bends in the vertex shader, so a physics ray would hit the wrong place.
+- **All sound is synthesised**: no downloads, no licences, and the same breaking-glass buffer can play backwards when the globe mends. Every world plays the same four chords in D minor on its own instrument.
+- **The giant hand is a distance field, not a model**: no free realistic hand fitted, and joints worked out on the CPU let the fingers really close around the glass. It is always slightly out of focus, as something that close to a lens would be.
+- **The hand comes when you tap the sky or press Space**: dragging already means "look around".
+- **Making a globe reloads the page**: a shared link must work from a fresh start anyway, so there is only one path to test.
+- **Settings live in localStorage, globes only in the link**: no server, no accounts.

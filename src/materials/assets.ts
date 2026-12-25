@@ -19,6 +19,7 @@ export interface TextureSet {
  * The browser's HTTP cache makes coming back cheap.
  */
 export class AssetScope {
+  private readonly models = new Map<string, Promise<THREE.Group>>();
   private readonly trash: { dispose(): void }[] = [];
 
   own<T extends { dispose(): void }>(thing: T): T {
@@ -38,10 +39,19 @@ export class AssetScope {
     return { map, normal, arm };
   }
 
-  async model(id: string): Promise<THREE.Group> {
-    const gltf: GLTF = await modelLoader.loadAsync(`${base}models/${id}.glb`);
-    gltf.scene.updateMatrixWorld(true);
-    return gltf.scene;
+  /** A scanned model. Loaded once per scope: asking again returns the same object. */
+  model(id: string): Promise<THREE.Group> {
+    let model = this.models.get(id);
+    if (!model) {
+      model = modelLoader.loadAsync(`${base}models/${id}.glb`).then((gltf: GLTF) => {
+        gltf.scene.updateMatrixWorld(true);
+        // Its parts end up in other meshes with other materials, so free them here and not with the scene.
+        this.own({ dispose: () => disposeTree(gltf.scene) });
+        return gltf.scene;
+      });
+      this.models.set(id, model);
+    }
+    return model;
   }
 
   dispose(): void {

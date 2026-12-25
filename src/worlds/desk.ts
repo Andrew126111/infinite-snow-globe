@@ -24,8 +24,9 @@ export class DeskWorld implements World {
   readonly id = 'desk' as const;
   readonly scene = new THREE.Scene();
   readonly dome = { centre: new THREE.Vector3(0, 0.55, 0.1), radius: 1.6 };
+  readonly hums = [{ kind: 'clock' as const, point: new THREE.Vector3(0.42, 0.1, -0.2), loud: 1 }];
   readonly look = { exposure: 1.15, aperture: 1, saturation: 1.04, tint: [1, 1, 1] as const };
-  readonly gate = { kind: 'globe' as const, stand: new THREE.Vector3(0, 0, 0), radius: 0.08, engraving: 'The city that never melts' };
+  readonly gate = { kind: 'globe' as const, stand: new THREE.Vector3(0, 0, 0), radius: 0.08 };
   readonly probe = new THREE.Vector3(0, 0.11, 0);
   readonly rail = new Rail([
     { t: 0, pos: [0.44, 0.4, 1.02], look: [-0.02, 0.2, -0.05], fov: 37 },

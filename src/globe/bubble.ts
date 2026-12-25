@@ -6,7 +6,7 @@ import {
   type N, Discard, Fn, acos, clamp as sclamp, dot, float, length, max, mix, normalLocal, normalize, positionLocal, positionWorld, pow, refract, reflect, select, sin, smoothstep, uniform, vec3, vec4,
   cameraPosition,
 } from '../core/tsl';
-import type { AssetScope } from '../materials/assets';
+import { type AssetScope, disposeTree } from '../materials/assets';
 import { noise } from '../materials/noise';
 import { GlassOptics, smudgeTexture } from './glass';
 import type { Gate, GlobeOptions } from './globe';
@@ -127,5 +127,7 @@ export class Bubble implements Gate {
     this.portal.position.copy(this.group.position);
     this.portal.update();
   }
-  dispose(): void {}
+  dispose(): void {
+    disposeTree(this.group);
+  }
 }

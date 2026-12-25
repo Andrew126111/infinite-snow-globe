@@ -1,39 +1,60 @@
 import './ui/style.css';
+import { GlobeAudio } from './audio/audio';
 import type { QualityLevel } from './config';
 import { Gpu } from './core/gpu';
 import { Input } from './core/input';
-import { Engine } from './engine';
+import { Engine, type WorldSpec } from './engine';
+import { cardFromHash } from './share/link';
+import { Guide } from './ui/guide';
+import { loadSettings, Ui } from './ui/ui';
 import { CityWorld } from './worlds/city';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
+const root = document.querySelector<HTMLElement>('#ui')!;
+const settings = loadSettings();
 
 function pickQuality(): QualityLevel {
-  const asked = params.get('quality');
+  const asked = params.get('quality') ?? settings.quality;
   if (asked === 'low' || asked === 'medium' || asked === 'high') return asked;
   const phone = matchMedia('(pointer: coarse)').matches;
   if (phone || !('gpu' in navigator)) return 'low';
   return 'medium';
 }
 
+/** The order of worlds. A globe someone made puts its own world first. */
+function route(first: string | undefined): WorldSpec[] {
+  const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
+  const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: 34, engraving: 'The city that never melts' };
+  const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
+  return first === 'drowned' ? [desk, drowned, city] : [desk, city, drowned];
+}
+
 async function boot(): Promise<void> {
+  const title = root.querySelector('.title');
   const gpu = await Gpu.create(canvas, pickQuality(), params.has('gl'));
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const engine = new Engine(gpu, {
-    worlds: [
-      { id: 'desk', make: () => new DeskWorld(), seconds: 4 },
-      { id: 'city', make: () => new CityWorld(), seconds: 34 },
-      { id: 'drowned', make: () => new DrownedWorld(), seconds: 36 },
-    ],
-    card: null,
-    reducedMotion,
-  });
+  const calm = settings.calm ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const card = cardFromHash(location.hash);
+  const audio = new GlobeAudio();
+  audio.setMuted(settings.muted);
+  const worlds = route(card?.world);
+  const engine = new Engine(gpu, { worlds, card, reducedMotion: calm, audio });
   const resize = (): void => engine.resize(window.innerWidth, window.innerHeight);
   window.addEventListener('resize', resize);
   resize();
   await engine.start();
+
+  const ui = new Ui(root, settings, calm, {
+    mute: (m) => {
+      audio.setMuted(m);
+      audio.wake();
+    },
+    calm: (on) => (engine.reducedMotion = on),
+    restart: () => location.reload(),
+  });
+  const guide = new Guide(engine, ui, card);
 
   const input = new Input(canvas, {
     grab: (x, y) => {
@@ -44,17 +65,28 @@ async function boot(): Promise<void> {
     drag: (dx, dy) => engine.dragGlobe(dx, dy),
     drop: () => engine.globe?.release(),
     look: (dx, dy) => engine.look(dx, dy),
-    tap: (x, y) => void engine.tap(x, y),
-    wake: () => {},
+    tap: (x, y) => {
+      if (engine.tap(x, y)) guide.touched();
+    },
+    wake: () => audio.wake(),
     key: (k) => {
-      if (k === ' ') engine.globe?.jolt();
+      if (k === ' ') engine.shake();
+      if (k === 'm') ui.setMuted(!audio.muted);
       if (k === 'Enter') engine.journey.push(2.5);
     },
   });
+  canvas.addEventListener('pointermove', (e) => {
+    engine.point(e.clientX, e.clientY);
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const over = engine.hover(e.clientX, e.clientY);
+    canvas.classList.toggle('globe', over === 'globe');
+    canvas.classList.toggle('touch', over === 'touch');
+  });
+  window.addEventListener('hashchange', () => location.reload()); // someone pasted another globe
 
   let last = performance.now();
   let average = 16;
-  const loop = (now: number): void => {
+  gpu.renderer.setAnimationLoop((now: number) => {
     const raw = now - last;
     last = now;
     const dt = Math.min(raw / 1000, 0.05);
@@ -63,19 +95,22 @@ async function boot(): Promise<void> {
     if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt)) resize();
     engine.journey.push(input.takeThrust(dt));
     engine.frame(dt);
-  };
-  gpu.renderer.setAnimationLoop(loop);
+    guide.update(dt);
+  });
+  canvas.classList.add('ready');
+  title?.classList.add('gone');
+  setTimeout(() => title?.remove(), 1500);
 
   if (params.has('debug')) {
-    const ids = ['desk', 'city', 'drowned'];
     Object.assign(window, {
       __globe: {
         ready: true,
         engine,
+        audio,
         seek: async (where: string, t: number) => {
           const [name, dive] = where.split('-');
           const loop = /\d$/.test(name!) ? Number(name!.slice(-1)) : 0;
-          const step = ids.indexOf(name!.replace(/\d$/, '')) + loop * 3;
+          const step = worlds.findIndex((w) => w.id === name!.replace(/\d$/, '')) + loop * worlds.length;
           await engine.seek({ step, phase: dive ? 'dive' : 'world', t });
         },
         stats: () => ({ ...engine.stats, frameMs: +engine.stats.frameMs.toFixed(1), loaded: engine.loaded, webgpu: gpu.isWebGPU, textures: gpu.renderer.info.memory.textures, geometries: gpu.renderer.info.memory.geometries }),
@@ -86,5 +121,5 @@ async function boot(): Promise<void> {
 
 boot().catch((e: unknown) => {
   console.error(e);
-  document.querySelector('#ui')!.textContent = 'This browser could not start the 3D view. A recent Chrome, Edge, Safari or Firefox should work.';
+  Ui.fail(root, 'This browser could not start the 3D view. A recent Chrome, Edge, Safari or Firefox should work.');
 });
