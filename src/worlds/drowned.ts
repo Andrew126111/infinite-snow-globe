@@ -7,11 +7,11 @@ import { Giant } from './giant';
 import { Bubbles, kelp, MOON, Shoal, shafts, surfaceFromBelow } from './sea/water';
 import { Whale } from './sea/whale';
 import type { StreetPlan } from './street/buildings';
-import { buildGround, DISC } from './street/ground';
+import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
 import { AirParticles, clutter, ironwork, lamps, skyDome, tram } from './street/props';
 import { Signs } from './street/sign';
-import { STREET, StreetSpace } from './street/space';
+import { DISC, STREET, StreetSpace } from './street/space';
 import { StreetTouch } from './street/touch';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 

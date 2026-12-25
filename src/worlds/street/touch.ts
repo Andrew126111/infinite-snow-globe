@@ -4,6 +4,7 @@ import { type N, Fn, attribute, float, length, smoothstep as sstep, uv, vec2, ve
 import type { SoundCue, Tap } from '../types';
 import type { StreetPlan } from './buildings';
 import { STREET, type StreetSpace } from './space';
+import { GLOW } from '../../materials/glow';
 
 type Target =
   | { kind: 'lamp'; at: THREE.Vector3; size: number; row: number; side: number }
@@ -120,7 +121,7 @@ export class StreetTouch {
 export function alarmLights(space: StreetSpace): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(1, 1);
   geo.setAttribute('corner', new THREE.InstancedBufferAttribute(new Float32Array([-0.72, -0.25, 1.95, 0.72, -0.25, 1.95, -0.72, -0.2, -1.95, 0.72, -0.2, -1.95]), 3));
-  const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const m = new THREE.SpriteNodeMaterial(GLOW);
   m.fog = false;
   const p: N = space.alarm.xyz.add(attribute('corner', 'vec3'));
   m.positionNode = Fn(() => space.bendPoint(p))();

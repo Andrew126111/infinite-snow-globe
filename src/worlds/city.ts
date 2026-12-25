@@ -6,11 +6,11 @@ import { noise } from '../materials/noise';
 import { Giant } from './giant';
 import { apartment, roomGlobe } from './street/apartment';
 import type { StreetPlan } from './street/buildings';
-import { buildGround, DISC } from './street/ground';
+import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
 import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
 import { Signs } from './street/sign';
-import { STREET, StreetSpace } from './street/space';
+import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 

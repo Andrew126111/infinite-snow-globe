@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { noise } from '../../materials/noise';
 import {
-  type N, Discard, Fn, floor, fract, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, hash, interleavedGradientNoise, length, lights, log2, max, min, mix, normalLocal, normalWorld,
-  normalize, positionLocal, positionView, positionWorld, pow, reflect, round, screenCoordinate, select, sign, sin, smoothstep, step, texture, uniform, varyingProperty, vec2, vec3, vec4,
+  type N, Discard, Fn, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, length, lights, log2, max, min, mix, normalLocal, normalWorld,
+  normalize, positionLocal, positionView, positionWorld, pow, reflect, round, select, sign, sin, smoothstep, step, texture, uniform, varyingProperty, vec2, vec3, vec4,
 } from '../../core/tsl';
 
 /** Layout of the street, metres. It runs along z; the camera travels towards -z. */
@@ -22,6 +22,9 @@ export const STREET = {
   /** half length of the part that fits inside the globe */
   core: 30,
 } as const;
+
+/** Radius of the round plate the model stands on, metres. */
+export const DISC = 39.2;
 
 /** The facade light map covers the fronts of both sides: z along x, height along y. */
 const MAP_Z = { from: STREET.zFar - 10, to: STREET.zNear + 10 };
@@ -165,8 +168,24 @@ export class StreetSpace {
     return p;
   }
 
+  /** How far the ground reaches: a plate in the globe, endless once you are inside. */
+  private edge(): N {
+    return float(DISC).div(this.presence.oneMinus().max(0.0005));
+  }
+  /** 0 = still under the snow, 1 = fully risen, for something this far from the globe's middle */
+  grown(distance: N): N {
+    return smoothstep(this.edge().sub(9), this.edge().sub(26), distance);
+  }
+  /**
+   * The part of the street that does not fit in the globe waits under the snow. As the glass breaks
+   * it rises house by house, outwards, just behind the growing edge of the ground.
+   */
+  private rise(p: N, home: N): N {
+    return vec3(p.x, max(p.y.sub(this.grown(home).oneMinus().mul(30)), min(p.y, -0.4)), p.z);
+  }
+
   /** Vertex stage for every street material. `move` can displace the point first (cloth, trams). */
-  vertex(move?: (p: N) => N, relief = false): N {
+  vertex(move?: (p: N) => N, relief = false, far = false, home?: N): N {
     return Fn(() => {
       const start = positionLocal.toVar();
       const p = (move ? move(start) : start).toVar();
@@ -180,7 +199,7 @@ export class StreetSpace {
         n.assign(normalize(cross(dz, dx)));
       }
       normalLocal.assign(this.bendDir(n, p));
-      return this.bendPoint(p);
+      return this.bendPoint(far ? this.rise(p, home ?? length(p.xz)) : p);
     })();
   }
 
@@ -330,23 +349,20 @@ export class StreetSpace {
     return smoothstep(0.42, 0.72, n.y.add(patch)).mul(amount).clamp(0, 1);
   }
 
-  /** Fades the part of the street that does not fit in the globe in and out, like shapes in a flurry. */
-  dissolve(): void {
-    // the pattern moves every frame, so on a real screen the dots blend into a fade
-    const jitter = floor(fract(this.time).mul(60)).mod(16).mul(5.588);
-    const grain = interleavedGradientNoise(screenCoordinate.xy.add(jitter)).mul(0.6).add(hash(this.flat.z.div(7).floor().add(400)).mul(0.4));
-    Discard(grain.greaterThan(this.presence.mul(1.5)));
+  /** Nothing exists beyond the edge of the ground. Call this inside a colour function. */
+  cutOff(): void {
+    Discard(length(this.flat.xz).greaterThan(this.edge()));
   }
 
   /** Finishes a street material: fold, moonlight, lamps. */
-  finish(m: THREE.MeshStandardNodeMaterial, o: { albedo: N; rough: N; extra?: N; reflectivity?: N; far?: boolean; move?: (p: N) => N; relief?: boolean; ao?: N }): THREE.MeshStandardNodeMaterial {
-    m.positionNode = this.vertex(o.move, o.relief);
+  finish(m: THREE.MeshStandardNodeMaterial, o: { albedo: N; rough: N; extra?: N; reflectivity?: N; far?: boolean; home?: N | undefined; move?: (p: N) => N; relief?: boolean; ao?: N }): THREE.MeshStandardNodeMaterial {
+    m.positionNode = this.vertex(o.move, o.relief, (o.far ?? false) && !o.relief, o.home);
     m.lightsNode = this.lightsNode;
     const ao = o.ao ?? float(1);
     if (this.sea) o = { ...o, albedo: o.albedo.mul(mix(float(1), this.caustics().add(0.35), smoothstep(-0.1, 0.5, normalWorld.y).mul(0.85).add(0.15))) };
     m.colorNode = o.far
       ? Fn(() => {
-          this.dissolve();
+          this.cutOff();
           return vec4(o.albedo.mul(ao), 1);
         })()
       : vec4(o.albedo.mul(ao), 1);
