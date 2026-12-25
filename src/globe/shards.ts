@@ -5,6 +5,7 @@ import {
   type N, Fn, abs, acos, attribute, cameraPosition, cameraViewMatrix, clamp, cross, cubeTexture, dot, exp, float, fwidth, hash, instanceIndex, length, max, mix, normalLocal, normalize,
   positionLocal, positionWorld, pow, reflect, screenUV, select, sin, smoothstep, step, uniform, uv, varyingProperty, vec2, vec3, vec4, viewportSharedTexture,
 } from '../core/tsl';
+import { GLOW } from '../materials/glow';
 import { noise } from '../materials/noise';
 import { fractureSphere } from './fracture';
 import { type GlassOptics, rotateAround } from './glass';
@@ -160,7 +161,7 @@ export class Shards {
     this.splinters = splinterMesh(u, count * 8, radius, innerCube);
 
     // droplets of the liquid
-    const g = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const g = new THREE.SpriteNodeMaterial(GLOW);
     g.fog = false;
     const i = instanceIndex;
     const a = hash(i.add(17)).mul(6.2832);
