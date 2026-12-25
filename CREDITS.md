@@ -15,6 +15,11 @@ All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhav
 | mantel_clock_01 | https://polyhaven.com/a/mantel_clock_01 |
 | modern_arm_chair_01 | https://polyhaven.com/a/modern_arm_chair_01 |
 | exterior_aircon_unit | https://polyhaven.com/a/exterior_aircon_unit |
+| horse_statue_01 | https://polyhaven.com/a/horse_statue_01 |
+| Lantern_01 | https://polyhaven.com/a/Lantern_01 |
+| stone_fire_pit | https://polyhaven.com/a/stone_fire_pit |
+| throw_pillows_01 | https://polyhaven.com/a/throw_pillows_01 |
+| brass_pot_01 | https://polyhaven.com/a/brass_pot_01 |
 
 | Textures | |
 | --- | --- |
@@ -31,3 +36,5 @@ All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhav
 | concrete_pavement_02 | https://polyhaven.com/a/concrete_pavement_02 |
 | wood_floor_worn | https://polyhaven.com/a/wood_floor_worn |
 | coral_mud_01 | https://polyhaven.com/a/coral_mud_01 |
+| sand_03 | https://polyhaven.com/a/sand_03 |
+| sandstone_cracks | https://polyhaven.com/a/sandstone_cracks |

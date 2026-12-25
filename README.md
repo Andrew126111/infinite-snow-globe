@@ -15,6 +15,10 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 | ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
 | **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
 
+![A giant horse made of sand galloping over a lantern-lit camp near the pyramids](docs/horse.jpg)
+
+**Giza.** Midnight beside the pyramids, until the sand gets up and runs.
+
 ## Run it
 
 ```bash
@@ -71,6 +75,8 @@ The street folds in the vertex shader. Lighting is worked out with the *unfolded
 The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose is worked out from the time, so they freeze and move on with everything else. New York has one crowd for each stretch of the street, and only the stretches near you are drawn. The fireworks ([`fireworks/`](src/worlds/fireworks)) are written down in advance, so the same moment always gives the same sky, forwards or backwards. Their sound arrives late, at 343 metres per second.
 
 The drowned city is the same generator with water, silt, kelp and light from above.
+
+Giza ([`egypt/`](src/worlds/egypt)) is built from maps and photos of the real plateau; [REFERENCE.md](src/worlds/egypt/REFERENCE.md) says what is measured, what is estimated and what is invented. The horse is 84,000 grains that follow a galloping skeleton.
 
 ### Worlds as modules
 

@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -292,7 +292,60 @@ export class GlobeAudio {
     };
   }
 
+  /** Desert night: wide low wind, sand hissing along the ground, a fire. An oud plays alone. */
+  private egypt(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.7);
+    const wind = this.amp(0.16, air);
+    const low = this.filter('bandpass', 210, 1.1);
+    this.wobble(low.frequency, 0.05, 80);
+    this.wobble(wind.gain, 0.083, 0.06);
+    this.loop('white', 0.45).connect(low).connect(wind);
+    const hiss = this.amp(0.012, air);
+    const thin = this.filter('bandpass', 3600, 0.8);
+    this.wobble(thin.frequency, 0.11, 900);
+    this.wobble(hiss.gain, 0.17, 0.008);
+    this.loop('white').connect(thin).connect(hiss);
+    this.loop('brown', 1.2).connect(this.filter('bandpass', 190, 0.8)).connect(this.amp(0.16, air)); // body of the fire
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => {
+        wind.gain.setTargetAtTime(0.15 + 0.4 * s.storm + 0.05 * s.speed, at, 0.6);
+        hiss.gain.setTargetAtTime(0.012 + 0.06 * s.storm, at, 0.5);
+      },
+      play: (chord, at) => {
+        for (let i = 0; i < 9; i++) this.burst('white', at + this.random() * BAR, 0.004 + this.random() * 0.008, 0.05 + 0.12 * this.random() ** 3, this.filter('bandpass', 1400 + this.random() * 2600, 2), air);
+        this.pluck(chord[0]!, at, 0.34, music);
+        // a phrase that wanders up the chord and falls back, never quite in time
+        let when = at + BAR * (0.14 + this.random() * 0.08);
+        const line = this.random() < 0.5 ? [1, 2, 3, 2] : [3, 4, 3, 1];
+        for (const k of line) {
+          if (this.random() < 0.82) this.pluck(chord[k]! + 12, when, 0.2 + this.random() * 0.07, music);
+          if (this.random() < 0.22) for (let r = 1; r < 4; r++) this.pluck(chord[k]! + 12, when + r * 0.105, 0.13 - r * 0.02, music);
+          when += BAR * (0.13 + this.random() * 0.07);
+        }
+      },
+    };
+  }
+
   // ------------------------------------------------------------ instruments
+
+  /** An oud: a pair of gut strings a hair apart in pitch, plucked with a quill, over a deep wooden belly. */
+  private pluck(note: number, at: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const belly = this.filter('peaking', 180, 1.2);
+    belly.gain.value = 7;
+    const bright = this.filter('lowpass', f * 9, 0.9);
+    bright.frequency.setValueAtTime(f * 9, at);
+    bright.frequency.exponentialRampToValueAtTime(f * 1.6, at + 0.5);
+    bright.connect(belly).connect(this.envelope(at, 0.003, loud * 0.4, 0.42, to));
+    for (const cents of [-5, 6]) {
+      const o = this.tone('sawtooth', f, at, 3);
+      o.detune.setValueAtTime(cents + 16, at);
+      o.detune.setTargetAtTime(cents, at, 0.03);
+      o.connect(bright);
+    }
+    this.burst('white', at, 0.006, loud * 0.28, this.filter('bandpass', 2100, 1.4), to);
+  }
 
   private tone(type: OscillatorType, f: number, at: number, length: number): OscillatorNode {
     const o = this.ctx!.createOscillator();
@@ -462,12 +515,12 @@ export class GlobeAudio {
     if (!this.running) return;
     if (name.startsWith('fw-')) return this.firework(name, p, strength);
     const t = this.ctx!.currentTime;
-    const out = this.panner(name === 'whale' ? 16 : 5);
+    const out = this.panner(name === 'whale' ? 16 : name === 'hoof' || name === 'sandfall' ? 60 : 5);
     out.positionX.value = p.x;
     out.positionY.value = p.y;
     out.positionZ.value = p.z;
     out.connect(this.amp(strength, this.effects));
-    if (name === 'whale' || name === 'tram' || name === 'bus' || name === 'car') out.connect(this.amp(0.8, this.echo));
+    if (['whale', 'tram', 'bus', 'car', 'hoof', 'flood'].includes(name)) out.connect(this.amp(0.8, this.echo));
     switch (name) {
       case 'lamp': {
         const o = this.tone('sawtooth', 100, t, 1.1);
@@ -512,6 +565,40 @@ export class GlobeAudio {
         break;
       case 'letters':
         [81, 86, 88, 93].forEach((n, i) => this.bell(n, t + i * 0.11, 0.1, out));
+        break;
+      case 'hoof': { // something very heavy: more a push in the chest than a note
+        const o = this.tone('sine', 62, t, 0.9);
+        o.frequency.exponentialRampToValueAtTime(27, t + 0.3);
+        o.connect(this.envelope(t, 0.008, 0.85, 0.13, out));
+        this.burst('brown', t, 0.16, 0.75, this.filter('lowpass', 150), out);
+        this.burst('white', t + 0.03, 0.5, 0.05, this.filter('bandpass', 1500, 0.6), out); // sand thrown up
+        break;
+      }
+      case 'sandfall': {
+        const f = this.filter('lowpass', 900);
+        f.frequency.setValueAtTime(700, t);
+        f.frequency.linearRampToValueAtTime(5200, t + 2.6);
+        const g = this.amp(0, out);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.5, t + 1.7);
+        g.gain.setTargetAtTime(0, t + 3.6, 1.1);
+        const s = this.ctx!.createBufferSource();
+        s.buffer = this.buffers.get('white')!;
+        s.loop = true;
+        s.start(t);
+        s.stop(t + 9);
+        s.connect(f).connect(g);
+        break;
+      }
+      case 'embers':
+        for (let i = 0; i < 24; i++) this.burst('white', t + this.random() ** 1.7 * 1.3, 0.006, 0.6 * this.random(), this.filter('bandpass', 1200 + this.random() * 3000, 2), out);
+        break;
+      case 'lantern':
+        [79, 86].forEach((n, i) => this.bell(n, t + i * 0.13, 0.14, out));
+        break;
+      case 'flood': // the switch of a very large lamp, and its hum
+        this.burst('brown', t, 0.05, 1.2, this.filter('lowpass', 700), out);
+        this.tone('sawtooth', 100, t + 0.05, 3).connect(this.filter('lowpass', 420)).connect(this.envelope(t + 0.05, 0.25, 0.09, 0.8, out));
         break;
       case 'person': // a short "wooh": breath through a mouth that opens
         for (const [f, q, loud] of [[620, 5, 0.75], [1180, 6, 0.4], [2500, 5, 0.12]] as const) {

@@ -33,6 +33,11 @@ const MODELS = {
   mantel_clock_01: { ratio: 0.4, tex: 512 },
   modern_arm_chair_01: { ratio: 0.3, tex: 512 },
   exterior_aircon_unit: { ratio: 0.3, tex: 512 },
+  horse_statue_01: { ratio: 1, tex: 4 }, // only its shape is used: the sand horse of Giza
+  Lantern_01: { ratio: 0.3, tex: 512, error: 0.01 },
+  stone_fire_pit: { ratio: 1, tex: 512 },
+  throw_pillows_01: { ratio: 0.7, tex: 512 },
+  brass_pot_01: { ratio: 1, tex: 512 },
 };
 
 /** id -> output size */
@@ -50,6 +55,8 @@ const TEXTURES = {
   concrete_pavement_02: 1024,
   wood_floor_worn: 1024,
   coral_mud_01: 1024,
+  sand_03: 1024,
+  sandstone_cracks: 1024,
 };
 
 const exists = (p) => stat(p).then(() => true, () => false);
