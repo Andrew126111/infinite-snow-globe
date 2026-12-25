@@ -155,7 +155,7 @@ export class CityWorld implements World {
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
 
-    this.room = await apartment(ctx, scope, space.time);
+    this.room = await apartment(ctx, scope, space.time, newYear(new Date()));
     this.far.add(this.room.group);
   }
   private blizzard!: THREE.Mesh;
@@ -238,7 +238,7 @@ export class CityWorld implements World {
 
     this.air.update(dt, f.pose.pos);
     this.follow(f.pose, p);
-    this.room.lamp.intensity = 3 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
+    this.room.lamp.intensity = 3.9 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
   }
 
   /** Countdown, ball, paper and the light they throw on the street. */
