@@ -5,7 +5,8 @@ import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { CROSSING } from '../street/buildings';
 import { Mesher } from '../street/mesher';
-import { STREET, type StreetSpace, TOWER } from '../street/space';
+import { STREET, type StreetSpace } from '../street/space';
+import { FENCE, groundAt, SECTIONS, SQUARE } from './kerbside';
 
 /** Street signs and police sawhorses share one small painted atlas. */
 function paintedSigns(): THREE.CanvasTexture {
@@ -53,26 +54,32 @@ export function barriers(scope: AssetScope, space: StreetSpace): { core: THREE.M
     m.quad([s0, y0, o0], [s1, y0, o0], [s1, y0, o1], [s0, y0, o1], [0, -1, 0], [0.004, e, 0.004, e, 0.004, e, 0.004, e]);
     for (const [s, d] of [[s0, -1], [s1, 1]] as const) m.quad([s, y0, o0], [s, y0, o1], [s, y1, o1], [s, y1, o0], [d, 0, 0], [0.004, e, 0.004, e, 0.004, e, 0.004, e]);
   };
-  for (const side of [-1, 1] as const)
-    for (let z = 21; z > TOWER.z + 16; z -= 2.75) {
-      const at = z - 1.2 + (random() - 0.5) * 0.12;
-      if (Math.abs(at - CROSSING.z) < 9.5 || random() < 0.06) continue;
-      const m = at > -STREET.core ? parts.core : parts.far;
-      const turn = (random() - 0.5) * 0.09;
-      const lean = side * (STREET.road + 0.34 + random() * 0.06);
-      m.origin = [lean, STREET.kerb + 0.02, at];
-      m.sDir = [-Math.sin(turn), 0, -Math.cos(turn)]; // s, up and o must stay right-handed, or the text is mirrored
-      m.oDir = [Math.cos(turn), 0, -Math.sin(turn)];
-      m.shade = 0.8 + random() * 0.35;
-      plank(m, -1.2, 1.2, 0.72, 0.94, -0.022, 0.022, 0.52, 0.98);
-      for (const s of [-0.95, 0.95])
-        for (const o of [-1, 1]) {
-          // splayed legs: a thin leaning plank each
-          const [a, b, w] = [o * 0.03, o * 0.3, 0.045];
-          for (const [f, n] of [[w, 1], [-w, -1]] as const) m.quad([s + f, 0, b - 0.03], [s + f, 0, b + 0.03], [s + f, 0.9, a + 0.03], [s + f, 0.9, a - 0.03], [n, 0, 0], [0.004, 0.75, 0.006, 0.75, 0.006, 0.76, 0.004, 0.76]);
-          m.quad([s - w, 0, b + o * 0.03], [s + w, 0, b + o * 0.03], [s + w, 0.9, a + o * 0.03], [s - w, 0.9, a + o * 0.03], [0, 0, o], [0.004, 0.75, 0.006, 0.75, 0.006, 0.76, 0.004, 0.76]);
-        }
-    }
+  /** One sawhorse with its middle at x, z. `turn` 0 runs along the street, a quarter turn across it. */
+  const horse = (x: number, z: number, turn: number): void => {
+    if (random() < 0.04) return;
+    const m = z > -STREET.core ? parts.core : parts.far;
+    const a = turn + (random() - 0.5) * 0.09;
+    m.origin = [x + (random() - 0.5) * 0.06, groundAt(x, z) - 0.01, z + (random() - 0.5) * 0.12];
+    m.sDir = [-Math.sin(a), 0, -Math.cos(a)]; // s, up and o must stay right-handed, or the text is mirrored
+    m.oDir = [Math.cos(a), 0, -Math.sin(a)];
+    m.shade = 0.8 + random() * 0.35;
+    plank(m, -1.2, 1.2, 0.72, 0.94, -0.022, 0.022, 0.52, 0.98);
+    for (const s of [-0.95, 0.95])
+      for (const o of [-1, 1]) {
+        // splayed legs: a thin leaning plank each
+        const [a, b, w] = [o * 0.03, o * 0.3, 0.045];
+        for (const [f, n] of [[w, 1], [-w, -1]] as const) m.quad([s + f, 0, b - 0.03], [s + f, 0, b + 0.03], [s + f, 0.9, a + 0.03], [s + f, 0.9, a - 0.03], [n, 0, 0], [0.004, 0.75, 0.006, 0.75, 0.006, 0.76, 0.004, 0.76]);
+        m.quad([s - w, 0, b + o * 0.03], [s + w, 0, b + o * 0.03], [s + w, 0.9, a + o * 0.03], [s - w, 0.9, a + o * 0.03], [0, 0, o], [0.004, 0.75, 0.006, 0.75, 0.006, 0.76, 0.004, 0.76]);
+      }
+  };
+  for (const { side, from, to, kind } of SECTIONS) {
+    const n = Math.floor((from - to) / 2.6);
+    for (let i = 0; i < n; i++) horse(side * FENCE[kind], from - ((i + 0.5) * (from - to)) / n, 0);
+    // the short ends of a pen, between the road and the kerb
+    if (kind === 'pen') for (const z of [from, to]) horse(side * (FENCE.pen + 1.2), z, Math.PI / 2);
+  }
+  // and one row straight across the road, where the square begins
+  for (const x of [-3.9, -1.3, 1.3, 3.9]) horse(x, SQUARE.from + 0.5, Math.PI / 2);
   // corner signs, one for each street, on the traffic light side
   const m = parts.far;
   m.shade = 1;

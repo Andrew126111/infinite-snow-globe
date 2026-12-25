@@ -70,6 +70,8 @@ export class StreetSpace {
   readonly beacon = uniform(new THREE.Vector3());
   /** light from the sky: fireworks */
   readonly flash = uniform(new THREE.Vector3());
+  /** paper lying on the ground, 0..1 */
+  readonly litter = uniform(0);
   readonly moon = new THREE.DirectionalLight(new THREE.Color(0.5, 0.66, 1), 0.6);
   readonly lightsNode: N;
   /** glow of the lit windows of each side, with mips = blurrier */

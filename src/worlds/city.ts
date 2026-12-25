@@ -12,14 +12,15 @@ import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, 
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
-import type { Crowd } from './crowd/crowd';
 import { Fireworks } from './fireworks';
 import { barriers } from './newyork/barriers';
 import { Confetti } from './newyork/confetti';
 import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
-import { people } from './newyork/people';
+import { parkingAllowed } from './newyork/kerbside';
+import { People } from './newyork/people';
 import { skyline } from './newyork/skyline';
 import { TowerLights } from './newyork/tower';
+import { traffic } from './newyork/traffic';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 
 /** When the street folds, as fractions of this world's track. */
@@ -74,9 +75,11 @@ export class CityWorld implements World {
   private lights!: TowerLights;
   private confetti!: Confetti;
   private fireworks!: Fireworks;
-  private crowd!: Crowd;
+  private people!: People;
   /** world seconds the show has run since it was frozen */
   private after = 0;
+  /** when the last extra shell went up, on the same clock */
+  private extra = 0;
   private readonly flash = new THREE.Vector3();
   /** world seconds lost while time stood still */
   private lost = 0;
@@ -104,17 +107,18 @@ export class CityWorld implements World {
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
     scene.environmentIntensity = 0.85;
 
-    this.plan = await buildHouses(ctx, scope, space, { seed: 2025, lit: 0.42 }, { core: scene, far: this.far, near: this.near });
+    this.plan = await buildHouses(ctx, scope, space, { seed: 2025, lit: 0.55 }, { core: scene, far: this.far, near: this.near });
     const ground = await buildGround(scope, space, false);
     for (const c of [...ground.children]) (c.name === 'core' ? scene : c.name === 'near' ? this.near : this.far).add(c);
     await ctx.breathe();
     const lampSets = await lamps(scope, space, false);
-    const things = await clutter(scope, space, false);
+    const cars = traffic(space);
+    const things = await clutter(scope, space, false, (side, z) => parkingAllowed(side, z) && !cars.busy(side, z));
     await ctx.breathe();
     const iron = ironwork(space, false);
     this.signalPhase = iron.phase;
-    scene.add(lampSets.core, things.core, iron.core);
-    this.far.add(lampSets.far, things.far, iron.far);
+    scene.add(lampSets.core, things.core, iron.core, cars.core);
+    this.far.add(lampSets.far, things.far, iron.far, cars.far);
     this.far.add(tram(space, false));
 
     await ctx.breathe();
@@ -125,16 +129,16 @@ export class CityWorld implements World {
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.far.add(this.fireworks.group);
     await ctx.breathe();
-    this.crowd = await people(space, ctx.gpu.level, 300, () => ctx.breathe());
-    scene.add(this.crowd.group);
+    this.people = await People.create(space, ctx.gpu.level, this.plan, scene, () => ctx.breathe());
     const fence = barriers(scope, space);
     scene.add(fence.core);
     this.far.add(fence.far);
 
     this.steamBoost = uniform(0);
     const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(-3.0, 0.02, -47), new THREE.Vector3(1.0, 0.02, -88), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
-    scene.add(steamVents(space, vents.slice(0, 2), this.steamBoost));
-    this.far.add(steamVents(space, vents.slice(2), this.steamBoost));
+    const hot = cars.steam;
+    scene.add(steamVents(space, [...vents.slice(0, 2), ...hot.filter((p) => p.z > -STREET.core)], this.steamBoost));
+    this.far.add(steamVents(space, [...vents.slice(2), ...hot.filter((p) => p.z <= -STREET.core)], this.steamBoost));
     this.near.add(alarmLights(space));
     this.blizzard = blizzard(space, (p) => space.air(p).mul(0.6).add(space.fogColor.mul(2.2)));
     this.near.add(this.blizzard);
@@ -272,10 +276,10 @@ export class CityWorld implements World {
     }
     this.left = left;
     // they get louder with every number; at midnight the wave starts just ahead of you
-    if (left === 0 && this.since < 0) this.crowd.cheerFrom.set(0, 0, f.pose.pos.z - 14);
-    this.crowd.cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
-    this.crowd.calm = f.calm;
-    this.crowd.update(dt, this.space.time.value as number, f.pose.pos);
+    if (left === 0 && this.since < 0) this.people.cheerFrom(f.pose.pos.z - 14);
+    const cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
+    this.people.update(dt, this.space.time.value as number, f.pose.pos, f.presence, cheer, f.calm);
+    this.space.litter.value = f.presence * (0.1 + 0.3 * smoothstep(0.1, 0.3, t) + 0.35 * smoothstep(0, 6, this.since));
     this.since = left === 0 ? (this.since < 0 ? 0 : this.since + dt) : -1;
     // the room's window is all you see at the end, so the street may go quiet by then
     const party = left === 0 ? 1 : 0;
@@ -293,6 +297,13 @@ export class CityWorld implements World {
   private fireSky(f: FrameInfo, t: number, dt: number, inside: boolean): void {
     const fw = this.fireworks;
     this.after = t < NIGHT.stop ? 0 : this.after + dt;
+    // the written show ends with its biggest shells and then lets the smoke clear; tonight nobody waits
+    if (this.after > 5.5 && this.after < 12 && this.after > this.extra + 0.55) {
+      this.extra = this.after;
+      const i = Math.round(this.after * 7);
+      fw.launchAt(new THREE.Vector3(Math.sin(i * 2.4) * 150, 215 + Math.sin(i * 5.1) * 70, -430), FREEZE + this.after);
+    }
+    if (this.after === 0) this.extra = 0;
     fw.fade.value = inside ? smoothstep(0.255, 0.275, t) : 0;
     fw.update(showTime(t, CITY_SECONDS, FREEZE, this.after), f.pose.pos, f.calm);
     this.flash.copy(fw.lightAmbient.value);
@@ -311,7 +322,7 @@ export class CityWorld implements World {
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
 
   tap(t: Tap): boolean {
-    if (this.crowd.tap(t, this.cue) || this.touch.tap(t, this.cue)) return true;
+    if (this.people.tap(t, this.cue) || this.touch.tap(t, this.cue)) return true;
     // after midnight the sky is yours: a tap sends up a shell. Before that it calls the giant hand.
     const at = this.since > 0 ? Fireworks.aim(t, 330) : null;
     if (!at) return false;
@@ -319,7 +330,7 @@ export class CityWorld implements World {
     return true;
   }
   touchable(t: Tap): boolean {
-    return this.crowd.find(t) !== null || this.touch.find(t) !== null;
+    return this.people.find(t) || this.touch.find(t) !== null;
   }
 
   private culled = true;
@@ -348,7 +359,7 @@ export class CityWorld implements World {
     this.signs?.dispose();
     this.lights.dispose();
     this.fireworks.dispose();
-    this.crowd.dispose();
+    this.people.dispose();
     disposeTree(this.scene);
     this.space.dispose();
     this.scope.dispose();
