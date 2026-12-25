@@ -147,7 +147,7 @@ function stone(space: EgyptSpace, set: TextureSet): THREE.MeshStandardNodeMateri
   const fine = texture(set.arm, st.div(3.1).add(tag.x.mul(7.3)));
   const tone = fract(tag.x.mul(91.7)).mul(0.34).add(0.8);
   const streak = mottled(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y.mul(0.3)), 61);
-  const base = mix(mix(rock, vec3(dot(rock, vec3(0.34))), 0.45).mul(vec3(0.98, 0.83, 0.66)).mul(tone), vec3(0.56, 0.43, 0.29).mul(streak.mul(0.45).add(0.72)), casing.mul(0.8));
+  const base = mix(mix(rock, vec3(dot(rock, vec3(0.34))), 0.3).mul(vec3(1.02, 0.81, 0.57)).mul(tone), vec3(0.56, 0.43, 0.29).mul(streak.mul(0.45).add(0.72)), casing.mul(0.8));
   const albedo = mix(base, vec3(0.2, 0.105, 0.085).mul(tone).mul(fine.g.add(0.4)), granite).mul(streak.mul(0.5).add(0.72));
   // sand and dust lie on every step
   const up = smoothstep(0.6, 0.95, flat.y).mul(casing.oneMinus());

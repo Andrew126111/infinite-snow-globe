@@ -18,13 +18,13 @@ import { type EgyptSpace } from './space';
  * gallop. This presses them close to the neck; the streaming grains draw a better mane.
  */
 function smooth(p: [number, number, number], bone: number): void {
-  if (bone !== NECK && bone !== NAPE && bone !== HEAD) return;
+  if (bone !== NECK && bone !== NAPE) return;
   const { a, b, r } = BONES[bone]!;
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
   const t = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2));
   const c = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t] as const;
   const far = Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]) / r;
-  const most = bone === HEAD ? 1.3 : 1.2;
+  const most = 1.2;
   if (far <= most) return;
   const k = (most + (far - most) * 0.22) / far;
   for (const i of [0, 1, 2] as const) p[i] = c[i] + (p[i] - c[i]) * k;
