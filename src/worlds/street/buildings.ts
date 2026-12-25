@@ -3,7 +3,7 @@ import { Mesher } from './mesher';
 import { STREET, type StreetSpace } from './space';
 
 export const WALLS = ['brickA', 'brickB', 'brickC', 'plasterA', 'plasterB', 'plasterC', 'stone'] as const;
-export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'sign' | 'cloth' | 'mural';
+export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'skylight' | 'sign' | 'cloth' | 'mural';
 
 /** A stretch of street: one mesh per material. */
 export type Chunk = Partial<Record<MaterialKey, Mesher>>;
@@ -40,6 +40,14 @@ interface Style {
   bay: number;
   windowW: number;
   windowH: number;
+}
+
+/** A glazed box on a flat roof with a stairwell light burning under it. Only seen from above, or from below when the street folds. */
+function skylight(get: (k: MaterialKey) => Mesher, s: number, o: number, y: number, random: () => number): void {
+  const w = 0.8 + random() * 0.9;
+  const d = 0.6 + random() * 0.5;
+  get('iron').box(s - w - 0.1, s + w + 0.1, y, y + 0.72, o - d - 0.1, o + d + 0.1, 'bt');
+  get('skylight').quad([s - w, y + 0.74, o + d], [s + w, y + 0.74, o + d], [s + w, y + 0.74, o - d], [s - w, y + 0.74, o - d], [0, 1, 0], [0, 0, w * 2, 0, w * 2, d * 2, 0, d * 2]);
 }
 
 /**
@@ -438,7 +446,8 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
         top.quad([0, H + 0.1, -0.05], [W, H + 0.1, -0.05], [W, y1, back], [0, y1, back], [0, 0.42, 0.907], [0, 0, W, 0, W, 2.7, 0, 2.7]);
         for (const [s, n] of [[0, -1], [W, 1]] as const) wall.quad([s, H, -0.05], [s, H, -depth], [s, y1, -depth], [s, y1, back], [n, 0, 0], [0, 0, depth, 0, depth, 2.5, 1, 2.5]);
         wall.quad([0, H, -depth], [W, H, -depth], [W, y1, -depth], [0, y1, -depth], [0, 0, -1], [0, 0, W, 0, W, 2.5, 0, 2.5]);
-        top.quad([0, y1, back], [W, y1, back], [W, y1, -depth], [0, y1, -depth], [0, 1, 0], [0, 0, W, 0, W, depth, 0, depth]);
+        // under snow the roof itself is left out: long flat faces would poke through once the street folds
+        if (!snow) top.quad([0, y1, back], [W, y1, back], [W, y1, -depth], [0, y1, -depth], [0, 1, 0], [0, 0, W, 0, W, depth, 0, depth]);
         addSnow(-0.05, W + 0.05, y1 - 0.03, -depth, back + 0.08, 0.42, random, 3);
         const n = Math.max(1, Math.round(W / 4));
         for (let i = 0; i < n; i++) {
@@ -470,9 +479,10 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
         addSnow(-0.02, W + 0.02, P, -depth - 0.02, -depth + 0.3, 0.13, random);
         addSnow(0, 0.28, P, -depth + 0.28, -0.28, 0.12, random);
         addSnow(W - 0.28, W, P, -depth + 0.28, -0.28, 0.12, random);
-        top.quad([0.2, H + 0.05, -0.2], [W - 0.2, H + 0.05, -0.2], [W - 0.2, H + 0.05, -depth + 0.2], [0.2, H + 0.05, -depth + 0.2], [0, 1, 0], [0, 0, W, 0, W, depth, 0, depth]);
+        if (!snow) top.quad([0.2, H + 0.05, -0.2], [W - 0.2, H + 0.05, -0.2], [W - 0.2, H + 0.05, -depth + 0.2], [0.2, H + 0.05, -depth + 0.2], [0, 1, 0], [0, 0, W, 0, W, depth, 0, depth]);
         addSnow(0.28, W - 0.28, H + 0.04, -depth + 0.28, -0.28, 0.38, random, 4);
       }
+      if (!mansard && random() < 0.55) skylight(get, W * (0.3 + random() * 0.4), -depth * (0.35 + random() * 0.3), H, random);
       // chimneys with pots
       const base = mansard ? H + 2.4 : H;
       const stacks = 1 + Math.floor(random() * 2);
@@ -536,7 +546,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
           const chunk = chunkAt(z > -30 ? 'near' : 'far', z - w / 2);
           const get = (k: MaterialKey): Mesher => (chunk[k] ??= new Mesher());
           const key = WALLS[Math.floor(random() * 3)]!;
-          for (const k of [key, 'snow', 'glass'] as const) {
+          for (const k of [key, 'snow', 'glass', 'skylight', 'iron'] as const) {
             const m = get(k);
             m.origin = [0, 0, 0];
             m.sDir = [0, 0, 1];
@@ -544,9 +554,10 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
             m.shade = 0.8;
           }
           const a = side > 0 ? x0 : -x0 - deep;
-          get(key).box(z - w, z, 0, h, a, a + deep, 'b', 0.8);
+          get(key).box(z - w, z, 0, h, a, a + deep, snow ? 'bt' : 'b', 0.8);
           if (snow) get('snow').snow(z - w, z, h - 0.02, a, a + deep, 0.4, random, 3);
           const s = z - w * (0.2 + random() * 0.6);
+          if (random() < 0.7) skylight(get, z - w * (0.25 + random() * 0.5), a + deep * (0.3 + random() * 0.4), h, random);
           get(key).box(s - 0.6, s + 0.6, h, h + 1.6, a + deep * 0.4, a + deep * 0.4 + 0.8, 'b');
           // a few lit windows on the ends, so the blocks are alive from above
           for (let f = 1; f * 3.2 < h - 2; f++)
@@ -565,4 +576,4 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
   return plan;
 }
 
-const KEYS: readonly MaterialKey[] = [...WALLS, 'trim', 'iron', 'slate', 'door', 'glass', 'snow', 'sign', 'cloth', 'mural'];
+const KEYS: readonly MaterialKey[] = [...WALLS, 'trim', 'iron', 'slate', 'door', 'glass', 'snow', 'skylight', 'sign', 'cloth', 'mural'];

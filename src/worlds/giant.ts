@@ -33,8 +33,10 @@ export class Giant {
   private readonly bones = uniformArray(Array.from({ length: SEGMENTS * 2 }, () => new THREE.Vector4()));
   private readonly toHand = uniform(new THREE.Matrix4());
   private readonly blur = uniform(0.02);
+  private readonly solid = uniform(1);
   private readonly smooth = new THREE.Vector2();
   private clock = 0;
+  private away = 0;
 
   /** @param glow colour of the light the city or the water throws up at the palm */
   constructor(steps: number, glow: readonly [number, number, number], private readonly haze: (dir: N, colour: N) => N) {
@@ -113,12 +115,12 @@ export class Giant {
           closest.assign(angle);
           hit.assign(t);
         });
-        If(s.lessThan(0.0006).or(t.greaterThan(0.5)), () => {
+        If(s.lessThan(0.0006).or(t.greaterThan(0.6)), () => {
           Break();
         });
         t.addAssign(max(s, 0.0008));
       });
-      const cover = smoothstep(this.blur, this.blur.mul(0.4), closest).toVar();
+      const cover = smoothstep(this.blur, this.blur.mul(0.4), closest).mul(this.solid).toVar();
       const skin = vec3(0).toVar();
       If(cover.greaterThan(0.003), () => {
         const p = ro.add(rd.mul(hit)).toVar();
@@ -149,7 +151,7 @@ export class Giant {
         const below = max(dot(n, d).negate(), 0).mul(0.6).add(0.25);
         skin.assign(tint.mul(vec3(1, 0.66, 0.38).mul(key.mul(0.72).add(rim.mul(0.2))).add(glow.mul(below))).add(vec3(0.5, 0.1, 0.035).mul(through).mul(0.05)));
         // the cuff of a dark wool sweater
-        const wool = vec3(0.045, 0.05, 0.065).mul(sin(p.x.mul(900)).mul(0.25).add(0.8)).mul(key.add(rim).add(0.35));
+        const wool = vec3(0.045, 0.05, 0.065).mul(sin(p.x.mul(900)).mul(0.1).add(0.8)).mul(key.add(rim).add(0.35));
         skin.assign(mix(skin, wool, smoothstep(-0.1, -0.104, p.y)));
       });
       const veiled = this.haze(d, skin).mul(cover);
@@ -192,7 +194,9 @@ export class Giant {
     set(14, new THREE.Vector3(0, -0.04, -0.002), 0.021, new THREE.Vector3(-0.004, -0.27, -0.02), 0.043);
   }
 
-  update(dt: number, presence: number): void {
+  /** @param shy 1 = pull the hand away, out of sight */
+  update(dt: number, presence: number, shy: number): void {
+    this.away = damp(this.away, shy > 0.02 ? 1 : 0, 0.9, dt);
     this.clock += dt;
     this.presence.value = presence;
     this.mesh.visible = presence > 0.01;
@@ -204,7 +208,8 @@ export class Giant {
     const free = 1 - g;
     // hover: follows your real hand, with a little life of its own
     const at = UP.clone().add(new THREE.Vector3((this.smooth.x * 0.32 + noise1(this.clock * 0.23, 1) * 0.1) * free, 0, (-this.smooth.y * 0.28 + noise1(this.clock * 0.2, 2) * 0.1) * free)).normalize();
-    const away = lerp(0.25 + noise1(this.clock * 0.27, 5) * 0.016, 0.118, g);
+    const away = lerp(0.25 + noise1(this.clock * 0.27, 5) * 0.016, 0.118, g) + this.away * 0.12;
+    this.solid.value = 1 - this.away;
     const z = at.clone().negate(); // palm faces the globe
     const y = new THREE.Vector3(0.12 * free, 0.6, 0.8).addScaledVector(z, -new THREE.Vector3(0.12 * free, 0.6, 0.8).dot(z)).normalize(); // fingers point over your head
     const x = new THREE.Vector3().crossVectors(y, z);

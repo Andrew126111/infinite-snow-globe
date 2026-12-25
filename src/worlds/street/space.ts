@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { noise } from '../../materials/noise';
 import {
-  type N, Discard, Fn, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, hash, interleavedGradientNoise, length, lights, log2, max, min, mix, normalLocal, normalWorld,
+  type N, Discard, Fn, floor, fract, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, hash, interleavedGradientNoise, length, lights, log2, max, min, mix, normalLocal, normalWorld,
   normalize, positionLocal, positionView, positionWorld, pow, reflect, round, screenCoordinate, select, sign, sin, smoothstep, step, texture, uniform, varyingProperty, vec2, vec3, vec4,
 } from '../../core/tsl';
 
@@ -332,7 +332,9 @@ export class StreetSpace {
 
   /** Fades the part of the street that does not fit in the globe in and out, like shapes in a flurry. */
   dissolve(): void {
-    const grain = interleavedGradientNoise(screenCoordinate.xy).mul(0.6).add(hash(this.flat.z.div(7).floor().add(400)).mul(0.4));
+    // the pattern moves every frame, so on a real screen the dots blend into a fade
+    const jitter = floor(fract(this.time).mul(60)).mod(16).mul(5.588);
+    const grain = interleavedGradientNoise(screenCoordinate.xy.add(jitter)).mul(0.6).add(hash(this.flat.z.div(7).floor().add(400)).mul(0.4));
     Discard(grain.greaterThan(this.presence.mul(1.5)));
   }
 

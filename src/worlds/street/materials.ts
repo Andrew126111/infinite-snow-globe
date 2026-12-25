@@ -108,10 +108,18 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
       cloth: plain(mix(mix(vec3(0.2, 0.04, 0.035), vec3(0.035, 0.09, 0.07), step(0.5, houseTone)), vec3(0.45, 0.42, 0.35), step(0.5, fract(st.x.mul(1.6)))), float(0.9), { double: true }),
       sign: plain(mix(mix(vec3(0.025, 0.04, 0.035), vec3(0.06, 0.02, 0.018), step(0.5, houseTone)), vec3(0.62, 0.45, 0.2), signTexel.r), float(0.35), { extra: signTexel.r.mul(vec3(0.9, 0.62, 0.3)).mul(signLight), snow: 0 }),
       mural: plain(muralColor, float(0.85), { snow: 0.6 }),
+      skylight: plain(vec3(0.05), float(0.25), { snow: 0, extra: drowned ? vec3(0) : skylightGlow(st, houseTone) }),
       snow,
       glass: windowGlass(space, far, drowned),
     };
   };
+}
+
+/** Warm panes between dark glazing bars, some with snow still lying on them. */
+function skylightGlow(st: N, tone: N): N {
+  const bars = smoothstep(0.03, 0.06, abs(fract(st.x.mul(2)).sub(0.5)).sub(0.5).abs()).mul(smoothstep(0.03, 0.06, abs(fract(st.y.mul(1.6)).sub(0.5)).sub(0.5).abs()));
+  const lying = smoothstep(0.62, 0.45, noise(st.mul(0.35).add(tone)).r);
+  return mix(vec3(1, 0.52, 0.2), vec3(0.95, 0.8, 0.6), step(0.6, tone)).mul(bars).mul(lying.mul(0.85).add(0.15)).mul(1.5);
 }
 
 /**

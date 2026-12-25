@@ -38,6 +38,8 @@ export interface FrameInfo {
   t: number;
   /** how hard the globe was shaken, 0..1.6 */
   storm: number;
+  /** reduced motion: nothing may flash or stutter */
+  calm: boolean;
 }
 
 export interface Tap {

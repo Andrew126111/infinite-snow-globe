@@ -39,7 +39,7 @@ export class Guide {
     if (id === 'desk') {
       const globe = engine.globe;
       if (globe?.held) this.said.add('shake');
-      if (this.stay > 1.6 && step === 0) this.once('shake', this.card?.name ? `A globe for ${this.card.name}. Pick it up and shake it` : 'Pick it up. Shake it', 6);
+      if (globe && this.stay > 1.6 && step === 0) this.once('shake', this.card?.name ? `A globe for ${this.card.name}. Pick it up and shake it` : 'Pick it up. Shake it', 6);
       if (this.said.has('shake') && !globe?.held && this.idle > (globe && globe.energy > 0.3 ? 1.5 : 8)) this.once('enter', this.touch ? 'Now swipe up, and go inside' : 'Now scroll, and go inside', 7);
     } else {
       if (this.stay > 3 && t < 0.3) this.once('go', this.touch ? 'Swipe up to walk. Swipe sideways to look' : 'Keep scrolling to walk. Drag to look around', 6);

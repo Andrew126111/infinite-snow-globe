@@ -155,7 +155,7 @@ export class Engine {
     const { renderer } = this.gpu;
     const rail0 = world.rail.sample(0, new Pose());
     rail0.pos.copy(world.probe);
-    world.update({ dt: 0, simDt: 0, time: this.time, pose: rail0, presence: 1, t: 0, storm: 0.12 });
+    world.update({ dt: 0, simDt: 0, time: this.time, pose: rail0, presence: 1, t: 0, storm: 0.12, calm: this.reducedMotion });
     const photograph = async (from: THREE.Vector3): Promise<THREE.CubeRenderTarget> => {
       const cube = new THREE.CubeRenderTarget(this.gpu.level === 'low' ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       const cam = new THREE.CubeCamera(0.02, 900, cube);
@@ -294,10 +294,16 @@ export class Engine {
     }
   }
 
-  /** Loads everything the first picture needs. */
+  /**
+   * Loads only the world you start in. The globe on its desk is still a blizzard at that point;
+   * frame() keeps streaming the next world, and the snow settles once it has arrived.
+   */
   async start(): Promise<void> {
     this.place = this.journey.locate();
-    await this.stream();
+    const { step } = this.place;
+    this.loading = step;
+    this.slots.set(step, await this.loadSlot(step));
+    this.loading = null;
   }
 
   /** Jumps to a place (used by tests, shared links and the shelf). */
@@ -577,7 +583,7 @@ export class Engine {
     if (link) {
       const g = link.globe;
       const nested = !crossed && link.outer.step === mainStep;
-      link.inner.world.update({ dt, simDt, time: this.time, pose: crossed || link.outer.step !== mainStep ? mainPose : this.glassPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: nested ? this.stir : this.storm });
+      link.inner.world.update({ dt, simDt, time: this.time, pose: crossed || link.outer.step !== mainStep ? mainPose : this.glassPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: nested ? this.stir : this.storm, calm: this.reducedMotion });
       if (nested || crossed) {
         const f = link.flakes;
         f.spin.value.copy(g.localSpin);
@@ -602,11 +608,12 @@ export class Engine {
     }
     if (!link || link.inner !== mainSlot || !diving) {
       if (!(link && link.inner === mainSlot && place.phase === 'dive'))
-        mainSlot.world.update({ dt, simDt, time: this.time, pose: mainPose, presence: 1, t: place.phase === 'world' ? place.t : 1, storm: this.storm });
+        mainSlot.world.update({ dt, simDt, time: this.time, pose: mainPose, presence: 1, t: place.phase === 'world' ? place.t : 1, storm: this.storm, calm: this.reducedMotion });
     }
 
-    mainSlot.world.giant?.update(dt, crossed ? smoothstep(CONFIG.dive.slowEnd - 0.1, 1, place.t) : 1);
-    if (link && link.inner !== mainSlot) link.inner.world.giant?.update(dt, 0);
+    // the hand keeps out of the way when something else deserves the sky
+    mainSlot.world.giant?.update(dt, crossed ? smoothstep(CONFIG.dive.slowEnd - 0.1, 1, place.t) : 1, this.quake < QUAKE ? 0 : (mainSlot.world.attention?.weight ?? 0));
+    if (link && link.inner !== mainSlot) link.inner.world.giant?.update(dt, 0, 0);
 
     // draw the inner world for the glass
     const scene = mainSlot.world.scene;

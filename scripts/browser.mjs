@@ -31,7 +31,7 @@ export async function openSite(browser, base, { size = 'desktop', gl = false, qu
   });
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.stack?.slice(0, 1200)}`));
   await page.goto(`${base}?debug${gl ? '&gl' : ''}${query}${hash}`);
-  await page.waitForFunction(() => window.__globe?.ready, null, { timeout: 60000 }).catch(() => problems.push('timeout: site never became ready'));
+  await page.waitForFunction(() => window.__globe?.engine.globe, null, { timeout: 60000 }).catch(() => problems.push('timeout: the globe never became ready'));
   return { page, context, problems };
 }
 

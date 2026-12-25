@@ -198,7 +198,7 @@ export class CityWorld implements World {
     // traffic light: green, amber, red
     const cycle = f.time % 17;
     this.signalPhase.value = cycle < 7 ? 2 : cycle < 9 ? 1 : 0;
-    this.touch.update(f.simDt);
+    this.touch.update(f.simDt, f.calm);
     this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.steamBoost.value = this.touch.steam;
 

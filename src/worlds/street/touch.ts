@@ -86,7 +86,8 @@ export class StreetTouch {
     return true;
   }
 
-  update(dt: number): void {
+  /** @param calm reduced motion: lights fade instead of stuttering or blinking */
+  update(dt: number, calm = false): void {
     this.steam = Math.max(0, this.steam - dt * 0.35);
     const s = this.space;
     this.lampAge += dt;
@@ -100,11 +101,17 @@ export class StreetTouch {
       s.deadLamp.value.z = smoothstep(0, 1.4, a) * smoothstep(14, 9, a) * (0.8 + 0.2 * Math.sin(a * 2.3));
       return;
     }
+    const b = this.alarmAge;
+    const g = this.guestAge;
+    if (calm) {
+      s.deadLamp.value.z = smoothstep(0, 1.2, a) * smoothstep(6.5, 5, a);
+      s.alarm.value.w = smoothstep(0, 1.2, b) * smoothstep(7, 5, b) * 0.6;
+      s.guest.value.y = smoothstep(0, 1, g) * smoothstep(11, 10, g);
+      return;
+    }
     s.deadLamp.value.z = a < 0.55 ? stutter(a) * 0.9 : a < 5 ? 1 : a < 6.1 ? 1 - stutter(a) * 0.8 : 0;
     // alarm: slow double blink, getting tired
-    const b = this.alarmAge;
     s.alarm.value.w = b < 7 ? smoothstep(-0.1, 0.35, Math.sin(b * 7.5)) * smoothstep(7, 5.5, b) : 0;
-    const g = this.guestAge;
     s.guest.value.y = g < 11 ? (g < 0.25 ? stutter(g + 2) : 1) * smoothstep(11, 10.6, g) : 0;
   }
 }

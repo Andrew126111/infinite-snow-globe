@@ -337,7 +337,7 @@ export class DeskWorld implements World {
   update(f: FrameInfo): void {
     this.time.value = f.time;
     // an old bulb: mostly steady, with the odd dip
-    const dip = Math.max(0, Math.sin(f.time * 0.61) * Math.sin(f.time * 7.7) - 0.93) * 2.2;
+    const dip = f.calm ? 0 : Math.max(0, Math.sin(f.time * 0.61) * Math.sin(f.time * 7.7) - 0.93) * 2.2;
     this.flicker.value = 1 - dip;
     this.lamp.intensity = 5.2 * (1 - dip);
     this.steamMesh.lookAt(f.pose.pos.x, this.steamMesh.position.y, f.pose.pos.z);

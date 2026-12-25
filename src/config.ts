@@ -20,7 +20,7 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  low: { maxPixelRatio: 1, msaa: 0, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 170 },
+  low: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 170 },
   medium: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 28, motionTaps: 7, bloom: true, globeFlakes: 22000, airParticles: 40000, shadowMap: 2048, shards: 320 },
   high: { maxPixelRatio: 2, msaa: 4, bokehTaps: 44, motionTaps: 10, bloom: true, globeFlakes: 60000, airParticles: 140000, shadowMap: 2048, shards: 460 },
 };

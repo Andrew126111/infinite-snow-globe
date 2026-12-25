@@ -11,6 +11,9 @@ const METRE = 1.25 / PX; // and in the street
 const FIRST_Z = -3;
 const GAP = 7.4;
 
+/** Metres before a line where it lets go: near enough to have been read, far enough to still be in view. */
+const CRUMBLE_AT = 17;
+
 /** Breaks a message into short lines, keeping words whole where they fit. */
 export function breakLines(message: string, max = MAX_LINES): string[] {
   const words = message.split(' ').filter(Boolean);
@@ -191,7 +194,7 @@ export class Signs {
   update(dt: number, camera: THREE.Vector3 | null): void {
     this.spots.forEach((at, i) => {
       const before = this.progress[i]!;
-      const reached = camera !== null && camera.z - at.z < 7.5;
+      const reached = camera !== null && camera.z - at.z < CRUMBLE_AT;
       const k = clamp(before + (dt / 4.2) * (reached ? 1 : -2));
       if (reached && before === 0) this.onCrumble(at);
       this.progress[i] = k;

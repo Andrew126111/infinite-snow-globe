@@ -151,7 +151,7 @@ export class DrownedWorld implements World {
     this.plate.visible = p < 0.9;
     this.sky.visible = p > 0.01;
     this.air.mesh.visible = p > 0.3;
-    this.touch.update(f.simDt);
+    this.touch.update(f.simDt, f.calm);
     this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.air.update(f.simDt, f.pose.pos);
     this.follow(f.pose, p);

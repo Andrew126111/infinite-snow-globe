@@ -98,8 +98,9 @@ async function boot(): Promise<void> {
     guide.update(dt);
   });
   canvas.classList.add('ready');
-  title?.classList.add('gone');
-  setTimeout(() => title?.remove(), 1500);
+  // a fast line should still get to read the title
+  setTimeout(() => title?.classList.add('gone'), 1600);
+  setTimeout(() => title?.remove(), 4000);
 
   if (params.has('debug')) {
     Object.assign(window, {
