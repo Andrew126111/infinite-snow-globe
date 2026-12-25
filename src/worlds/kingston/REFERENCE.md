@@ -14,7 +14,7 @@ Marks: **M** measured on a map or published, **E** estimated by eye from photos,
 | Stauffer Library | [Commons 1](https://commons.wikimedia.org/wiki/File:Stauffer_Library,_Kingston_-_panoramio.jpg), [Commons 2](https://commons.wikimedia.org/wiki/File:Stauffer_Library_2.JPG), [Thomas Payne, architect](https://thomaspaynearc.com/project/stauffer-library/), [Queen's encyclopedia](https://www.queensu.ca/encyclopedia/s/stauffer-library), [CCA](https://www.cca.qc.ca/en/search/details/collection/object/178477), [Quiet Queen's photo essay](https://www.queensu.ca/gazette/stories/quiet-queen-s-photo-essay) (crossing, avenue, Grant Hall) |
 | Dunning Hall | [1963 photo, Flynn](https://flynngraphics.ca/queens-campus/), [encyclopedia](https://www.queensu.ca/encyclopedia/d/dunning-hall), [building directory](https://www.queensu.ca/facilities/accessibility/building-directory/dunning-hall) |
 | Queen's Centre (the ARC) | footprint from OpenStreetMap only. **No usable photo of its outside was found.** |
-| Grant Hall and tower | [Commons](https://commons.wikimedia.org/wiki/File:Kingstonhall.JPG), [encyclopedia](https://www.queensu.ca/encyclopedia/g/grant-hall), [Tower of time](https://www.queensu.ca/alumnireview/articles/2026-02-25/tower-of-time) |
+| Grant Hall and tower | [encyclopedia, photo of the tower](https://www.queensu.ca/encyclopedia/g/grant-hall), [Tower of time](https://www.queensu.ca/alumnireview/articles/2026-02-25/tower-of-time) |
 | The avenue, Douglas, Ontario, Richardson | [Andre Construction](https://andre.construction/blogs/projects/queen-s-university-campus-university-avenue), [encyclopedia](https://www.queensu.ca/encyclopedia/u/university-avenue), [2008 renewal](https://www.queensu.ca/alumni/news/remembering-a-visionary-who-helped-revitalize-university-avenue), [Ontario Hall at dusk](https://commons.wikimedia.org/wiki/File:Ontario_Hall_at_Dusk,_Queen's_University_Campus.jpg), [Douglas Library at dusk](https://commons.wikimedia.org/wiki/File:Douglas_Library_at_Dusk,_Queen's_University,_Kingston,_Canada.jpg) |
 | Student centre (JDUC) | [Architectural Record](https://www.architecturalrecord.com/articles/18036-mjma-and-hdr-rejuvenate-queens-universitys-john-deutsch-centre-in-ontario), [HDR](https://www.hdrinc.com/portfolio/queens-university-john-deutsch-university-centre) |
 
@@ -55,3 +55,13 @@ Blue-grey gooseneck lamp posts about 6.3 m high with a bell-shaped lamp and a ba
 - Goodes Hall, Law, Sutherland and Mackintosh-Corry are simplified; Goodes is shorter than its true footprint.
 - The bell, the inside of the belfry and the globe's table are invented.
 - Grant Hall's and Ontario Hall's sides away from the street are guesses.
+
+## Compared with the photos
+
+| Viewpoint | Same | Still different |
+| --- | --- | --- |
+| Library from the crossing (Commons 1), track 0 to 0.13 | Split chimney with rods, slot windows, two glass shafts, mesh drum, glass canopy, stepped colonnades on both wings, signals on long arms | The photo stands further back and more to the right. The dark metal upper storeys behind the right wing are bigger there, the glass shafts are darker blue-grey, and the wing on the right has taller piers |
+| Grant Hall tower (encyclopedia), 0.6 to 0.78 | Slender tower with a low wide roof, three arches over the dial, dark dial with a pale ring, gabled hall beside it | Stone reads smoother and pinker under the fireworks; corbels under the eaves and the string courses are simplified; summer trees hide the hall in the photo |
+| Dunning Hall (Flynn), 0.2 to 0.3 | Long flat-roofed block of rough stone, smooth strips between bays, four rows of small sashes, glazed entrance | The entrance's place and canopy are estimated; the wall round the upper row is plainer |
+
+The Commons file "Kingstonhall.JPG" shows a building with a battlemented tower, not the clock tower, and was not used for it.
