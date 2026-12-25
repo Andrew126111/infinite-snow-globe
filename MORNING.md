@@ -3,7 +3,7 @@
 All seven milestones are built. There are two worlds, and the shot loops: desk → Snow city → Drowned city → back to the desk.
 
 ```bash
-npm run dev
+cd ~/Dev/infinite-snow-globe && npm run dev
 ```
 
 Open the address it prints in Chrome. Click once for sound.
