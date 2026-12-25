@@ -81,7 +81,7 @@ export class EgyptSpace {
     const far = float(2000).toVar();
     for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
       // inside means: y + slope * side - peak < 0
-      const start = o.y.add(o.x.mul(nx).add(o.z.mul(nz)).mul(slope)).sub(q.peak);
+      const start = o.y.add(o.x.mul(nx).add(o.z.mul(nz)).mul(slope)).sub(q.peak - 3);
       const speed = MOON.y + (MOON.x * nx + MOON.z * nz) * slope;
       const cross = start.negate().div(speed);
       if (speed > 0) far.assign(min(far, cross));

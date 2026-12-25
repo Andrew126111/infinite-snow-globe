@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { clamp, lerp, rng, smoothstep as step01 } from '../../core/math';
-import { type N, Fn, abs, attribute, cameraPosition, cameraViewMatrix, float, fract, length, mix, normalLocal, normalWorld, normalize, positionLocal, positionWorld, sign, smoothstep, step, texture, uv, varying, vec2, vec3 } from '../../core/tsl';
+import { type N, Fn, abs, attribute, cameraPosition, cameraViewMatrix, float, fract, length, mix, normalLocal, normalWorld, normalize, positionLocal, positionWorld, sign, smoothstep, step, texture, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
 import type { AssetScope, TextureSet } from '../../materials/assets';
 import { groundAt, KHAFRE, KHUFU_P, MENKAURE, type Pyramid, PYRAMIDS, rubble, RUINS } from './plan';
 import { type EgyptSpace, mottled } from './space';
@@ -66,7 +66,8 @@ async function lay(p: Pyramid, q: Quads, breathe: () => Promise<void>, block: nu
     const y0 = i * p.course;
     const y1 = y0 + p.course;
     const deep = cased ? 1.5 : 0; // the smooth stones stood this far in front of the rough ones
-    const h0 = wall(p, y0) - deep;
+    // weather and people have rounded off the very top
+    const h0 = (wall(p, y0) - deep) * (1 - 0.34 * step01(0.955, 1, y0 / p.height));
     const run = Math.max(0.16, wall(p, y0) - wall(p, y1 + 0.001));
     if (h0 < 0.4) break;
     const granite = p === MENKAURE && i < 8;
@@ -89,7 +90,7 @@ async function lay(p: Pyramid, q: Quads, breathe: () => Promise<void>, block: nu
         const high = y0 / p.height;
         // stones are gone in patches, most of all at the corners and at the very top
         const patch = Math.sin(mid * 0.17 + side * 4 + i * 0.21) + Math.sin(mid * 0.061 - i * 0.13 + side);
-        const gone = random() < 0.05 + 0.2 * corner + 0.12 * Math.max(0, patch - 0.9) + (i === layers - 1 ? 0.5 : 0) + 0.1 * step01(0.9, 1, high) || breach(p, side, mid, y0);
+        const gone = random() < 0.05 + 0.2 * corner + 0.12 * Math.max(0, patch - 0.9) + (i >= layers - 2 ? 0.3 + 0.5 * corner : 0) + 0.1 * step01(0.9, 1, high) || breach(p, side, mid, y0);
         let back = r * 0.26 * Math.min(1, run) + (gone ? run * (0.85 + random() * 0.4) : 0) + corner * 0.25 * random();
         let kind = CORE;
         if (granite && !gone && Math.abs(patch) < 1.35) {
@@ -107,8 +108,9 @@ async function lay(p: Pyramid, q: Quads, breathe: () => Promise<void>, block: nu
         if (cased) {
           const low = hem(side, mid);
           if (y1 > low && !(y0 > low + 3 && random() < 0.012)) {
-            const w0 = wall(p, y0);
-            const w1 = wall(p, y1);
+            const top = (y: number): number => wall(p, y) * (1 - 0.3 * step01(0.96, 1.01, y / p.height));
+            const w0 = top(y0);
+            const w1 = top(y1);
             const k = (x: number, w: number): number => clamp(x * (w / Math.max(h0, 0.01)), -w, w);
             const off = (random() - 0.5) * 0.07;
             q.add([at(k(a, w0), y0, w0 + off), at(k(b, w0), y0, w0 + off), at(k(b, w1), y1, w1 + off), at(k(a, w1), y1, w1 + off)], a + side * 31, y0, b - a, p.course * 1.25, r, CASING);
@@ -123,7 +125,7 @@ async function lay(p: Pyramid, q: Quads, breathe: () => Promise<void>, block: nu
   }
   // the flat top where the last stones are missing
   const y = layers * p.course;
-  const h = Math.max(0.5, wall(p, y));
+  const h = Math.max(0.4, wall(p, y) * 0.62);
   q.add([[p.x - h, p.y + y, p.z + h], [p.x + h, p.y + y, p.z + h], [p.x + h, p.y + y, p.z - h], [p.x - h, p.y + y, p.z - h]], 0, 0, h * 2, h * 2, 0.5, cased ? CASING : CORE);
 }
 
@@ -144,8 +146,8 @@ function stone(space: EgyptSpace, set: TextureSet): THREE.MeshStandardNodeMateri
   const rock = texture(set.map, st.div(3.1).add(tag.x.mul(7.3))).rgb;
   const fine = texture(set.arm, st.div(3.1).add(tag.x.mul(7.3)));
   const tone = fract(tag.x.mul(91.7)).mul(0.34).add(0.8);
-  const streak = mottled(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y.mul(0.16)), 34);
-  const base = mix(rock.mul(vec3(0.95, 0.8, 0.62)).mul(tone), vec3(0.62, 0.52, 0.4).mul(streak.mul(0.55).add(0.62)), casing.mul(0.82));
+  const streak = mottled(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y.mul(0.3)), 61);
+  const base = mix(rock.mul(vec3(0.95, 0.8, 0.62)).mul(tone), vec3(0.56, 0.45, 0.33).mul(streak.mul(0.45).add(0.72)), casing.mul(0.8));
   const albedo = mix(base, vec3(0.2, 0.105, 0.085).mul(tone).mul(fine.g.add(0.4)), granite).mul(streak.mul(0.5).add(0.72));
   // sand and dust lie on every step
   const up = smoothstep(0.6, 0.95, flat.y).mul(casing.oneMinus());
@@ -167,7 +169,7 @@ function stone(space: EgyptSpace, set: TextureSet): THREE.MeshStandardNodeMateri
 }
 const float1 = float(1);
 /** Materials want their normal as the camera sees it. */
-export const viewOf = (n: N): N => cameraViewMatrix.mul(vec3(n)).xyz;
+export const viewOf = (n: N): N => cameraViewMatrix.mul(vec4(n, 0)).xyz;
 
 /** The floodlights of the evening show: warm lamps on the ground that shine up the sides. */
 function flooded(space: EgyptSpace, albedo: N, n: N): N {

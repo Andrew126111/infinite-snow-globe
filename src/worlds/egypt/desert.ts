@@ -8,7 +8,7 @@ import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { CAMP, DISC, DOME, groundAt, MOON } from './plan';
 import { chipped, stoneSmall, viewOf } from './pyramids';
-import { type EgyptSpace, mottled } from './space';
+import type { EgyptSpace } from './space';
 
 /** Capsules that stand in for the horse when its shadow is worked out. */
 export const SHADOW_BONES = 14;
@@ -103,7 +103,7 @@ export class Desert {
       const r = 3 + random() ** 1.7 * 150;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r - 14;
-      const s = (0.012 + random() ** 5 * 0.2) * (1 + r * 0.012);
+      const s = (0.01 + random() ** 7 * 0.13) * (1 + r * 0.01);
       q.setFromEuler(new THREE.Euler(random() * 0.6, random() * 6.283, random() * 0.6));
       const inTent = Math.abs(x - CAMP.tent.x) < 4 && Math.abs(z - CAMP.tent.z) < 3.2;
       m.compose(new THREE.Vector3(x, this.surfaceAt(x, z) + s * 0.12 - (inTent ? 5 : 0), z), q, new THREE.Vector3(s * 1.3, s * 0.7, s));
@@ -191,9 +191,12 @@ export class Desert {
     const n = normalize(flat.sub(vec3(slope.x, 0, slope.y)));
 
     const grain = texture(set.map, p.div(2.7)).rgb;
-    const broad = mottled(p, 74);
-    const paler = smoothstep(0.52, 0.68, mottled(p.add(41), 23));
-    let albedo = grain.mul(vec3(1.22, 0.98, 0.74)).mul(broad.mul(0.5).add(0.72));
+    // three patterns whose sizes never line up, so the picture does not repeat even from high above
+    const turned = vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8)));
+    const broad = noise(p.div(613)).r.mul(0.5).add(noise(turned.div(171)).g.mul(0.3)).add(noise(p.div(47)).r.mul(0.2));
+    const patches = smoothstep(0.5, 0.62, noise(turned.div(530).add(0.3)).r.mul(0.6).add(noise(p.div(229)).g.mul(0.4)));
+    const paler = smoothstep(0.5, 0.7, noise(turned.div(39)).r.mul(0.6).add(noise(p.div(11.3)).g.mul(0.4))).mul(patches.mul(0.8).add(0.2)).mul(smoothstep(700, 120, away).mul(0.75).add(0.25));
+    let albedo = grain.mul(vec3(1.22, 0.98, 0.74)).mul(broad.mul(0.75).add(0.6));
     albedo = mix(albedo, vec3(0.63, 0.5, 0.36), paler.mul(0.32)); // bare limestone shows through
     albedo = albedo.mul(small.crest.mul(0.055).mul(worn).add(1)).mul(deep.mul(-0.3).add(1));
     // dark ash around the fire

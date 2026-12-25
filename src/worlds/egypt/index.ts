@@ -52,7 +52,7 @@ export class EgyptWorld implements World {
   readonly id = 'egypt' as const;
   readonly scene = new THREE.Scene();
   readonly dome = DOME;
-  readonly look = { exposure: 1.5, aperture: 0.2, saturation: 1.0, tint: [1, 0.99, 0.97] as const };
+  readonly look = { exposure: 1.5, aperture: 0.04, saturation: 1.0, tint: [1, 0.99, 0.97] as const };
   readonly rail = new ShakingRail([
     { t: 0, pos: [235, 215, 250], look: [170, 0, -480], fov: 55 },
     { t: 0.07, pos: [62, 58, 66], look: [70, 10, -400], fov: 54 },
@@ -107,7 +107,7 @@ export class EgyptWorld implements World {
     this.camp = new Camp(space, ground);
     await this.camp.build(scope, ctx.breathe);
     this.gate.stand.copy(this.camp.stand());
-    this.sky = new Sky(space);
+    this.sky = new Sky(space, low);
     this.town = city(space, low);
     await ctx.breathe();
     this.horse = new SandHorse(space);
@@ -129,7 +129,7 @@ export class EgyptWorld implements World {
     moon.target.position.set(3, 0, -16);
     moon.position.copy(moon.target.position).addScaledVector(MOON, 100);
 
-    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(space.haze(d).mul(1.2), colour.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(space.haze(d).mul(1.2), colour.mul(0.05), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     this.giant.mesh.scale.setScalar(1.6);
     near.add(redUmbrella(space, ground), creepingSand(space), this.horse.group);
     scene.add(this.sky.group, this.desert.group, pyramids, this.town, this.camp.group, this.camp.hourglass, moon, moon.target, this.giant.mesh, this.air.mesh, near);
@@ -218,6 +218,8 @@ export class EgyptWorld implements World {
     s.deskLight.value = 0.5 * (1 - smoothstep(0.15, 0.95, p));
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 700) : 0;
     s.moon.intensity = 2.1;
+    // a wide sharp view of the plateau; close to the hourglass the background may go soft
+    this.look.aperture = 0.035 + 0.12 * smoothstep(0.84, 0.98, f.t);
     this.desert.plate.visible = p < 0.9;
     this.town.visible = p > 0.35;
     this.sky.group.visible = p > 0.01;
@@ -255,7 +257,7 @@ export class EgyptWorld implements World {
       return;
     }
     let time = horse.time;
-    if (time < -900 && f.t >= STIRS) time = -RISE - WARNING;
+    if (time < -900 && f.t >= STIRS && f.t < 0.7) time = -RISE - WARNING;
     if (time > -900) time += f.simDt * (1 + 0.35 * smoothstep(0.5, 0.7, f.t));
     const half = Math.tan((f.pose.fov * Math.PI) / 360);
     this.renderer.getDrawingBufferSize(this.size);

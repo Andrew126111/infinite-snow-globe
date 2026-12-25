@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
 import {
-  type N, Fn, abs, attribute, clamp, dot, exp, float, floor, fract, hash, instanceIndex, length, max, mix, normalGeometry, normalLocal, normalize, positionGeometry,
+  type N, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, hash, instanceIndex, length, max, mix, normalGeometry, normalLocal, normalize, positionGeometry,
   pow, sin, smoothstep, step, uv, varying, vec2, vec3, vec4,
 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
@@ -49,7 +49,7 @@ export class Sky {
   readonly group = new THREE.Group();
   private readonly dome: THREE.Mesh;
 
-  constructor(private readonly space: EgyptSpace) {
+  constructor(private readonly space: EgyptSpace, low: boolean) {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
     m.fog = false;
     const d = normalize(varying(positionGeometry));
@@ -58,7 +58,7 @@ export class Sky {
     this.dome.renderOrder = -10;
     this.dome.frustumCulled = false;
     const stars = this.stars();
-    this.group.add(this.dome, stars);
+    this.group.add(this.dome, stars, this.carpet(low));
   }
 
   private colour(d: N): N {
@@ -76,7 +76,12 @@ export class Sky {
     const wisps = smoothstep(0.5, 0.78, noise(q).r.mul(0.7).add(noise(q.mul(3.1)).g.mul(0.3))).mul(smoothstep(0.05, 0.3, d.y));
     const dusk = space.cityGlow(d);
     const sand = vec3(0.075, 0.056, 0.038).mul(space.dust.add(space.storm.mul(space.storm).mul(0.35))).mul(exp(up.mul(-2.2)));
-    return base.add(dusk).add(vec3(0.72, 0.82, 1).mul(halo.add(wisps.mul(near.mul(0.012).add(0.004))))).add(disc.mul(seas.mul(1.7).add(1.5)).mul(vec3(1, 0.96, 0.88))).add(sand);
+    // Below the horizon lies the valley of the Nile: dark ground that melts into the haze with distance.
+    const edge = base.add(dusk).add(sand);
+    const reach = cameraPosition.y.add(57).div(max(d.y.negate(), 0.0004));
+    const valley = mix(vec3(0.012, 0.0105, 0.011), edge, float(1).sub(exp(reach.div(-4200))));
+    const open = base.add(dusk).add(vec3(0.72, 0.82, 1).mul(halo.add(wisps.mul(near.mul(0.012).add(0.004))))).add(disc.mul(seas.mul(1.7).add(1.5)).mul(vec3(1, 0.96, 0.88))).add(sand);
+    return mix(open, valley, smoothstep(0.0005, -0.0015, d.y));
   }
 
   private stars(): THREE.Sprite {
@@ -112,6 +117,39 @@ export class Sky {
     sprite.frustumCulled = false;
     sprite.renderOrder = -9.5;
     return sprite;
+  }
+
+  /** The lights of Greater Cairo, from the foot of the plateau to the horizon ten kilometres off. */
+  private carpet(low: boolean): THREE.Sprite {
+    const random = rng(9);
+    const list: number[] = [];
+    for (let i = 0; i < (low ? 1400 : 3200); i++) {
+      const a = -2.35 + random() * 2.95; // from the north-west over north to the south-east
+      if (random() > Math.max(0.1, Math.cos((a + 0.64) * 0.85)) ) continue;
+      const far = 1450 + 9000 * random() ** 1.5;
+      // lamps stand along streets, so many share a direction
+      const street = random() < 0.5 ? Math.round(a * 90) / 90 : a;
+      list.push(Math.cos(street), Math.sin(street), far, random());
+    }
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.setAttribute('town', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
+    const m = new THREE.SpriteNodeMaterial({ ...GLOW });
+    m.fog = false;
+    const l = attribute('town', 'vec4');
+    const tall = pow(l.w, 9).mul(70).add(8); // a few lamps shine from towers
+    const drop = cameraPosition.y.add(57).sub(tall).div(l.z);
+    m.positionNode = vec3(l.x, drop.negate(), l.y).mul(0.975);
+    const kind = hash(instanceIndex.add(5));
+    m.scaleNode = vec2(kind.mul(0.0011).add(0.0013));
+    const colour = mix(vec3(1, 0.5, 0.17), mix(vec3(1, 0.84, 0.6), vec3(0.75, 0.95, 1), step(0.9, kind)), step(0.55, kind));
+    const shimmer = sin(this.space.time.mul(hash(instanceIndex).mul(2).add(1)).add(hash(instanceIndex.add(3)).mul(30))).mul(0.16).add(0.84);
+    m.colorNode = vec4(colour.mul(fract(l.w.mul(37)).mul(1.7).add(0.5)).mul(exp(l.z.div(-7000))).mul(shimmer), pow(clamp(length(uv().sub(0.5)).mul(2).oneMinus(), 0, 1), 1.6).mul(smoothstep(0.4, 1, this.space.presence)).mul(this.space.dust.mul(0.8).oneMinus()));
+    const s = new THREE.Sprite(m);
+    s.geometry = geo;
+    s.count = list.length / 4;
+    s.frustumCulled = false;
+    s.renderOrder = -9.4;
+    return s;
   }
 
   /** The sky travels with you: it is infinitely far away. */
@@ -156,7 +194,8 @@ export function city(space: EgyptSpace, low: boolean): THREE.Group {
     const w = vec3(p.x.mul(c).sub(p.z.mul(s)), p.y, p.x.mul(s).add(p.z.mul(c))).add(at.xyz).toVar();
     normalLocal.assign(vec3(normalGeometry.x.mul(c).sub(normalGeometry.z.mul(s)), normalGeometry.y, normalGeometry.x.mul(s).add(normalGeometry.z.mul(c))));
     // the houses wait below ground and rise as the glass breaks, the near ones first
-    return vec3(w.x, w.y.sub(space.grown(at.xyz).oneMinus().mul(75)), w.z);
+    const seen = smoothstep(1490, 1390, length(at.xyz.sub(cameraPosition)));
+    return vec3(w.x, w.y.sub(space.grown(at.xyz).mul(seen).oneMinus().mul(75)), w.z);
   })();
   const seed = varying(o.w);
   const local = varying(positionGeometry.mul(o.xyz));
@@ -177,14 +216,6 @@ export function city(space: EgyptSpace, low: boolean): THREE.Group {
   houses.frustumCulled = false;
   g.add(houses);
 
-  // lights only: street lamps near by, and the endless flat carpet of Cairo behind them
-  for (let i = 0; i < (low ? 500 : 1100); i++) {
-    const a = -2.1 + random() * 2.75; // from north-west over north to south-east
-    const r = 1385 + random() * 25;
-    const dense = Math.max(0.12, Math.cos((a + 0.64) * 0.8));
-    if (random() > dense) continue;
-    lamps.push(Math.cos(a) * r, -58 + 62 * random() ** 1.8, Math.sin(a) * r, 0.12 + 0.6 * random() ** 3);
-  }
   const plane = new THREE.PlaneGeometry(1, 1);
   plane.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(lamps), 4));
   const lm = new THREE.SpriteNodeMaterial({ ...GLOW });

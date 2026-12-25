@@ -173,7 +173,7 @@ export class Camp {
     const base = this.ground(tent.x, tent.z);
     const m = new THREE.MeshStandardNodeMaterial();
     const grain = texture(set.map, uv().mul(vec2(1, 3))).rgb;
-    this.space.finish(m, { albedo: grain.mul(vec3(1.5, 1.2, 0.9)), rough: texture(set.arm, uv().mul(vec2(1, 3))).g.mul(0.9), gloss: float(0.15), ao: this.space.under(positionWorld) });
+    this.space.finish(m, { albedo: mix(grain, vec3(dot(grain, vec3(0.33))), 0.55).mul(vec3(1.25, 0.95, 0.7)), rough: texture(set.arm, uv().mul(vec2(1, 3))).g.mul(0.9), gloss: float(0.15), ao: this.space.under(positionWorld) });
     const place: THREE.Matrix4[] = [];
     const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number): void => {
       const d = b.clone().sub(a);
@@ -353,7 +353,7 @@ export class Camp {
     const g = this.hourglass;
     const wood = new THREE.MeshStandardNodeMaterial();
     const st = uv().mul(vec2(2, 1));
-    this.space.finish(wood, { albedo: texture(set.map, st).rgb.mul(vec3(1.9, 1.35, 0.9)), rough: texture(set.arm, st).g.mul(0.65), gloss: float(0.5), ao: this.space.under(positionWorld) });
+    this.space.finish(wood, { albedo: texture(set.map, st).rgb.mul(vec3(1.0, 0.95, 0.75)), rough: texture(set.arm, st).g.mul(0.65), gloss: float(0.5), ao: this.space.under(positionWorld) });
     const lathe = (points: readonly (readonly [number, number])[], seg = 72): THREE.LatheGeometry => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x * r, y * r)), seg);
     const top = 3.42;
     const plate = lathe([[0, top - 0.12], [1.42, top - 0.12], [1.5, top - 0.06], [1.46, top + 0.02], [1.3, top + 0.06], [1.22, top + 0.13], [0, top + 0.15]].map(([a, b]) => [a!, b!] as const));
