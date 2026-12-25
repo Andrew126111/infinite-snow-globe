@@ -17,6 +17,9 @@ export type Key =
   | 'door'
   | 'glass' // windows with rooms behind them
   | 'curtain' // big sheets of glass between steel mullions
+  | 'banner' // cloth on the lamp posts
+  | 'yellow' // traffic signals
+  | 'bulb' // lamp glass
   | 'snow';
 
 type V3 = readonly [number, number, number];
@@ -63,6 +66,8 @@ export class Builder {
   /** chance that a window is lit, and how brightly */
   litChance = 0.2;
   width = 0;
+  /** windows you can knock on: where they are and which room is behind them */
+  readonly windows: { at: [number, number, number]; size: number; seed: number }[] = [];
   private part!: Part;
   private origin: V3 = [0, 0, 0];
   private sDir: V3 = [1, 0, 0];
@@ -215,6 +220,7 @@ export class Builder {
     const pane = this.m(fill);
     const back = o - deep;
     if (fill !== 'door') pane.tag = [this.random(), w.lit ?? (this.random() < this.litChance ? 0.45 + this.random() * 0.6 : 0.012), w.w, w.h];
+    if (fill === 'glass') this.windows.push({ at: [this.origin[0] + this.sDir[0] * w.s, w.y + w.h / 2, this.origin[2] + this.sDir[2] * w.s], size: Math.max(w.w, w.h) * 0.6, seed: pane.tag![0] });
     // the pane, in strips so it follows the arch
     const uv = (s: number, y: number): [number, number] => (fill === 'curtain' ? [s, y] : [s - w.s, y - w.y]);
     for (let i = 0; i < steps; i++) {
