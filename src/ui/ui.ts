@@ -59,6 +59,7 @@ const ICONS = {
 const WORLD_NAMES: Record<ShareWorld, [string, string]> = {
   city: ['Snow city', 'Two in the morning, still snowing'],
   drowned: ['Drowned city', 'The same streets, under the sea'],
+  egypt: ['Giza', 'Midnight beside the pyramids'],
 };
 
 export interface UiEvents {
