@@ -127,9 +127,9 @@ function douglas(b: Builder): void {
   const old = { x0: -112, x1: -63, z0: 41.5, z1: 66 };
   b.begin('douglas', home({ ...old, x1: -46.5 }), 1);
   b.litChance = 0.3;
-  const tall = (n: number, from: number, gap: number): Opening[] => row(n, from, gap, { y: 5.6, w: 2.3, h: 7.6, top: 'pointed', bars: [4, 6], trim: 0.34, deep: 0.5, lit: 0.55 });
+  const tall = (n: number, from: number, gap: number): Opening[] => row(n, from, gap, { y: 5.6, w: 2.3, h: 7.6, top: 'pointed', bars: [4, 6], trim: 0.34, deep: 0.5, hall: true, lit: 0.55 });
   const bays = (w: number): Opening[] => [...tall(5, w / 2 - 11.2, 5.6), ...row(5, w / 2 - 11.2, 5.6, { y: 1, w: 2, h: 2.4, bars: [3, 3], trim: 0.2 }).filter((o) => Math.abs(o.s - w / 2) > 1)];
-  mass(b, old, 'rock', 14, { w: (w) => [...bays(w), { s: w / 2, y: 0.6, w: 2.4, h: 3.6, top: 'pointed', fill: 'door', trim: 0.45, deep: 0.7 }], e: bays, s: (w) => [{ s: w / 2, y: 4.6, w: 5.4, h: 10.4, top: 'pointed', bars: [6, 7], trim: 0.5, deep: 0.6, lit: 0.5 }] }, { roof: false, ridge: { n: 21, s: 21 } });
+  mass(b, old, 'rock', 14, { w: (w) => [...bays(w), { s: w / 2, y: 0.6, w: 2.4, h: 3.6, top: 'pointed', fill: 'door', trim: 0.45, deep: 0.7 }], e: bays, s: (w) => [{ s: w / 2, y: 4.6, w: 5.4, h: 10.4, top: 'pointed', bars: [6, 7], trim: 0.5, deep: 0.6, hall: true, lit: 0.5 }] }, { roof: false, ridge: { n: 21, s: 21 } });
   b.gableRoof(old.x0 + 0.4, old.x1 - 0.4, old.z0, old.z1, 14, 21, 'x', 0.3);
   side(b, old, 'w');
   for (let i = 0; i <= 5; i++) {
@@ -152,7 +152,7 @@ function douglas(b: Builder): void {
     // gabled bays at both ends of the front
     const x = (old.x0 + old.x1) / 2 + s * 19.6;
     const bay = { x0: x - 4.7, x1: x + 4.7, z0: 40, z1: 46 };
-    mass(b, bay, 'rock', 13.6, { w: () => [{ s: 4.7, y: 4.8, w: 3.4, h: 8.2, top: 'pointed', bars: [4, 6], trim: 0.4, deep: 0.5, lit: 0.5 }, { s: 4.7, y: 1, w: 2.6, h: 2.3, bars: [4, 2], trim: 0.2 }] }, { roof: false, cornice: false, ridge: { w: 19 } });
+    mass(b, bay, 'rock', 13.6, { w: () => [{ s: 4.7, y: 4.8, w: 3.4, h: 8.2, top: 'pointed', bars: [4, 6], trim: 0.4, deep: 0.5, hall: true, lit: 0.5 }, { s: 4.7, y: 1, w: 2.6, h: 2.3, bars: [4, 2], trim: 0.2 }] }, { roof: false, cornice: false, ridge: { w: 19 } });
     b.gableRoof(bay.x0, bay.x1, bay.z0 + 0.4, 52, 13.6, 19, 'z', 0.05);
     // louvred copper lantern on the ridge
     const lx = (old.x0 + old.x1) / 2 + s * 10;
@@ -213,14 +213,14 @@ function grant(b: Builder): void {
   const r = { x0: -247, x1: -220.5, z0: 36, z1: 62 };
   b.begin('grant', home(r), 1.08);
   b.litChance = 1;
-  const upper = (n: number, from: number, gap: number): Opening[] => Array.from({ length: n }, (_, i) => from + i * gap).flatMap((s) => [-0.62, 0.62].map((k): Opening => ({ s: s + k, y: 5.1, w: 0.95, h: 2.7, top: 'round', trim: 0.17, bars: [2, 3], lit: 0.85 })));
-  const lower = (n: number, from: number, gap: number): Opening[] => row(n, from, gap, { y: 1.1, w: 1.9, h: 2.7, top: 'round', trim: 0.3, bars: [3, 3], lit: 0.75 });
+  const upper = (n: number, from: number, gap: number): Opening[] => Array.from({ length: n }, (_, i) => from + i * gap).flatMap((s) => [-0.62, 0.62].map((k): Opening => ({ s: s + k, y: 5.1, w: 0.95, h: 2.7, top: 'round', trim: 0.17, bars: [2, 3], hall: true, lit: 0.85 })));
+  const lower = (n: number, from: number, gap: number): Opening[] => row(n, from, gap, { y: 1.1, w: 1.9, h: 2.7, top: 'round', trim: 0.3, bars: [3, 3], hall: true, lit: 0.75 });
   const long = (w: number): Opening[] => {
     const n = Math.floor((w - 2) / 3.9);
     const from = (w - (n - 1) * 3.9) / 2;
     return [...upper(n, from, 3.9), ...lower(n, from, 3.9)];
   };
-  mass(b, r, 'rock', 8.8, { w: long, n: (w) => [...long(w), { s: w / 2, y: 9.4, w: 1.5, h: 1.9, top: 'round', trim: 0.24, bars: [2, 2], lit: 0.7 }], e: long }, { roof: false, ridge: { n: 14, s: 14 } });
+  mass(b, r, 'rock', 8.8, { w: long, n: (w) => [...long(w), { s: w / 2, y: 9.4, w: 1.5, h: 1.9, top: 'round', trim: 0.24, bars: [2, 2], hall: true, lit: 0.7 }], e: long }, { roof: false, ridge: { n: 14, s: 14 } });
   b.gableRoof(r.x0, r.x1 - 0.4, r.z0, r.z1, 8.8, 14, 'x', 0.45);
   side(b, r, 'w');
   for (let i = 0; i <= 6; i++) {
@@ -322,7 +322,7 @@ function jduc(b: Builder): void {
   const wall = (w: number): Opening[] => {
     const n = Math.floor((w - 3) / 4.7);
     const from = (w - (n - 1) * 4.7) / 2;
-    return [...row(n, from, 4.7, { ...tall(5, 5.6), lit: 0.6 }), ...row(n, from, 4.7, sash(1.3, 1.7, 2.1)), ...row(n, from, 4.7, sash(11.2, 1.5, 1.4))];
+    return [...row(n, from, 4.7, { ...tall(5, 5.6), hall: true, lit: 0.6 }), ...row(n, from, 4.7, sash(1.3, 1.7, 2.1)), ...row(n, from, 4.7, sash(11.2, 1.5, 1.4))];
   };
   mass(b, old, 'tan', 14, { w: wall, s: wall, n: wall });
   for (const s of ['w', 's'] as const) {

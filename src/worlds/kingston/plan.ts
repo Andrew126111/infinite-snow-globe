@@ -100,7 +100,7 @@ export const TREES: readonly Tree[] = (() => {
   for (const [x, z] of [[4, -28], [2, -36], [0, -44], [-2, -52], [-4, -59], [-6, -67]] as const) maple(x, z, 0.8);
   for (const x of [-39, -45, -52]) maple(x, 25, 0.95);
   for (const x of [-221, -225, -238, -243, -250, -254]) maple(x, 0, 0.9);
-  for (const [x, z] of [[-200, 53], [-200, 62], [-209, 53], [-209, 62], [-267, 23], [-274, 23], [-280, 23], [-278, 30], [-178, 23]] as const) maple(x, z, 1);
+  for (const [x, z] of [[-200, 53], [-200, 62], [-209, 53], [-209, 62], [-267, 23], [-274, 23], [-280, 23], [-278, 30], [-178, 23], [-298, 179], [-308, 196], [-349, 185], [-354, 190], [-371, 198], [-355, 170], [-313, 147], [-291, 148], [-260, -63], [-236, -63], [-200, 71], [-209, 71], [-272, -17]] as const) maple(x, z, 1);
   // placed from photographs
   for (const x of [-64, -72, -90, -99]) maple(x, 25, 0.95);
   for (const x of [-46, -62, -79, -90, -106, -113]) maple(x, -1.6, 0.85);
@@ -211,8 +211,8 @@ export function groundAt(x: number, z: number, out: Ground = { y: 0, road: 0, wa
 export const RAIL: readonly PoseKey[] = [
   // over the corner of Union Street: the library fills the picture
   { t: 0, pos: [-13, 9, 31.5], look: [10.5, 8.5, -12], fov: 56 },
-  { t: 0.075, pos: [-15, 3.6, 24], look: [10.5, 10, -10], fov: 58 },
-  { t: 0.15, pos: [-17.5, 2.5, 18], look: [6, 9.2, -14], fov: 58 },
+  { t: 0.075, pos: [-17.5, 3.6, 24], look: [10.5, 10, -10], fov: 58 },
+  { t: 0.15, pos: [-20.5, 2.5, 17.5], look: [6, 9.2, -14], fov: 58 },
   // turning left with the street
   { t: 0.215, pos: [-24, 2.3, 13.6], look: [-37, 5.2, -14], fov: 56 },
   { t: 0.28, pos: [-42, 2.2, 14], look: [-84, 6, -7], fov: 55 },

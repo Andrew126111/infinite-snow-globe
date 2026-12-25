@@ -82,6 +82,7 @@ export class KingstonWorld implements World {
   private readonly beacon = uniform(0);
   /** real seconds, for the one thing that does not stop */
   private real = 0;
+  private warm = false;
 
   async preload(ctx: WorldContext): Promise<void> {
     const { scene, scope } = this;
@@ -190,7 +191,7 @@ export class KingstonWorld implements World {
     };
     const library = await Crowd.create({
       ...common, seed: 1994, count: 130, phones: 0.2, sparklers: 0.14,
-      paths: [loop(-7, 70, 2.6, 4.4, 2.2), loop(-6, 60, 19.6, 21.2, 1), loop(-8.6, -7, -60, -1, 1.2), loop(-30, -95, 2.6, 4.4, 1.2), loop(-32, -95, 21, 22.4, 1.2), loop(-34, -100, 6.2, 8, 2.6)],
+      paths: [loop(-7, 70, 2.6, 4.4, 2.2), loop(-6, 60, 19.6, 21.2, 1), loop(-8.6, -7, -60, -1, 1.2), loop(-30, -95, 2.6, 4.4, 1.2), loop(-32, -95, 21, 22.4, 1.2), loop(-34, -100, 6.2, 8, 2.6), loop(-7.6, -6, 4, 20.5, 1.5), loop(-28, -8, -0.6, 1.1, 1.6), loop(-28.6, -27, 0, 22, 0.8)],
       areas: [
         { centre: [3.5, 1], size: [9, 5], round: true, facing: [-10, 12], weight: 3 },
         { centre: [15, 1.5], size: [9, 5], facing: [14, -8], weight: 2 },
@@ -209,6 +210,7 @@ export class KingstonWorld implements World {
         { centre: [-226, 23], size: [24, 8], facing: clock, weight: 7 },
         { centre: [-246, 25], size: [16, 8], facing: [-225, 14], weight: 5 },
         { centre: [-270, 13], size: [22, 18], facing: [-235, 16], weight: 7 },
+        { centre: [-252, 12], size: [25, 9], facing: clock, weight: 9 },
         { centre: [STAND.x, 21.6], size: [8, 3.4], facing: [STAND.x, STAND.z], weight: 2.4 },
         { centre: [-181, 21.4], size: [12, 4], facing: clock, weight: 2 },
         { centre: [-212, 2], size: [22, 5], facing: clock, weight: 4 },
@@ -223,13 +225,14 @@ export class KingstonWorld implements World {
   private skyColour(d: N): N {
     const { space } = this;
     const up = max(d.y, 0);
-    const glow = space.fogColor.mul(mix(float(1.0), float(0.3), pow(up, 0.55)));
+    // the town throws a little orange at the underside of the cloud
+    const glow = space.fogColor.mul(mix(float(1.0), float(0.34), pow(up, 0.55))).add(vec3(0.03, 0.017, 0.009).mul(exp(up.mul(-5))));
     const q = vec2(d.x, d.z).div(up.add(0.32)).mul(0.13);
     const cloud = noise(q.add(space.time.mul(0.0006))).r.mul(0.65).add(noise(q.mul(2.7).add(space.time.mul(0.0011))).g.mul(0.35));
     const near = max(d.dot(normalize(vec3(space.moonDir.x, space.moonDir.y, space.moonDir.z))), 0);
     const moon = sstep(0.99965, 0.9998, near).mul(2.2).add(pow(near, 260).mul(0.3)).add(pow(near, 18).mul(0.05));
     const veil = sstep(0.7, 0.4, cloud).mul(0.8).add(0.2);
-    let c = glow.mul(cloud.mul(0.9).add(0.55)).add(vec3(0.62, 0.74, 1).mul(moon).mul(veil).mul(sstep(0.02, 0.2, d.y)));
+    let c = glow.mul(sstep(0.3, 0.72, cloud).mul(1.25).add(0.45)).add(vec3(0.62, 0.74, 1).mul(moon).mul(veil).mul(sstep(0.02, 0.2, d.y)));
     // Wolfe Island: a low dark line over the ice; the turbines' red lamps all blink together
     const south = sstep(-0.2, -0.6, d.x);
     const across = atan(d.z, d.x.negate()).toVar();
@@ -300,7 +303,9 @@ export class KingstonWorld implements World {
     this.twigs(f.pose.pos);
     this.plough.update(p < 1 ? 0 : dt, time, f.pose.pos.x, calm);
     this.room.ring(Math.min(this.clock.ringing, this.touch.clockAge));
-    const here = p >= 1 && t > 0.72;
+    // shown once at the very start too, so its materials and shadow are ready before you arrive
+    const here = p >= 1 && (t > 0.72 || !this.warm);
+    if (p >= 1) this.warm = true;
     if (here && !this.room.group.visible) this.room.lamp.shadow.needsUpdate = true;
     this.room.group.visible = here;
     this.umbrella.update(this.real);

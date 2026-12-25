@@ -132,15 +132,24 @@ function groundMaterial(space: CampusSpace, asphalt: { map: THREE.Texture; norma
   const pace = u.div(0.62).add(hash(trail.add(500)));
   const which = floor(pace).mod(2).mul(2).sub(1);
   const deepPrint = smoothstep(1, 0.6, length(vec2(across.sub(trail.add(0.5).mul(19)).sub(which.mul(0.14)), fract(pace).sub(0.5).mul(0.62)).div(vec2(0.1, 0.2)))).mul(max(road, walk).oneMinus());
-  const flatWay = max(road, walk);
+  const flatWay = road.add(walk).min(1);
   const bare = max(tracks.mul(road).mul(0.95), trodden.mul(mix(walk.mul(0.75), float(0.6), road)));
-  const cover = float(1).sub(bare.mul(flatWay)).clamp(0, 1).toVar();
+  // ladder crossings on all four sides of the junction, worn, showing where feet and wheels cleared them
+  const [cx, cz] = [p.x.sub(UNION.x), lane];
+  const [ax, az] = [abs(cx), abs(cz)];
+  const leg = (along: N, over: N, from: number, half: number): N => smoothstep(from - 0.1, from, along).mul(smoothstep(from + 3.1, from + 3, along)).mul(step(over, half)).toVar();
+  const legX = leg(ax, az, UNION.half + 1.2, AVENUE.half);
+  const legZ = leg(az, ax, AVENUE.half + 1.2, UNION.half);
+  const bars = max(legX.mul(smoothstep(0.02, 0.06, abs(fract(cz.div(1.1)).sub(0.5)).sub(0.22))), legZ.mul(smoothstep(0.02, 0.06, abs(fract(cx.div(1.1)).sub(0.5)).sub(0.22))));
+  const paintWorn = bars.mul(smoothstep(0.3, 0.5, noise(st.mul(0.8)).g)).mul(0.8);
+  const zebra = max(legX, legZ);
+  const cover = float(1).sub(max(bare, zebra.mul(smoothstep(0.25, 0.5, noise(st.mul(0.11).add(0.7)).r)).mul(0.92)).mul(flatWay)).clamp(0, 1).toVar();
   const slush = smoothstep(0.08, 0.5, cover).mul(smoothstep(0.96, 0.55, cover)).toVar();
   const grit = noise(st.mul(2.6)).a.mul(flatWay).mul(0.5);
   const white = texture(snow.map, st.div(3.1)).rgb.mul(vec3(1.75, 1.86, 2.0)).min(0.92);
   const used = mix(white, white.mul(vec3(0.62, 0.6, 0.57)), flatWay.mul(0.75)); // packed and gritted snow is grey
   const tint = mix(used, vec3(0.17, 0.16, 0.15), slush.mul(0.7).add(prints.mul(flatWay).mul(0.35)).add(grit.mul(0.35)).clamp(0, 0.85));
-  const albedo = mix(hard, tint, cover);
+  const albedo = mix(mix(hard, vec3(0.5, 0.5, 0.47), paintWorn), tint, cover);
   const wet = smoothstep(0.36, 0.56, noise(st.mul(0.05).add(0.4)).g.add(bare.mul(0.12))).mul(cover.oneMinus()).toVar();
   const rough = mix(mix(float(0.7), float(0.14), wet), float(0.8), cover).sub(slush.mul(0.25)).clamp(0.08, 1);
   const bump = mix(texture(asphalt.normal, st.div(2.6)), texture(snow.normal, st.div(3.1)), cover);

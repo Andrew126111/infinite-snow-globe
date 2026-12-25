@@ -41,6 +41,8 @@ export interface Opening {
   /** 0..1.25 brightness of the room; undefined = by chance */
   lit?: number;
   fill?: 'glass' | 'curtain' | 'door' | 'none';
+  /** one big lit room behind it instead of a small private one */
+  hall?: boolean;
   /** far away: only the pane, no frame */
   simple?: boolean;
   /** width of the cut-stone border; 0 = none */
@@ -218,11 +220,11 @@ export class Builder {
       else if (w.w > 0.5) this.m('snow').box(w.s - half - trim + 0.03, w.s + half + trim - 0.03, w.y, w.y + 0.05, o - 0.1, o + 0.09, 'kb');
     }
 
-    const fill = w.fill ?? 'glass';
+    const fill = w.hall ? 'curtain' : (w.fill ?? 'glass');
     if (fill === 'none') return;
     const pane = this.m(fill);
     const back = o - deep;
-    if (fill !== 'door') pane.tag = [this.random(), w.lit ?? (this.random() < this.litChance ? 0.45 + this.random() * 0.6 : 0.012), w.w, w.h];
+    if (fill !== 'door') pane.tag = [this.random(), w.lit ?? (this.random() < this.litChance ? 0.45 + this.random() * 0.6 : 0.012), w.hall ? 1 : w.w, w.h];
     if (fill === 'glass') this.windows.push({ at: [this.origin[0] + this.sDir[0] * w.s, w.y + w.h / 2, this.origin[2] + this.sDir[2] * w.s], size: Math.max(w.w, w.h) * 0.6, seed: pane.tag![0] });
     // the pane, in strips so it follows the arch
     const uv = (s: number, y: number): [number, number] => (fill === 'curtain' ? [s, y] : [s - w.s, y - w.y]);
@@ -230,7 +232,7 @@ export class Builder {
       const [a, b] = [arc[i]!, arc[i + 1]!];
       pane.quad([a[0], w.y, back], [b[0], w.y, back], [b[0], b[1], back], [a[0], a[1], back], [0, 0, 1], [...uv(a[0], w.y), ...uv(b[0], w.y), ...uv(b[0], b[1]), ...uv(a[0], a[1])] as [number, number, number, number, number, number, number, number]);
     }
-    if (fill !== 'glass' || w.simple) return;
+    if ((fill !== 'glass' && !w.hall) || w.simple) return;
     // frame and glazing bars
     const [columns, rows] = w.bars ?? [w.w > 1 ? 2 : 1, 2];
     const bar = this.m('white');

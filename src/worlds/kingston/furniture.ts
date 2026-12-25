@@ -234,7 +234,7 @@ export function trees(space: CampusSpace): Trees {
     const b = place(maple(seed, 4), theirs.bark, list, far, false);
     if (a && b) swaps.push({ list, near: a, far: b });
   });
-  place(spruceShape, theirs.needles, kind(outside, 3), far, true);
+  place(spruceShape, theirs.needles, kind(outside, 3), far, false);
   const last = new THREE.Vector3(1e6, 0, 0);
   const update = (eye: THREE.Vector3): void => {
     if (last.distanceTo(eye) < 4) return;
@@ -317,7 +317,7 @@ export function spruce(seed: number): THREE.BufferGeometry {
   m.oDir = [0, 0, 1];
   m.rod([0, 0, 0], [0, 11, 0], 0.16, 7);
   // boughs leave the trunk at every height and hang; each carries a few overlapping sprays of twigs
-  const boughs = 330;
+  const boughs = 230;
   for (let i = 0; i < boughs; i++) {
     const k = i / boughs;
     const y = 0.7 + 10.4 * k ** 0.9;
@@ -331,7 +331,7 @@ export function spruce(seed: number): THREE.BufferGeometry {
       const e = line(b);
       const [ex, ez] = [e[0] - p[0], e[2] - p[2]];
       const tip = [p[0] + ex * Math.cos(turn) - ez * Math.sin(turn), e[1] - 0.05, p[2] + ex * Math.sin(turn) + ez * Math.cos(turn)] as const;
-      const half = (len * w + 0.05) * (0.8 + r() * 0.4);
+      const half = (len * w * 1.15 + 0.06) * (0.8 + r() * 0.4);
       const q = [(p[0] + tip[0]) / 2, (p[1] + tip[1]) / 2, (p[2] + tip[2]) / 2] as const;
       // two leaves of a bent spray, so it has a ridge that catches snow and sides that stay dark
       for (const side of [-1, 1]) {

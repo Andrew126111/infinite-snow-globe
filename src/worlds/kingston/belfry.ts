@@ -84,7 +84,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
 
   // the clockkeeper's table
   const t = TOWER.tableTop;
-  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0xbfb8a4 }));
+  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0x9aa39a }));
   plank.position.set(0, t - 0.0225, 0.72);
   g.add(shadowed(plank));
   for (const x of [-0.55, 0.55]) for (const z of [0.38, 1.06]) beam(0.065, t - 0.04, 0.065, x, (t - 0.04) / 2, z);
@@ -157,7 +157,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   glass.colorNode = vec3(1, 0.62, 0.3).mul(7);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), glass);
   bulb.position.copy(lampAt);
-  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.32), 15, 9, 2);
+  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.36), 22, 9, 2);
   lamp.position.copy(lampAt).y -= 0.03;
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(512);
