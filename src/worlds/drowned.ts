@@ -40,6 +40,7 @@ export class DrownedWorld implements World {
     { t: 0.92, pos: [0.0, 3.6, -143], look: [0.2, 3.1, -150], fov: 46 },
     { t: 1, pos: [0.3, 3.55, -146.9], look: [0.2, 3.1, -150], fov: 44 },
   ]);
+  readonly liquid = [0.018, 0.14, 0.14, 0.5] as const;
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
   cue?: SoundCue;
 
@@ -65,7 +66,7 @@ export class DrownedWorld implements World {
     space.curlStart.value = -9999;
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer, true)).texture;
-    scene.environmentIntensity = 0.75;
+    scene.environmentIntensity = 1.1;
 
     this.plan = await buildHouses(ctx, scope, space, { seed: 408, lit: 0 }, { core: scene, far: this.far, near: this.near });
     const ground = await buildGround(scope, space, true);

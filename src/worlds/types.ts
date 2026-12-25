@@ -64,6 +64,8 @@ export interface World {
   readonly probe: THREE.Vector3;
   /** the same for the globe in this world, when that is somewhere else */
   readonly gateProbe?: THREE.Vector3;
+  /** colour of the liquid in the globe this world sits in, and its density */
+  readonly liquid?: readonly [number, number, number, number];
   /** ground and roof height, so flakes in the globe can land */
   heightAt(x: number, z: number): number;
   /** light on a flake inside the globe */

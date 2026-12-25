@@ -4,3 +4,8 @@
 - **One WebGPURenderer, TSL shaders only**: the same shader code compiles to WGSL and GLSL, so WebGL2 is a real fallback and not a second codebase.
 - **CC0 Poly Haven assets, optimised by a script**: real scanned brick, wood and snow look better than code-made ones. `scripts/fetch-assets.mjs` makes it repeatable.
 - **System Chrome for Playwright** (`playwright-core`): no browser download, nothing written outside the project folder.
+- **One street generator, two themes**: Snow city and the drowned city share buildings, lamps and cars. "The same streets, underwater" is the story, and it halves the code.
+- **The whale is a CC0 bronze statue, reworked in code**: no free animated whale of good quality exists; cutting off the plinth, straightening the spine and bending it in the vertex shader gives a real one.
+- **The bubble opens instead of shattering**: glass breaks, water skins do not. Same portal, inverted optics (air inside water).
+- **A globe full of whirling snow hides loading**: the next world is built while you travel; if it is late, the blizzard in the globe just clears a little later. No loading screen.
+- **Taps compare screen positions, no colliders**: the street bends in the vertex shader, so a physics ray would hit the wrong place.

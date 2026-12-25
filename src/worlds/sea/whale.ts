@@ -12,6 +12,11 @@ const LENGTH = 13.5;
 /** Middle line of the statue from nose to fluke tips, as [z, y] in the scan's own units. */
 const SPINE: [number, number][] = [[0.546, 0.94], [0.444, 0.9], [0.24, 0.788], [0.002, 0.69], [-0.27, 0.66], [-0.44, 0.672], [-0.61, 0.735], [-0.73, 0.84], [-0.775, 0.955], [-0.812, 1.075]];
 
+/** Height of the belly in the scan's units; everything below it, except the flippers, is plinth. */
+const CUT = 0.507;
+/** The statue does not stand exactly in the middle of its file. */
+const OFF_CENTRE = 0.034;
+
 /**
  * The scan is a bronze statue: a whale arched over a wave on a plinth. This turns it back into an
  * animal. The plinth is thrown away, the arched spine is straightened so the swimming motion can
@@ -41,7 +46,8 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
     const f = [weld[index.getX(i)]!, weld[index.getX(i + 1)]!, weld[index.getX(i + 2)]!];
     if (f[0] !== f[1] && f[1] !== f[2] && f[0] !== f[2]) faces.push(f);
   }
-  // keep the connected piece that holds the tail
+  // saw through the wave just under the belly, then keep only the piece that holds the tail
+  faces = faces.filter((f) => f.every((i) => points[i]!.y > CUT || (Math.abs(points[i]!.x) > 0.16 && points[i]!.y > 0.44)));
   const parent = points.map((_, i) => i);
   const root = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
@@ -52,9 +58,8 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
     parent[root(b)] = root(c);
   }
   const tail = root(points.reduce((best, v, i) => (v.y > points[best]!.y ? i : best), 0));
-  const body = faces.filter((f) => root(f[0]!) === tail);
-  // if the wave is welded to the belly, cut it off by height
-  faces = body.filter((f) => f.some((i) => points[i]!.y > 0.5 || Math.abs(points[i]!.x) > 0.17));
+  faces = faces.filter((f) => root(f[0]!) === tail);
+  closeHoles(points, faces);
 
   // straighten
   const curve = new THREE.SplineCurve(SPINE.map(([z, y]) => new THREE.Vector2(z, y)));
@@ -74,7 +79,7 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
     const rel = new THREE.Vector2(v.z, v.y).sub(samples[best]!);
     const s = (best / 400) * total + rel.dot(t);
     const up = rel.x * t.y - rel.y * t.x;
-    return new THREE.Vector3(v.x * k, up * k, LENGTH * 0.42 - s * k);
+    return new THREE.Vector3((v.x + OFF_CENTRE) * k, up * k, LENGTH * 0.42 - s * k);
   });
   const out = smooth(smooth({ points: straight, faces }));
   const used = new Float32Array(out.points.length * 3);
@@ -84,6 +89,32 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
   g.setIndex(out.faces.flat());
   g.computeVertexNormals();
   return g;
+}
+
+/** Edges used by only one triangle form rings around holes. Each ring gets a middle point and a fan. */
+function closeHoles(points: THREE.Vector3[], faces: number[][]): void {
+  const next = new Map<number, number>();
+  const edges = new Set(faces.flatMap(([a, b, c]) => [`${a},${b}`, `${b},${c}`, `${c},${a}`]));
+  for (const f of faces)
+    for (let k = 0; k < 3; k++) {
+      const a = f[k]!;
+      const b = f[(k + 1) % 3]!;
+      if (!edges.has(`${b},${a}`)) next.set(b, a);
+    }
+  while (next.size) {
+    const start = next.keys().next().value!;
+    const ring: number[] = [];
+    for (let i: number | undefined = start; i !== undefined && next.has(i); ) {
+      ring.push(i);
+      const j: number = next.get(i)!;
+      next.delete(i);
+      i = j;
+    }
+    if (ring.length < 3) continue;
+    const middle = ring.reduce((sum, i) => sum.add(points[i]!), new THREE.Vector3()).divideScalar(ring.length);
+    points.push(middle);
+    ring.forEach((a, k) => faces.push([a, ring[(k + 1) % ring.length]!, points.length - 1]));
+  }
 }
 
 interface Net {
@@ -230,8 +261,12 @@ export class Whale {
     const barnacle = sstep(0.3, 0.16, cell).mul(colony);
     const scars = sstep(0.71, 0.74, noise(vec2(p.z.mul(0.05).add(p.y.mul(0.21)), p.y.mul(0.5).add(p.x.mul(0.2)))).g).mul(0.35);
     const base = mix(mix(back, vec3(0.3, 0.33, 0.32), scars), belly, max(pale, under));
-    const albedo = mix(base.mul(mix(float(1), groove.mul(0.75).add(0.25), inPleats)).mul(mouth.mul(0.8).oneMinus()), vec3(0.4, 0.4, 0.34).mul(cell.mul(1.4).add(0.6)), barnacle.mul(0.85));
-    space.finish(skin, { albedo, rough: mix(float(0.42), float(0.9), barnacle).add(fine.mul(0.14)), reflectivity: float(0.03) });
+    // folds of skin around the eye: a dark socket and two creases that follow its almond shape
+    const toEye = vec2(p.z.sub(this.eyeAt.z).mul(0.72), p.y.sub(this.eyeAt.y)).toVar();
+    const ring = length(toEye).add(fine.sub(0.5).mul(0.03)).toVar();
+    const folds = sstep(0.03, 0.0, abs(ring.sub(0.2))).mul(0.55).add(sstep(0.025, 0.0, abs(ring.sub(0.29))).mul(0.35)).add(sstep(0.24, 0.1, ring).mul(0.45)).mul(sstep(0.3, 0.6, abs(p.x)));
+    const albedo = mix(mix(base, back.mul(0.8), sstep(0.62, 0.2, ring)).mul(folds.oneMinus()).mul(mix(float(1), groove.mul(0.75).add(0.25), inPleats)).mul(mouth.mul(0.8).oneMinus()), vec3(0.4, 0.4, 0.34).mul(cell.mul(1.4).add(0.6)), barnacle.mul(0.85));
+    space.finish(skin, { albedo, rough: mix(float(0.42), float(0.9), barnacle).add(fine.mul(0.14)), reflectivity: float(0.03), extra: albedo.mul(vec3(0.1, 0.27, 0.26)).mul(0.9) });
     skin.positionNode = Fn(() => {
       local.assign(positionLocal);
       return this.place();
@@ -278,13 +313,13 @@ export class Whale {
       const pupil = sstep(0.3, 0.24, length(vec2(h.mul(0.62), v.mul(1.35).add(h.mul(h).mul(0.7)))));
       const fibres = noise(vec2(atan(v, h).mul(0.7), angle.mul(0.2))).g;
       const iris = mix(vec3(0.035, 0.02, 0.012), vec3(0.2, 0.115, 0.055), fibres.mul(sstep(0.62, 0.35, angle)));
-      const white = vec3(0.32, 0.31, 0.27).mul(sstep(1.35, 0.6, angle).mul(0.5).add(0.5));
+      const white = vec3(0.1, 0.095, 0.085).mul(sstep(1.35, 0.6, angle).mul(0.5).add(0.5));
       const ball = mix(mix(white, iris, sstep(0.66, 0.6, angle)), vec3(0.002, 0.003, 0.004), pupil);
       // eyelids: heavy skin above and below, closing when it blinks
-      const open = this.lid.mul(0.5).add(0.02);
+      const open = this.lid.mul(0.36).add(0.02);
       const lids = sstep(open, open.add(0.07), abs(d.y.add(0.04).add(d.z.mul(d.z).mul(0.2))));
       const crease = sstep(0.0, 0.16, abs(abs(d.y).sub(open).sub(0.13))).mul(0.6).add(0.4);
-      const lidSkin = vec3(0.055, 0.065, 0.07).mul(crease);
+      const lidSkin = vec3(0.075, 0.09, 0.095).mul(crease);
       const light = space_light(d);
       const wet = pow(max(dot(d, normalize(vec3(side * 0.62, 0.62, 0.36))), 0), 260).mul(2.6).add(pow(max(dot(d, normalize(vec3(side * 0.8, 0.4, -0.2))), 0), 60).mul(0.12));
       return vec4(mix(ball.mul(light).mul(1.6).add(vec3(0.6, 1, 0.95).mul(wet).mul(this.lid)), lidSkin.mul(light), lids), 1);
@@ -303,6 +338,7 @@ export class Whale {
     const want = t < 0.45 ? this.meet * smoothstep(0.06, 0.45, t) : this.meet + (1 - this.meet) * clamp((t - 0.45) / 0.36);
     if (want < 0.08 && this.along > 0.5) this.along = 0; // you went back to the start: it comes round again
     const lead = (want - this.along) * this.metres;
+    if (Math.abs(lead) > 48) this.along = clamp(want); // far out of sight: just be in the right place
     const speed = 3.6 * clamp(1 + lead / 7, 0.3, 2.7) * (1 - this.curious * 0.35);
     this.along = clamp(this.along + (speed * dt) / this.metres, 0, 1);
     this.stroke += dt * (0.55 + speed * 0.14);

@@ -9,7 +9,7 @@ import { GlobeFlakes, heightTexture } from './globe/flakes';
 import { Bubble } from './globe/bubble';
 import { type Gate, Globe } from './globe/globe';
 import { Shards, ShardUniforms } from './globe/shards';
-import { AssetScope } from './materials/assets';
+import { AssetScope, disposeTree } from './materials/assets';
 import { Lens } from './post/lens';
 import type { GlobeCard } from './share/link';
 import type { Look, World, WorldId } from './worlds/types';
@@ -22,6 +22,8 @@ interface Slot {
   cube: THREE.CubeRenderTarget;
   /** the same from where the next globe stands */
   gateCube: THREE.CubeRenderTarget;
+  /** a globe full of whirling snow that stands in until the next world is ready */
+  standIn: { globe: Globe; scope: AssetScope } | null;
 }
 
 /** The glass between two loaded worlds. */
@@ -66,6 +68,8 @@ export class Engine {
   private loading: number | null = null;
   private main: THREE.RenderTarget;
   private innerTarget: THREE.RenderTarget;
+  /** stands in where a globe has nothing to show yet; it must not sample a texture that is being drawn */
+  private blank: THREE.RenderTarget;
   private lens: Lens;
   private readonly camera = new THREE.PerspectiveCamera(40, 1, 0.01, 1200);
   private readonly innerCamera = new THREE.PerspectiveCamera(40, 1, 0.05, 1500);
@@ -102,6 +106,7 @@ export class Engine {
     this.journey = new Journey(o.worlds.map((w) => w.seconds));
     this.main = gpu.target(new THREE.Vector2(4, 4));
     this.innerTarget = gpu.target(new THREE.Vector2(4, 4));
+    this.blank = gpu.target(new THREE.Vector2(4, 4));
     this.lens = new Lens(gpu, this.main);
     gpu.renderer.setClearColor(0x000000, 0);
   }
@@ -132,7 +137,20 @@ export class Engine {
     };
     const cube = await photograph(world.probe);
     const gateCube = world.gateProbe ? await photograph(world.gateProbe) : cube;
-    return { step, world, cube, gateCube };
+    const slot: Slot = { step, world, cube, gateCube, standIn: null };
+    if (world.gate.kind === 'globe') {
+      const scope = new AssetScope();
+      const { gate } = world;
+      const globe = new Globe(
+        this.gpu, scope,
+        { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: { centre: new THREE.Vector3(), radius: 1 }, innerTarget: this.blank, roomCube: gateCube.texture, engraving: gate.engraving ?? '' },
+        await scope.textures('dark_wood'),
+      );
+      globe.optics.veil.value = 1;
+      world.scene.add(globe.group);
+      slot.standIn = { globe, scope };
+    }
+    return slot;
   }
 
   private async makeLink(outer: Slot, inner: Slot): Promise<Link> {
@@ -143,7 +161,8 @@ export class Engine {
     const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: gate.engraving ?? '' };
     const water = gate.kind === 'bubble';
     const globe: Gate = water ? new Bubble(scope, options) : new Globe(this.gpu, scope, options, wood);
-    outer.world.scene.add(globe.group);
+    globe.optics.veil.value = water ? 0 : 1;
+    globe.optics.liquid.value.set(...(inner.world.liquid ?? [1, 1, 1, 0]));
     const heights = scope.own(heightTexture((x, z) => inner.world.heightAt(x, z), dome.centre, dome.radius));
     const flakes = new GlobeFlakes(water ? 64 : this.gpu.quality.globeFlakes, dome.centre, dome.radius, heights, (p) => inner.world.flakeLight(p));
     if (!water) inner.world.scene.add(flakes.sprite);
@@ -164,6 +183,9 @@ export class Engine {
     for (const part of innerShards.parts) part.position.copy(dome.centre);
     inner.world.scene.add(...innerShards.parts);
     await this.warm(outer, inner, [outerShards, innerShards], globe);
+    // swap the stand-in for the real globe; both are full of the same blizzard at this moment
+    outer.world.scene.add(globe.group);
+    if (outer.standIn) outer.standIn.globe.group.visible = false;
     return { outer, inner, scope, globe, flakes, path, rest, shardState, outerShards, innerShards };
   }
 
@@ -186,6 +208,7 @@ export class Engine {
     const l = this.link;
     if (!l) return;
     l.outer.world.scene.remove(l.globe.group);
+    if (l.outer.standIn) l.outer.standIn.globe.group.visible = true;
     l.inner.world.scene.remove(l.flakes.sprite, ...l.innerShards.parts);
     l.outerShards.dispose();
     l.innerShards.dispose();
@@ -199,6 +222,11 @@ export class Engine {
     const s = this.slots.get(step);
     if (!s) return;
     if (this.link && (this.link.outer === s || this.link.inner === s)) this.dropLink();
+    if (s.standIn) {
+      s.world.scene.remove(s.standIn.globe.group);
+      disposeTree(s.standIn.globe.group);
+      s.standIn.scope.dispose();
+    }
     s.world.dispose();
     s.cube.dispose();
     s.gateCube.dispose();
@@ -359,6 +387,13 @@ export class Engine {
     this.pitch.target = damp(this.pitch.target, 0, CONFIG.camera.lookReturn * moving + (diving ? 2.5 : 0), dt);
     this.yaw.step(dt);
     this.pitch.step(dt);
+
+    for (const s of this.slots.values()) if (s.standIn) s.standIn.globe.optics.time.value = this.time;
+    if (link) {
+      const o = link.globe.optics;
+      o.time.value = this.time;
+      if (link.outer.step === place.step) o.veil.value = Math.max(0, (o.veil.value as number) - dt * (diving ? 2 : 0.55));
+    }
 
     // the globe moves first, because the inner camera hangs on it
     if (link) {
@@ -532,6 +567,8 @@ export class Engine {
       const near = smoothstep(link.globe.portal.outerRadius * 40, link.globe.portal.outerRadius * 14, dist);
       target = lerp(target, Math.max(dist - link.globe.portal.outerRadius * 0.85, 0.0002), near);
     }
+    const watch = slot.world.attention;
+    if (watch && watch.weight > 0) target = lerp(target, this.outerPose.pos.distanceTo(watch.point), watch.weight);
     if (diving && link) {
       // Up to the glass, focus sits on the cracks. The city behind has the depth of the glass it is
       // seen through, so closing the aperture while the glass opens pulls it into focus.

@@ -56,9 +56,13 @@ export function shafts(space: StreetSpace, count: number): THREE.Mesh {
 export function surfaceFromBelow(d: N, time: N, fogColor: N): N {
   const up = max(d.y, 0.001);
   const q = vec2(d.x, d.z).div(up.add(0.05)).toVar();
-  const ripple = noise(q.mul(0.09).add(time.mul(0.008))).r.sub(0.5).add(noise(q.mul(0.24).sub(time.mul(0.013))).g.sub(0.5).mul(0.6)).toVar();
-  const window = smoothstep(0.5, 0.86, up.add(ripple.mul(0.42)));
-  const glints = pow(smoothstep(0.3, 0.62, noise(q.mul(0.31).add(vec2(time.mul(0.02), ripple))).g), 3);
+  // three trains of waves crossing; only their slopes matter, they decide where light gets through
+  const ripple = noise(q.mul(vec2(0.2, 0.34)).add(time.mul(0.009))).r.sub(0.5)
+    .add(noise(q.mul(vec2(0.62, 0.41)).sub(time.mul(0.016))).g.sub(0.5).mul(0.6))
+    .add(noise(q.mul(1.35).add(vec2(time.mul(-0.03), time.mul(0.021)))).g.sub(0.5).mul(0.3)).toVar();
+  const window = smoothstep(0.5, 0.86, up.add(ripple.mul(0.3)));
+  const line = abs(noise(q.mul(0.52).add(vec2(time.mul(0.014), ripple.mul(0.12)))).r.mul(2).sub(1)).oneMinus();
+  const glints = pow(line, 9).add(smoothstep(0.08, 0.3, ripple).mul(0.35));
   const moon = pow(max(dot(normalize(d.add(vec3(ripple.mul(0.24), 0, ripple.mul(0.2)))), vec3(MOON.x, MOON.y, MOON.z)), 0), 42);
   return mix(fogColor, vec3(0.045, 0.2, 0.215), smoothstep(0.05, 0.8, up).mul(0.8)).add(vec3(0.09, 0.33, 0.33).mul(window).mul(glints.mul(1.5).add(0.5))).add(vec3(0.55, 1, 0.94).mul(moon).mul(1.5));
 }
@@ -67,6 +71,15 @@ export function surfaceFromBelow(d: N, time: N, fogColor: N): N {
 export function kelp(space: StreetSpace, far: boolean, count: number): THREE.InstancedMesh {
   const random = rng(far ? 9 : 8);
   const geo = new THREE.PlaneGeometry(0.2, 1, 2, 22).translate(0, 0.5, 0);
+  // a real blade: narrow at the root, frilled along the edges, twisting, thin at the tip
+  const pos = geo.attributes.position!;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    const x = pos.getX(i) * (0.25 + 1.5 * Math.sin(Math.min(1, y * 1.9) * 1.57)) * Math.pow(1 - y * 0.985, 0.55) * (1 + 0.22 * Math.sin(y * 61));
+    const turn = y * 4.4;
+    pos.setXYZ(i, x * Math.cos(turn), y, x * Math.sin(turn) + Math.sin(y * 9) * 0.02);
+  }
+  geo.computeVertexNormals();
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
   const height = attribute('tall', 'float');
   const st = uv();
@@ -83,7 +96,7 @@ export function kelp(space: StreetSpace, far: boolean, count: number): THREE.Ins
       const bend = pow(h, 1.4).mul(height);
       const swell = sin(space.time.mul(0.55).add(p.x.mul(0.21)).add(p.z.mul(0.13)).sub(h.mul(1.9)));
       const second = sin(space.time.mul(0.83).add(p.z.mul(0.4)).sub(h.mul(3.4)));
-      return p.add(vec3(swell.mul(0.16).add(second.mul(0.05)).mul(bend), swell.abs().mul(bend).mul(-0.03), second.mul(0.13).add(swell.mul(0.07)).add(0.1).mul(bend)));
+      return p.add(vec3(swell.mul(0.24).add(second.mul(0.08)).add(sin(p.x.mul(7).add(p.z.mul(3))).mul(0.12)).mul(bend), swell.abs().mul(bend).mul(-0.03), second.mul(0.16).add(swell.mul(0.1)).add(0.16).mul(bend)));
     },
   });
   const mesh = new THREE.InstancedMesh(geo, m, count);
@@ -170,7 +183,7 @@ export class Shoal {
       const v = normalize(cameraPosition.sub(at));
       const flash = pow(max(dot(normalize(vec3(MOON.x, MOON.y, MOON.z).add(v)), n.mul(dot(n, v).sign())), 0), 24);
       const lit = n.y.mul(0.5).add(0.5);
-      return vec4(mix(vec3(0.014, 0.05, 0.055), vec3(0.1, 0.24, 0.24), lit).add(vec3(0.7, 1, 0.94).mul(flash).mul(1.3)), 1);
+      return vec4(mix(vec3(0.01, 0.035, 0.04), vec3(0.06, 0.17, 0.17), lit).add(vec3(0.7, 1, 0.94).mul(flash).mul(0.42)), 1);
     })();
     this.mesh = new THREE.Mesh(g, m);
     (this.mesh as unknown as { count: number }).count = count;

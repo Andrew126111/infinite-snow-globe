@@ -35,6 +35,12 @@ export class GlassOptics {
   readonly bubble = uniform(new THREE.Vector3(0.018, 0.052, 0.03));
   readonly bubbleRadius = uniform(0.0034);
 
+  /** 1 = the globe is full of whirling snow; hides a world that is still loading, then clears */
+  readonly veil = uniform(0);
+  readonly time = uniform(0);
+  /** colour of the liquid, and how quickly it swallows what is behind it */
+  readonly liquid = uniform(new THREE.Vector4(1, 1, 1, 0));
+
   constructor(
     private readonly innerColor: THREE.Texture,
     private readonly innerDepth: THREE.Texture,
@@ -116,6 +122,18 @@ export class GlassOptics {
     const behindDir = select(length(out).lessThan(0.1), reflect(inside, exitNormal), out);
     const behind = this.room(exit, normalize(behindDir)).mul(vec3(0.9, 0.95, 0.96));
     const through = seen.rgb.add(behind.mul(float(1).sub(seen.a))).toVar();
+
+    // coloured water: the further light travels through it, the more it takes on its colour
+    const soak = float(1).sub(this.liquid.w.mul(chord).div(this.radius).negate().exp());
+    const glow = dot(n, this.lampDir).mul(0.35).add(0.65);
+    through.assign(mix(through, this.liquid.xyz.mul(glow), soak.mul(this.open.oneMinus())));
+
+    // blizzard
+    const whirl = inside.xy.mul(0.4).add(n.xy.mul(0.35)).toVar();
+    const gust = noise(whirl.mul(0.8).add(vec2(this.time.mul(0.05), this.time.mul(-0.03)))).r.mul(0.6).add(noise(whirl.mul(2.3).add(vec2(this.time.mul(-0.09), this.time.mul(0.06)))).g.mul(0.5));
+    const flurry = smoothstep(0.83, 0.95, noise(whirl.mul(1.9).add(vec2(this.time.mul(0.11), this.time.mul(-0.17)))).b).mul(0.35);
+    const storm = mix(vec3(0.3, 0.34, 0.42), this.lampColor.mul(0.62), clamp(dot(n, this.lampDir).mul(0.6).add(0.25), 0, 1)).mul(gust.mul(0.9).add(flurry).add(0.1));
+    through.assign(mix(through, storm, smoothstep(gust.mul(0.6), gust.mul(0.6).add(0.4), this.veil)));
 
     // the air bubble: a tiny ball that bends light the other way
     const toBubble = this.bubble.add(this.centre).sub(point).toVar();

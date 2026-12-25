@@ -70,7 +70,7 @@ export class Bubble implements Gate {
       const angle = acos(sclamp(dot(round, impact), -1, 1)).add(noise(round.xy.mul(0.6).add(time.mul(0.03))).r.sub(0.5).mul(0.16)).toVar();
       const past = angle.sub(opened).toVar();
       Discard(past.lessThan(0).and(opened.greaterThan(0.001)));
-      const lip = smoothstep(0.11, 0, past).mul(smoothstep(0, 0.02, opened));
+      const lip = smoothstep(0.045, 0, past).mul(smoothstep(0, 0.02, opened));
       const e = 0.05;
       const s0 = swell(round);
       const bump = vec3(swell(round.add(vec3(e, 0, 0))).sub(s0), swell(round.add(vec3(0, e, 0))).sub(s0), swell(round.add(vec3(0, 0, e))).sub(s0)).div(e);
@@ -87,7 +87,7 @@ export class Bubble implements Gate {
       const around = optics.room(point, reflect(view, n)).mul(1.5).add(vec3(0.01, 0.045, 0.045));
       const up = pow(max(n.y, 0), 3).mul(0.35);
       const glint = pow(max(dot(reflect(view, n), normalize(vec3(0.3, 0.9, -0.32))), 0), 180).mul(5);
-      const c = seen.rgb.mul(mirror.oneMinus()).add(around.mul(mirror)).add(vec3(0.3, 0.9, 0.86).mul(up.mul(mirror).add(glint).add(lip.mul(0.35))));
+      const c = seen.rgb.mul(mirror.oneMinus()).add(around.mul(mirror)).add(vec3(0.3, 0.9, 0.86).mul(up.mul(mirror).add(glint).add(lip.mul(0.16))));
       return vec4(c, 1);
     })();
     return m;
