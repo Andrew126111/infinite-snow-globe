@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GLYPH, lampWidth, writeLamps } from '../src/worlds/newyork/font';
-import { ballDrop, flow, newYear, NIGHT, secondsLeft } from '../src/worlds/newyork/midnight';
+import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from '../src/worlds/newyork/midnight';
 
 const steps = Array.from({ length: 2001 }, (_, i) => i / 2000);
 
@@ -25,6 +25,11 @@ describe('the last minute of the year', () => {
     expect(ballDrop(0)).toBe(0);
     expect(ballDrop(0.5)).toBeCloseTo(0.93);
     expect(ballDrop(NIGHT.strike + 0.01)).toBeCloseTo(1);
+  });
+  it('runs the fireworks with your steps, holds them, and lets them finish', () => {
+    expect(showTime(NIGHT.stop - 0.1, 38, 52, 0)).toBeCloseTo(48.2);
+    expect(showTime(NIGHT.stop, 38, 52, 0)).toBe(52);
+    expect(showTime(NIGHT.strike, 38, 52, 3)).toBe(55);
   });
   it('knows which year is coming', () => {
     expect(newYear(new Date(2026, 11, 31))).toBe(2027);

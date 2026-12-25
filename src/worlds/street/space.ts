@@ -70,6 +70,8 @@ export class StreetSpace {
   readonly beacon = uniform(new THREE.Vector3());
   /** light from the sky: fireworks */
   readonly flash = uniform(new THREE.Vector3());
+  /** paper lying on the ground, 0..1 */
+  readonly litter = uniform(0);
   readonly moon = new THREE.DirectionalLight(new THREE.Color(0.5, 0.66, 1), 0.6);
   readonly lightsNode: N;
   /** glow of the lit windows of each side, with mips = blurrier */
@@ -295,6 +297,7 @@ export class StreetSpace {
     total.addAssign(this.mirror(p, bounce, rough).mul(f));
     if (!this.sea) {
       total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
+      total.addAssign(this.flash.mul(f).mul(smoothstep(0.05, 0.5, bounce.y)));
       const to = vec3(0, 21, TOWER.z + 8).sub(p).toVar();
       const gap2 = dot(to, to).toVar();
       const front = smoothstep(0, 4, to.z.negate());
