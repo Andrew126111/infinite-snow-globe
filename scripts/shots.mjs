@@ -1,0 +1,33 @@
+/**
+ * Takes screenshots along the track.
+ *
+ *   npm run shots -- desk:0.2 desk-dive:0.45 city:0.5       places as world:t or world-dive:t
+ *   options: --phone  --gl (WebGL2 fallback)  --name=prefix  --settle=1.5 (seconds)  --query=&quality=low
+ */
+import { mkdirSync } from 'node:fs';
+import { launch, openSite, startServer } from './browser.mjs';
+
+const args = process.argv.slice(2);
+const opt = (k, d) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+const places = args.filter((a) => !a.startsWith('--'));
+const size = args.includes('--phone') ? 'phone' : 'desktop';
+const gl = args.includes('--gl');
+const name = opt('name', '');
+const settle = Number(opt('settle', '1.5'));
+
+mkdirSync('shots', { recursive: true });
+const server = await startServer();
+const browser = await launch();
+const { page, problems } = await openSite(browser, server.url, { size, gl, query: opt('query', '') });
+for (const place of places.length ? places : ['desk:0.2']) {
+  const [where, t] = place.split(':');
+  await page.evaluate(([w, v]) => window.__globe.seek(w, v), [where, Number(t)]).catch((e) => problems.push(e.message));
+  await page.waitForTimeout(settle * 1000);
+  const file = `shots/${name}${where}-${t}${size === 'phone' ? '-phone' : ''}${gl ? '-gl' : ''}.png`;
+  await page.screenshot({ path: file });
+  console.log(file, JSON.stringify(await page.evaluate(() => window.__globe.stats())));
+}
+if (problems.length) console.log([...new Set(problems)].slice(0, 12).join('\n'));
+await browser.close();
+await server.close();
+process.exit(0);

@@ -1,0 +1,33 @@
+# Credits
+
+All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhaven.com/license). `scripts/fetch-assets.mjs` downloads and shrinks them.
+
+| Models | |
+| --- | --- |
+| desk_lamp_arm_01 | https://polyhaven.com/a/desk_lamp_arm_01 |
+| bronze_whale_statue | https://polyhaven.com/a/bronze_whale_statue |
+| street_lamp_01 | https://polyhaven.com/a/street_lamp_01 |
+| covered_car | https://polyhaven.com/a/covered_car |
+| fire_hydrant | https://polyhaven.com/a/fire_hydrant |
+| metal_trash_can | https://polyhaven.com/a/metal_trash_can |
+| modular_fire_escape | https://polyhaven.com/a/modular_fire_escape |
+| book_encyclopedia_set_01 | https://polyhaven.com/a/book_encyclopedia_set_01 |
+| mantel_clock_01 | https://polyhaven.com/a/mantel_clock_01 |
+| modern_arm_chair_01 | https://polyhaven.com/a/modern_arm_chair_01 |
+| exterior_aircon_unit | https://polyhaven.com/a/exterior_aircon_unit |
+
+| Textures | |
+| --- | --- |
+| wood_table_worn | https://polyhaven.com/a/wood_table_worn |
+| dark_wood | https://polyhaven.com/a/dark_wood |
+| asphalt_02 | https://polyhaven.com/a/asphalt_02 |
+| snow_02 | https://polyhaven.com/a/snow_02 |
+| red_brick_03 | https://polyhaven.com/a/red_brick_03 |
+| red_bricks_04 | https://polyhaven.com/a/red_bricks_04 |
+| factory_brick | https://polyhaven.com/a/factory_brick |
+| painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall |
+| worn_plaster_wall | https://polyhaven.com/a/worn_plaster_wall |
+| sandstone_blocks_05 | https://polyhaven.com/a/sandstone_blocks_05 |
+| concrete_pavement_02 | https://polyhaven.com/a/concrete_pavement_02 |
+| wood_floor_worn | https://polyhaven.com/a/wood_floor_worn |
+| coral_mud_01 | https://polyhaven.com/a/coral_mud_01 |
