@@ -27,3 +27,6 @@
 - **Snow city became New York in the last minute of the year** (asked for): you are the clock, so the seconds only pass while you travel. At "1" everything hangs still while the street folds, and midnight strikes when it lies flat again.
 - **The tower is invented**, with lamps and limestone, not a copy of a real billboard building: it fits the old street, and it hangs down towards you when the street folds.
 - **Calm mode replaces every blink with a slow fade** (lamp, car alarm, window, desk lamp), and also removes motion blur and impact shake.
+- **Crowd pens stand in the parking lanes**, with taxis and food carts between them: an empty road filled the lower half of most pictures.
+- **Six small crowds instead of one big one**: only the stretches of street near the camera are drawn and updated.
+- **After midnight, a tap on the sky sends up a firework.** Before midnight it calls the giant hand; `Space` always does.
