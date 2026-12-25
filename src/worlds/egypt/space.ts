@@ -208,7 +208,7 @@ export class EgyptSpace {
 
   /** What distance fades into: night blue above, sand-coloured towards the city. */
   haze(d: N): N {
-    return vec3(0.017, 0.022, 0.034).add(this.cityGlow(vec3(d.x, max(d.y, 0.02), d.z)).mul(0.55)).add(vec3(0.05, 0.036, 0.024).mul(this.dust.add(this.storm.mul(this.storm).mul(0.4))));
+    return vec3(0.017, 0.022, 0.034).add(this.cityGlow(vec3(d.x, max(d.y, 0.02), d.z)).mul(0.42)).add(vec3(0.05, 0.036, 0.024).mul(this.dust.add(this.storm.mul(this.storm).mul(0.4))));
   }
   fogNode(): N {
     const d = max(length(positionView).sub(this.fogStart), 0);

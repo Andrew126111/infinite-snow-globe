@@ -188,20 +188,20 @@ export class Herd {
     this.leaders = new Copies(handler(), still, Array.from({ length: TRAIN.camels + 7 }, (_, i) => {
       const spot = ([[22.4, -12.3, 2.4], [27.6, -25.4, 1.1], [37.2, -9.2, 2.9], [-29.2, -26.6, 0.4], [-40.4, -40, -0.4], [49.5, -26, 2.2], [33, -46, 1.2]] as const)[i - TRAIN.camels];
       return spot ? at(spot[0], spot[1], spot[2], ROBES[i % ROBES.length]!) : at(0, 0, 0, ROBES[i % ROBES.length]!);
-    }), ground);
+    }), ground, false);
     const standing: readonly (readonly [number, number, number])[] = [[25.4, -23.6, 2.7], [-31.5, -27.5, 0.5], [46.5, -27.5, 2.0], [-52, -41, -0.7]];
     const lying: readonly (readonly [number, number, number])[] = [[21.8, -16.4, 2.5], [25.4, -13.6, 2.9], [28.3, -17.8, 2.2], [-27.6, -30.4, 0.9], [-24.5, -11.5, -0.3], [-29, -14.2, 0.2], [34.5, -45, 1.7], [3.6, -7.4, 2.6], [-1.5, -45.5, 0.4]];
     const horses: readonly (readonly [number, number, number])[] = [[38.5, -10.5, 2.75], [-41.5, -42, -0.35], [31.4, -34.2, 1.9], [40.5, -44.5, 0.6], [52.5, -31, 2.6]];
     const carts: readonly (readonly [number, number, number])[] = [[38.5, -10.5, 2.75], [-41.5, -42, -0.35], [52.5, -31, 2.6]];
     const cars: readonly (readonly [number, number, number, number])[] = [[28.5, -3.5, 2.0, 0xd8d4c8], [47, -8, 2.5, 0x4a5a3a], [-52.5, -26, 0.3, 0xb8a888], [62, -40, 1.9, 0xe4e2dc], [-20, -61, 0.1, 0x7a1f1a], [41, -57, 2.9, 0xc9c5b8]];
-    this.driving = new Copies(jeep(), still, [at(0, 0, 0, 0xddd8cc), at(0, 0, 0, 0x55624a)], ground);
+    this.driving = new Copies(jeep(), still, [at(0, 0, 0, 0xddd8cc), at(0, 0, 0, 0x55624a)], ground, false);
     this.group.add(
       this.walkers, this.leaders, this.driving,
       new Copies(camel(false), still, standing.map((p, i) => at(...p, hair(i + 2))), ground),
       new Copies(camel(true), still, lying.map((p, i) => at(...p, hair(i))), ground),
-      new Copies(horse(), still, horses.map((p, i) => at(...p, [0x6b3f22, 0xc8c0b4, 0x2e1c12][i % 3]!)), ground),
-      new Copies(carriage(), still, carts.map((p, i) => at(...p, [0x1a2f28, 0x5a1414, 0x1a2444][i % 3]!)), ground),
-      new Copies(jeep(), still, cars.map(([x, z, turn, c]) => at(x, z, turn, c)), ground),
+      new Copies(horse(), still, horses.map((p, i) => at(...p, [0x6b3f22, 0xc8c0b4, 0x2e1c12][i % 3]!)), ground, false),
+      new Copies(carriage(), still, carts.map((p, i) => at(...p, [0x1a2f28, 0x5a1414, 0x1a2444][i % 3]!)), ground, false),
+      new Copies(jeep(), still, cars.map(([x, z, turn, c]) => at(x, z, turn, c)), ground, false),
     );
   }
 

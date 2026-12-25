@@ -191,7 +191,7 @@ export async function buildPyramids(space: EgyptSpace, scope: AssetScope, breath
   const m = stone(space, await scope.textures('sandstone_cracks'));
   for (const group of [[PYRAMIDS[2]!, PYRAMIDS[3]!, PYRAMIDS[4]!, PYRAMIDS[5]!], [PYRAMIDS[1]!], [PYRAMIDS[0]!, PYRAMIDS[6]!, PYRAMIDS[7]!, PYRAMIDS[8]!]]) {
     const q = new Quads();
-    for (const p of group) await lay(p, q, breathe, (p.base > 150 ? 3.6 : p.base > 60 ? 2 : 1.6) * (low ? 1.5 : 1));
+    for (const p of group) await lay(p, q, breathe, (p.base > 150 ? 4.8 : p.base > 60 ? 2 : 1.6) * (low ? 1.5 : 1));
     await breathe();
     const mesh = new THREE.Mesh(q.geometry(), m);
     mesh.frustumCulled = false; // the shader moves it while the ground is still small

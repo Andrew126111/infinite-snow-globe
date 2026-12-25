@@ -120,8 +120,8 @@ export class EgyptWorld implements World {
     await ctx.breathe();
     this.horse = new SandHorse(space);
     await ctx.breathe();
-    await this.horse.build(scope, low ? 30000 : level === 'medium' ? 100000 : 220000, ctx.breathe);
-    this.air = new SandAir(Math.round(quality.airParticles * 0.35), space);
+    await this.horse.build(scope, low ? 30000 : level === 'medium' ? 84000 : 220000, ctx.breathe);
+    this.air = new SandAir(Math.round(quality.airParticles * 0.25), space);
 
     const moon = space.moon;
     moon.castShadow = true;
@@ -137,7 +137,7 @@ export class EgyptWorld implements World {
     moon.target.position.set(3, 0, -16);
     moon.position.copy(moon.target.position).addScaledVector(MOON, 100);
 
-    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(vec3(0.008, 0.013, 0.03), colour.mul(0.05), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(mix(vec3(0.021, 0.029, 0.048), vec3(0.0062, 0.0115, 0.028), d.y.max(0.001).pow(0.45)), colour.mul(0.05), sstep(0.3, 0.85, d.y).mul(0.75)) /* low down the arm fades into the colour of the sky */);
     this.giant.mesh.scale.setScalar(1.6);
     this.camp.group.add(gathering.group);
     near.add(this.herd.group, redUmbrella(space, ground), creepingSand(space), this.horse.group);

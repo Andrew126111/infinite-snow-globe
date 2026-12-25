@@ -143,11 +143,13 @@ export class City {
         const edge = (dx: number, dz: number): number => { let d = 0; while (d < 2400 && inTown(x + dx * d, z + dz * d)) d += 60; return d; };
         const deep = Math.min(edge(-1, 0), edge(0, 1), edge(-0.7, 0.7));
         const seen = Math.hypot(x, z);
-        if (random() < Math.exp(-deep / spread) && seen < 5200) return [x, z];
+        // towards the desert in the west the houses thin out instead of ending in a wall
+        const west = Math.min(1, Math.max(0.03, (x - KHUFU_P.x + 420) / 620));
+        if (random() < Math.exp(-deep / spread) * west ** 1.5 && seen < 5200) return [x, z];
       }
     };
     const lamps: number[] = [];
-    for (const [kind, count, spread] of [['near', low ? 250 : 620, 110], ['plain', low ? 1200 : 3700, 620], ['tower', low ? 50 : 150, 1100]] as const) {
+    for (const [kind, count, spread] of [['near', low ? 250 : 620, 110], ['plain', low ? 1100 : 2900, 620], ['tower', low ? 50 : 150, 1100]] as const) {
       const place = new Float32Array(count * 4);
       const own = new Float32Array(count * 4);
       for (let i = 0; i < count; i++) {
