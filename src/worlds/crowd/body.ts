@@ -2,21 +2,28 @@ import * as THREE from 'three/webgpu';
 import { clamp, smoothstep } from '../../core/math';
 import { BODY, BONE } from './pose';
 
-export type Outfit = 'winter' | 'warm';
+/**
+ * winter: heavy coats, hats, gloves. mild: a cool evening (about 10 C): jackets, jumpers, open coats,
+ * long robes. warm: a summer night: shirts, dresses, shorts.
+ */
+export type Outfit = 'winter' | 'mild' | 'warm';
+
+/** How the main garment is cut; decides quilting, fronts and necklines in the shader. */
+export const STYLE = { plain: 0, quilted: 1, open: 2, buttoned: 3, robe: 4 } as const;
 
 /**
  * Parts of the body mesh. Every person draws the same mesh; parts someone does not wear are folded
  * into a single point by the vertex shader, which costs next to nothing and saves draw calls.
  */
 export const PART = {
-  coat: 0, sleeve: 1, trousers: 2, shoe: 3, skin: 4, hand: 5, hair: 6, hairLong: 7, hat: 8, pom: 9, hood: 10, scarf: 11, collar: 12, bag: 13, phone: 14, stick: 15,
+  coat: 0, sleeve: 1, trousers: 2, shoe: 3, skin: 4, hand: 5, hair: 6, hairLong: 7, hat: 8, pom: 9, hood: 10, scarf: 11, collar: 12, bag: 13, phone: 14, stick: 15, ear: 16,
 } as const;
 
 /** Optional parts and their bit in a person's "wearing" number. */
-export const WEAR = { hair: 1, hairLong: 2, hat: 4, pom: 8, hood: 16, scarf: 32, collar: 64, bag: 128, phone: 256, stick: 512 } as const;
+export const WEAR = { hair: 1, hairLong: 2, hat: 4, pom: 8, hood: 16, scarf: 32, collar: 64, bag: 128, phone: 256, stick: 512, ear: 1024 } as const;
 const BIT: Partial<Record<number, number>> = {
   [PART.hair]: WEAR.hair, [PART.hairLong]: WEAR.hairLong, [PART.hat]: WEAR.hat, [PART.pom]: WEAR.pom, [PART.hood]: WEAR.hood,
-  [PART.scarf]: WEAR.scarf, [PART.collar]: WEAR.collar, [PART.bag]: WEAR.bag, [PART.phone]: WEAR.phone, [PART.stick]: WEAR.stick,
+  [PART.scarf]: WEAR.scarf, [PART.collar]: WEAR.collar, [PART.bag]: WEAR.bag, [PART.phone]: WEAR.phone, [PART.stick]: WEAR.stick, [PART.ear]: WEAR.ear,
 };
 
 /** Which colour of a person paints a part: columns of the "looks" table. */
@@ -160,61 +167,68 @@ const stiff = (bone: number) => (): Rig => ({ a: bone, b: bone, joint: 0, blend:
 const limb = (a: number, b: number, joint: number, blend: number) => (): Rig => ({ a, b, joint, blend, most: 1 });
 const neck = (): Rig => ({ a: BONE.head, b: BONE.chest, joint: 1.485, blend: 0.05, most: 1 });
 
-/** Above the hips the spine bends; below them the skirt of a coat follows the thighs. */
-const torsoRig = (follow: number) => (p: THREE.Vector3): Rig =>
+/**
+ * Above the hips the spine bends. Below them (`most` above 1 marks this) the shader blends pelvis and
+ * BOTH thighs, left into right across the front, so a coat opens and closes over walking legs without
+ * tearing in the middle.
+ */
+const torsoRig = (p: THREE.Vector3): Rig =>
   p.y > BODY.hip + 0.02
     ? { a: BONE.chest, b: BONE.pelvis, joint: 1.08, blend: 0.12, most: 1 }
-    : { a: BONE.pelvis, b: p.x >= 0 ? BONE.thighL : BONE.thighR, joint: 0.76, blend: 0.2, most: follow * smoothstep(0, 0.13, Math.abs(p.x)) };
+    : { a: BONE.pelvis, b: BONE.pelvis, joint: 0.76, blend: 0.2, most: 2 };
 
 /** Repeatable wobble for folds in cloth. */
 const wave = (a: number, b: number): number => Math.sin(a * 2.1 + b * 1.3) * 0.5 + Math.sin(a * 4.7 - b * 2.9 + 1.7) * 0.3 + Math.sin(a * 1.3 + b * 5.3 + 0.6) * 0.2;
 
 /** Detail of the two versions of the mesh, as [segments round, rings along]. */
 const FINE = {
-  torso: [18, 20], sleeve: [9, 11], leg: [9, 11], shoe: [9, 7], head: [16, 14], hand: [6, 5], thumb: [4, 2], hair: [12, 8], hat: [13, 8], hood: [13, 9], scarf: [14, 5], tail: [6, 5], collar: [12, 3], arm: [8, 7], pom: [6, 4],
+  torso: [18, 18], sleeve: [9, 11], leg: [9, 11], shoe: [8, 6], head: [20, 17], hand: [6, 5], thumb: [4, 2], hair: [12, 9], hat: [13, 8], hood: [14, 9], scarf: [14, 5], tail: [6, 5], collar: [12, 3], arm: [8, 7], pom: [6, 4],
 } as const;
 const COARSE = {
-  torso: [6, 7], sleeve: [4, 3], leg: [4, 3], shoe: [5, 3], head: [6, 4], hand: [3, 2], thumb: [0, 0], hair: [6, 3], hat: [6, 3], hood: [6, 4], scarf: [6, 2], tail: [0, 0], collar: [0, 0], arm: [3, 3], pom: [0, 0],
+  torso: [7, 6], sleeve: [4, 3], leg: [4, 4], shoe: [4, 3], head: [7, 6], hand: [3, 2], thumb: [0, 0], hair: [5, 4], hat: [6, 3], hood: [6, 4], scarf: [6, 2], tail: [0, 0], collar: [0, 0], arm: [3, 3], pom: [0, 0],
 } as const;
 
 /** One adult in clothes, in the rest pose. `fine` is for people close to the camera. */
 export function bodyGeometry(outfit: Outfit, fine: boolean): THREE.BufferGeometry {
   const t = new Tailor();
   const winter = outfit === 'winter';
+  const warm = outfit === 'warm';
   const d = fine ? FINE : COARSE;
   const size = (k: keyof typeof FINE): { round: number; along: number } => ({ round: d[k][0], along: d[k][1] });
-  /** clothes in the warm set lie closer to the body */
-  const e = winter ? 0 : 1;
+  /** 0 = room for padding, 1 = a thin shirt on the body */
+  const thin = winter ? 0 : warm ? 1 : 0.5;
 
-  // coat, shirt or dress. The last two rings fold inwards, so the hem has thickness and is dark below.
-  const slim = (x: number, by: number): number => x - e * by;
-  t.loft(
-    [
-      { y: 1.515, x: 0.055, z: 0.055, cz: -0.014, dark: 0.6 },
-      { y: 1.482, x: slim(0.08, 0.008), z: slim(0.074, 0.01), cz: -0.016, dark: 0.9 },
-      { y: 1.445, x: slim(0.128, 0), z: slim(0.092, 0.014), cz: -0.018 },
-      { y: 1.39, x: slim(0.164, 0.005), z: slim(0.115, 0.02), cz: -0.012 },
-      { y: 1.29, x: slim(0.172, 0.022), z: slim(0.134, 0.025), cz: 0.002 },
-      { y: 1.17, x: slim(0.165, 0.028), z: slim(0.133, 0.028), cz: 0.006 },
-      { y: 1.05, x: slim(0.163, 0.028), z: slim(0.13, 0.024), cz: 0.002 },
-      { y: 0.93, x: slim(0.181, 0.018), z: slim(0.145, 0.022), cz: -0.004 },
-      { y: 0.79, x: slim(0.193, 0.01), z: slim(0.153, 0.014) },
-      { y: 0.62, x: 0.202, z: 0.164 },
-      { y: 0.46, x: 0.212, z: 0.174, dark: 0.92 },
-      { y: 0.452, x: 0.194, z: 0.158, dark: 0.3 },
-      { y: 0.56, x: 0.17, z: 0.13, dark: 0.12 },
-    ],
-    {
-      part: PART.coat, paint: PAINT.coat, stretch: STRETCH.hem, ...size('torso'), square: 2.15, rig: torsoRig(winter ? 0.86 : 0.62),
-      shape: (p, a) => {
-        // drapes: long soft folds that grow towards the hem, small creases at the waist
-        const low = clamp((0.98 - p.y) / 0.5);
-        const fold = 1 + low * 0.055 * Math.sin(a * 5 + Math.sin(a * 2 + 1) * 1.4) + 0.018 * wave(a * 2, p.y * 16);
-        p.x *= fold;
-        p.z *= fold;
-      },
+  // The main garment, from neck to hem. Two profiles, thick coat and thin shirt, mixed by `thin`.
+  // [height, coat half width, coat half depth, shirt half width, shirt half depth, centre z, darkness]
+  const trunk: [number, number, number, number, number, number, number][] = [
+    [1.515, 0.055, 0.055, 0.05, 0.052, -0.014, 0.6],
+    [1.482, 0.08, 0.074, 0.07, 0.062, -0.018, 0.95],
+    [1.445, 0.128, 0.092, 0.13, 0.076, -0.02, 1],
+    [1.39, 0.164, 0.115, 0.163, 0.098, -0.012, 1],
+    [1.29, 0.172, 0.134, 0.162, 0.115, 0, 1],
+    [1.17, 0.165, 0.133, 0.151, 0.111, 0.004, 1],
+    [1.05, 0.163, 0.13, 0.148, 0.108, 0.002, 1],
+    [0.93, 0.181, 0.145, 0.17, 0.13, -0.004, 1],
+    [0.79, 0.193, 0.153, 0.19, 0.147, -0.002, 1],
+    [0.62, 0.202, 0.164, 0.2, 0.156, 0, 1],
+    [0.46, 0.212, 0.174, 0.212, 0.17, 0, 0.92],
+    [0.452, 0.194, 0.158, 0.2, 0.158, 0, 0.3],
+    [0.56, 0.17, 0.13, 0.17, 0.13, 0, 0.12],
+  ];
+  const mixed = (a: number, b: number): number => a + (b - a) * thin;
+  // the last two rings fold inwards, so the hem has thickness and is dark below
+  t.loft(trunk.map(([y, x, z, x1, z1, cz, dark]) => ({ y, x: mixed(x, x1), z: mixed(z, z1), cz, dark })), {
+    part: PART.coat, paint: PAINT.coat, stretch: STRETCH.hem, ...size('torso'), square: 2.15, rig: torsoRig,
+    shape: (p, a) => {
+      // drapes: long soft folds that grow towards the hem, small creases at the waist. Thin cloth
+      // also hangs in folds from the chest down.
+      const low = clamp((0.98 - p.y) / 0.5);
+      const hang = thin * clamp((1.3 - p.y) / 0.35) * clamp((p.y - 0.4) / 0.2);
+      const fold = 1 + low * 0.055 * Math.sin(a * 5 + Math.sin(a * 2 + 1) * 1.4) + 0.018 * wave(a * 2, p.y * 16) + hang * 0.035 * Math.sin(a * 7 + Math.sin(a * 3) * 1.1 + p.y * 3);
+      p.x *= fold;
+      p.z *= fold;
     },
-  );
+  });
   // seat of the trousers, seen under short jackets and shirts
   t.loft(
     [{ y: 0.98, x: 0.12, z: 0.08 }, { y: 0.92, x: 0.148, z: 0.1, cz: -0.008 }, { y: 0.84, x: 0.16, z: 0.106, cz: -0.012 }, { y: 0.77, x: 0.12, z: 0.075, dark: 0.6 }],
@@ -230,36 +244,40 @@ export function bodyGeometry(outfit: Outfit, fine: boolean): THREE.BufferGeometr
     const armRig = limb(upper, fore, BODY.elbow, 0.055);
     const legRig = limb(thigh, shin, BODY.knee, 0.07);
 
-    // sleeve. Its round top sits inside the shoulder of the coat like a ball in a socket.
-    const w = (x: number): number => x * (winter ? 1 : 0.77);
+    // sleeve. Its top reaches in to the slope of the shoulder, so neck, shoulder and arm make one line.
+    const w = (coat: number, shirt: number): number => mixed(coat, shirt);
     t.loft(
       [
-        { y: 1.458, x: 0.024, z: 0.032, cx: sx - side * 0.034, dark: 0.95 },
-        { y: 1.432, x: w(0.054), z: w(0.064), cx: sx - side * 0.016 },
-        { y: 1.365, x: w(0.068), z: w(0.077), cx: sx - side * 0.002 },
-        { y: 1.25, x: w(0.063), z: w(0.07), cx: sx, dark: 0.86 },
-        { y: 1.13, x: w(0.057), z: w(0.062), cx: sx, cz: -0.004, dark: 0.84 },
-        { y: 1.0, x: w(0.057), z: w(0.06), cx: sx },
-        { y: 0.868, x: w(0.052), z: w(0.055), cx: sx },
-        { y: 0.862, x: w(0.044), z: w(0.047), cx: sx, dark: 0.35 },
-        { y: 0.9, x: w(0.036), z: w(0.038), cx: sx, dark: 0.2 },
+        { y: 1.468, x: w(0.022, 0.018), z: w(0.036, 0.03), cx: sx - side * w(0.056, 0.064) },
+        { y: 1.445, x: w(0.046, 0.034), z: w(0.058, 0.046), cx: sx - side * w(0.034, 0.038) },
+        { y: 1.405, x: w(0.058, 0.044), z: w(0.069, 0.055), cx: sx - side * w(0.015, 0.018) },
+        { y: 1.34, x: w(0.06, 0.047), z: w(0.071, 0.058), cx: sx - side * w(0.002, 0.004) },
+        { y: 1.24, x: w(0.058, 0.046), z: w(0.066, 0.054), cx: sx, dark: 0.92 },
+        { y: 1.13, x: w(0.057, 0.045), z: w(0.062, 0.05), cx: sx, cz: -0.004, dark: 0.84 },
+        { y: 1.0, x: w(0.057, 0.043), z: w(0.06, 0.047), cx: sx },
+        { y: 0.868, x: w(0.052, 0.036), z: w(0.055, 0.04), cx: sx },
+        { y: 0.862, x: w(0.044, 0.031), z: w(0.047, 0.035), cx: sx, dark: 0.35 },
+        { y: 0.9, x: w(0.036, 0.028), z: w(0.038, 0.031), cx: sx, dark: 0.2 },
       ],
       {
         part: PART.sleeve, paint: PAINT.coat, stretch: STRETCH.sleeve, ...size('sleeve'), rig: armRig,
         shape: (p, a) => {
-          const k = 1 + 0.06 * wave(a + side, p.y * 34) * (p.y < 1.38 && p.y > 0.88 ? 1 : 0);
+          const k = 1 + (0.06 + thin * 0.03) * wave(a + side, p.y * 34) * (p.y < 1.33 && p.y > 0.88 ? 1 : 0);
           p.x = sx + (p.x - sx) * k;
           p.z *= k;
         },
       },
     );
-    if (!winter)
+    if (warm)
       t.loft(
-        [{ y: 1.28, x: 0.034, z: 0.036, cx: sx }, { y: 1.24, x: 0.04, z: 0.044, cx: sx }, { y: 1.13, x: 0.036, z: 0.039, cx: sx }, { y: 1.05, x: 0.039, z: 0.042, cx: sx }, { y: 0.93, x: 0.03, z: 0.032, cx: sx }, { y: 0.85, x: 0.027, z: 0.021, cx: sx }],
+        [
+          { y: 1.3, x: 0.038, z: 0.042, cx: sx }, { y: 1.25, x: 0.044, z: 0.05, cx: sx }, { y: 1.16, x: 0.039, z: 0.043, cx: sx }, { y: 1.11, x: 0.037, z: 0.04, cx: sx, cz: -0.004 },
+          { y: 1.05, x: 0.041, z: 0.044, cx: sx }, { y: 0.96, x: 0.034, z: 0.037, cx: sx }, { y: 0.89, x: 0.026, z: 0.029, cx: sx }, { y: 0.85, x: 0.024, z: 0.03, cx: sx },
+        ],
         { part: PART.skin, paint: PAINT.skin, ...size('arm'), rig: armRig },
       );
     // hand: a mitten shape, thicker in gloves, a little curled
-    const g = winter ? 1.16 : 1;
+    const g = winter ? 1.12 : 0.92;
     t.loft(
       [
         { y: 0.885, x: 0.026 * g, z: 0.028 * g, cx: sx },
@@ -280,27 +298,33 @@ export function bodyGeometry(outfit: Outfit, fine: boolean): THREE.BufferGeometr
     // trousers, resting in creases on the shoe
     t.loft(
       [
-        { y: 0.89, x: 0.06, z: 0.078, cx: hx * 0.9, dark: 0.6 },
-        { y: 0.8, x: 0.081, z: 0.093, cx: hx * 0.97, dark: 0.75 },
-        { y: 0.66, x: 0.078, z: 0.088, cx: hx, dark: 0.9 },
-        { y: 0.5, x: 0.066, z: 0.072, cx: hx, cz: 0.004 },
-        { y: 0.36, x: 0.063, z: 0.07, cx: hx, cz: -0.008 },
-        { y: 0.2, x: 0.059, z: 0.064, cx: hx, cz: -0.006 },
-        { y: 0.08, x: 0.063, z: 0.071, cx: hx, cz: 0.004 },
-        { y: 0.074, x: 0.052, z: 0.058, cx: hx, cz: 0.004, dark: 0.3 },
+        { y: 0.89, x: 0.072, z: 0.088, cx: hx * 0.9, dark: 0.6 },
+        { y: 0.8, x: 0.082, z: 0.094, cx: hx * 0.98, dark: 0.75 },
+        { y: 0.66, x: 0.08, z: 0.09, cx: hx, dark: 0.9 },
+        { y: 0.5, x: 0.067, z: 0.073, cx: hx, cz: 0.004 },
+        { y: 0.36, x: 0.066, z: 0.074, cx: hx, cz: -0.012 },
+        { y: 0.2, x: 0.062, z: 0.068, cx: hx, cz: -0.008 },
+        { y: 0.08, x: 0.065, z: 0.074, cx: hx, cz: 0.004 },
+        { y: 0.074, x: 0.053, z: 0.06, cx: hx, cz: 0.004, dark: 0.3 },
       ],
       {
         part: PART.trousers, paint: PAINT.trousers, stretch: STRETCH.legs, ...size('leg'), rig: legRig,
         shape: (p, a) => {
-          const k = 1 + (0.03 + 0.05 * smoothstep(0.34, 0.12, p.y)) * wave(a - side, p.y * 30);
+          // creases bunch up behind the knee and over the shoe
+          const bunch = smoothstep(0.34, 0.12, p.y) + 0.8 * smoothstep(0.12, 0, Math.abs(p.y - 0.5));
+          const k = 1 + (0.035 + 0.055 * bunch) * wave(a - side, p.y * 30);
           p.x = hx + (p.x - hx) * k;
           p.z *= k;
         },
       },
     );
-    if (!winter)
+    if (warm)
+      // thigh, knee, calf: the calf sits behind the bone and is fullest a hand below the knee
       t.loft(
-        [{ y: 0.72, x: 0.06, z: 0.066, cx: hx }, { y: 0.52, x: 0.047, z: 0.05, cx: hx, cz: 0.004 }, { y: 0.4, x: 0.045, z: 0.052, cx: hx, cz: -0.012 }, { y: 0.24, x: 0.036, z: 0.04, cx: hx, cz: -0.012 }, { y: 0.08, x: 0.032, z: 0.038, cx: hx, cz: -0.004 }],
+        [
+          { y: 0.78, x: 0.074, z: 0.084, cx: hx }, { y: 0.66, x: 0.071, z: 0.079, cx: hx, cz: 0.002 }, { y: 0.56, x: 0.057, z: 0.063, cx: hx, cz: 0.002 }, { y: 0.49, x: 0.052, z: 0.056, cx: hx, cz: 0.002 },
+          { y: 0.4, x: 0.052, z: 0.06, cx: hx, cz: -0.015 }, { y: 0.32, x: 0.05, z: 0.057, cx: hx, cz: -0.018 }, { y: 0.2, x: 0.036, z: 0.042, cx: hx, cz: -0.012 }, { y: 0.07, x: 0.032, z: 0.041, cx: hx, cz: -0.004 },
+        ],
         { part: PART.skin, paint: PAINT.skin, ...size('arm'), rig: legRig },
       );
     // shoe or boot: rings run from the shaft down and forward to the toe
@@ -310,30 +334,34 @@ export function bodyGeometry(outfit: Outfit, fine: boolean): THREE.BufferGeometr
 
   head(t, size('head'));
 
-  // short hair: a cap over the skull whose front edge dives under the forehead
-  t.loft(skull(0.013, 1.565), {
-    part: PART.hair, paint: PAINT.hair, ...size('hair'), rig: stiff(BONE.head),
-    shape: (p, a) => {
-      const front = Math.cos(a);
-      if (front > 0 && p.y < 1.705) p.z = Math.min(p.z, 0.062 - 0.05 * smoothstep(1.7, 1.6, p.y));
-      p.x *= 1 + 0.03 * wave(a * 3, p.y * 50);
-      p.z -= 0.004;
-    },
-  });
-  // long hair falls behind the shoulders
+  // Short hair is not a part: the shader paints it on the head and pushes the scalp out (see `hairline`).
+  // Long hair adds what hangs: it starts behind the hairline, leaves the face free and falls on the back.
   t.loft(
-    [...skull(0.017, 1.6), { y: 1.54, x: 0.088, z: 0.05, cz: -0.055 }, { y: 1.45, x: 0.094, z: 0.04, cz: -0.082 }, { y: 1.36, x: 0.08, z: 0.03, cz: -0.112 }, { y: 1.3, x: 0.05, z: 0.016, cz: -0.12 }],
+    [
+      ...skull(0.014, 1.6),
+      { y: 1.55, x: 0.085, z: 0.056, cz: -0.044 }, { y: 1.47, x: 0.094, z: 0.042, cz: -0.075 }, { y: 1.38, x: 0.088, z: 0.03, cz: -0.11 }, { y: 1.3, x: 0.06, z: 0.018, cz: -0.122 },
+    ],
     {
-      part: PART.hairLong, paint: PAINT.hair, ...size('hair'),
-      along: fine ? 12 : 5, rig: neck,
+      part: PART.hairLong, paint: PAINT.hair, ...size('hair'), along: fine ? 13 : 5, rig: neck,
       shape: (p, a) => {
+        // cut back from the forehead to the temples, further down to behind the ears
         const front = Math.cos(a);
-        if (front > 0.1 && p.y < 1.7 && p.y > 1.52) p.z = Math.min(p.z, 0.058);
-        const k = 1 + 0.04 * wave(a * 4, p.y * 9);
+        if (front > 0) p.z = Math.min(p.z, 0.052 - 0.06 * smoothstep(1.715, 1.62, p.y));
+        // locks of different length instead of one smooth curtain
+        const loose = smoothstep(1.62, 1.4, p.y);
+        const k = 1 + (0.03 + 0.07 * loose) * wave(a * 3.1, p.y * 7);
         p.x *= k;
+        p.z += loose * 0.012 * Math.sin(a * 6);
+        p.y += loose * 0.035 * wave(a * 4, 1);
       },
     },
   );
+  if (fine)
+    for (const side of [1, -1])
+      t.loft(
+        [{ y: 1.652, x: 0.004, z: 0.007, cx: side * 0.076, cz: -0.012 }, { y: 1.645, x: 0.009, z: 0.017, cx: side * 0.081, cz: -0.014 }, { y: 1.615, x: 0.007, z: 0.013, cx: side * 0.077, cz: -0.009 }, { y: 1.598, x: 0.003, z: 0.005, cx: side * 0.071, cz: -0.004 }],
+        { part: PART.ear, paint: PAINT.skin, round: 5, along: 3, rig: stiff(BONE.head) },
+      );
   // knitted hat with a turned-up brim
   t.loft(
     [
@@ -343,18 +371,18 @@ export function bodyGeometry(outfit: Outfit, fine: boolean): THREE.BufferGeometr
     { part: PART.hat, paint: PAINT.head, ...size('hat'), rig: stiff(BONE.head), shape: (p) => void (p.y -= clamp(-p.z / 0.1) * 0.03) },
   );
   if (d.pom[0]) t.loft([{ y: 1.862, x: 0.012, z: 0.012, cz: -0.036 }, { y: 1.845, x: 0.034, z: 0.034, cz: -0.036 }, { y: 1.815, x: 0.036, z: 0.036, cz: -0.036 }, { y: 1.795, x: 0.014, z: 0.014, cz: -0.036 }], { part: PART.pom, paint: PAINT.scarf, ...size('pom'), rig: stiff(BONE.head) });
-  // hood of a coat; in the warm set the same shape, closer and longer, is a headscarf
+  // hood of a coat; in the other sets the same shape, closer and longer, is a headscarf
   t.loft(
     [
       { y: 1.8, x: 0.02, z: 0.03, cz: -0.03 }, { y: 1.785, x: 0.07, z: 0.085, cz: -0.022 }, { y: 1.72, x: 0.102, z: 0.122, cz: -0.014 }, { y: 1.64, x: 0.106, z: 0.128, cz: -0.014 },
-      { y: 1.56, x: 0.1, z: 0.118, cz: -0.012 }, { y: 1.49, x: 0.108, z: 0.104, cz: -0.01 }, { y: 1.42, x: 0.15, z: 0.125, cz: -0.006 },
+      { y: 1.56, x: 0.1, z: 0.118, cz: -0.012 }, { y: 1.49, x: 0.108, z: 0.104, cz: -0.01 }, { y: 1.43, x: 0.16, z: 0.13, cz: -0.012 }, { y: 1.4, x: 0.13, z: 0.1, cz: -0.012 },
     ],
     {
       part: PART.hood, paint: PAINT.head, ...size('hood'), rig: neck,
       shape: (p, a) => {
         // the opening: the front is cut back to a plane just behind the cheeks
         const open = Math.cos(a) > 0 && p.y > 1.535 && p.y < 1.745;
-        if (open) p.z = Math.min(p.z, (winter ? 0.062 : 0.045) - 0.02 * Math.cos(a * 2));
+        if (open) p.z = Math.min(p.z, (winter ? 0.058 : 0.04) - 0.02 * Math.cos(a * 2));
         if (winter && !open) p.multiplyScalar(1.004);
       },
     },
@@ -399,21 +427,25 @@ function skull(out: number, end: number): Ring[] {
   return rows.map(([y, x, z, cz]) => ({ y: y + (y > 1.64 ? out * ((y - 1.64) / 0.11) : 0), x: x + out * (x < 0.02 ? 0.3 : 0.9), z: z + out * (x < 0.02 ? 0.3 : 0.9), cz }));
 }
 
-/** Head and neck. Only as much face as you can read from six metres: brow, nose, sockets, jaw. */
+/**
+ * Head and neck. The big forms are geometry: forehead, narrower temples, cheekbones, jaw, chin. The
+ * finer relief (sockets, nose, lips) is added to the shading normal, see `faceRelief`.
+ */
 function head(t: Tailor, detail: { round: number; along: number }): void {
   t.loft(
     [
-      { y: 1.755, x: 0.014, z: 0.018, cz: -0.012 }, { y: 1.745, x: 0.045, z: 0.056, cz: -0.012 }, { y: 1.71, x: 0.068, z: 0.086, cz: -0.008 }, { y: 1.665, x: 0.075, z: 0.095, cz: -0.004 },
-      { y: 1.62, x: 0.073, z: 0.092, cz: 0 }, { y: 1.58, x: 0.066, z: 0.084, cz: 0.006 }, { y: 1.545, x: 0.052, z: 0.07, cz: 0.016, dark: 0.9 }, { y: 1.525, x: 0.05, z: 0.056, cz: 0.002, dark: 0.55 },
-      { y: 1.48, x: 0.054, z: 0.056, cz: -0.012, dark: 0.6 }, { y: 1.44, x: 0.07, z: 0.06, cz: -0.014, dark: 0.7 },
+      { y: 1.757, x: 0.014, z: 0.018, cz: -0.016 }, { y: 1.746, x: 0.046, z: 0.058, cz: -0.015 }, { y: 1.712, x: 0.068, z: 0.087, cz: -0.011 }, { y: 1.67, x: 0.074, z: 0.094, cz: -0.007 },
+      { y: 1.635, x: 0.0715, z: 0.09, cz: -0.004 }, { y: 1.605, x: 0.0695, z: 0.086, cz: 0.001 }, { y: 1.572, x: 0.061, z: 0.079, cz: 0.009 }, { y: 1.545, x: 0.047, z: 0.066, cz: 0.02, dark: 0.92 }, { y: 1.532, x: 0.044, z: 0.052, cz: 0.012, dark: 0.55 },
+      { y: 1.49, x: 0.05, z: 0.054, cz: -0.012, dark: 0.62 }, { y: 1.44, x: 0.066, z: 0.058, cz: -0.016, dark: 0.75 },
     ],
     {
       part: PART.skin, paint: PAINT.skin, ...detail, rig: neck,
       shape: (p, a) => {
         const f = Math.cos(a);
-        if (f < 0.3 || p.y < 1.53) return;
-        const bump = (x: number, y: number, w: number, h: number): number => Math.exp(-(((p.x - x) / w) ** 2) - ((p.y - y) / h) ** 2);
-        p.z += 0.02 * bump(0, 1.622, 0.014, 0.022) + 0.006 * bump(0, 1.655, 0.03, 0.012) + 0.006 * bump(0, 1.548, 0.02, 0.012) - 0.007 * (bump(0.032, 1.642, 0.016, 0.012) + bump(-0.032, 1.642, 0.016, 0.012));
+        if (f < 0.2 || p.y < 1.535) return;
+        const bump = (x: number, y: number, w: number, h: number): number => Math.exp(-(((Math.abs(p.x) - x) / w) ** 2) - ((p.y - y) / h) ** 2);
+        p.z += 0.021 * bump(0, 1.618, 0.013, 0.02) + 0.006 * bump(0.02, 1.664, 0.03, 0.011) + 0.008 * bump(0, 1.549, 0.018, 0.011) - 0.009 * bump(0.031, 1.644, 0.015, 0.011);
+        p.x *= 1 + 0.05 * Math.exp(-(((p.y - 1.618) / 0.016) ** 2)) * f;
       },
     },
   );
