@@ -53,7 +53,7 @@ export interface ShellKind {
 }
 
 export const SHELLS: Record<ShellType, ShellKind> = {
-  peony: { sparks: 420, life: 2.5, drag: 1.75, fall: 5.6, trail: 0.32, cooling: 2.2, gold: 0, pistil: 0.24, arms: 0, jitter: 0.1, slowest: 0.92, split: 1, glow: 1, smoke: 11 },
+  peony: { sparks: 420, life: 2.5, drag: 1.75, fall: 5.6, trail: 0.32, cooling: 2.2, gold: 0, pistil: 0.24, arms: 0, jitter: 0.12, slowest: 0.84, split: 1, glow: 1, smoke: 11 },
   willow: { sparks: 330, life: 5.4, drag: 1.25, fall: 7.8, trail: 1.5, cooling: 2.1, gold: 1, pistil: 0, arms: 0, jitter: 0.22, slowest: 0.72, split: 1, glow: 0.62, smoke: 13 },
   crackle: { sparks: 480, life: 2.7, drag: 1.6, fall: 5.2, trail: 0.34, cooling: 2.4, gold: 0.8, pistil: 0, arms: 0, jitter: 0.16, slowest: 0.8, split: 4, glow: 0.8, smoke: 11 },
   palm: { sparks: 260, life: 3.7, drag: 1.15, fall: 7.2, trail: 0.85, cooling: 1.9, gold: 0.85, pistil: 0, arms: 13, jitter: 0.05, slowest: 0.45, split: 1, glow: 0.7, smoke: 12 },

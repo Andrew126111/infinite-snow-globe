@@ -168,11 +168,19 @@ export function planShow(style: FireworkStyle, level: QualityLevel, options: Sho
     for (let t = 1; t < 53; t += between(random, 2, 3.2)) add(t, pick(), between(random, -230, 230), between(random, 130, 190), between(random, -20, 20), between(random, 48, 72));
     for (const t of [6, 17, 28, 38, 47]) {
       const look = looks[t % 2 ? 1 : 0]!;
-      // the same shell from every barge, opening from the middle outwards
-      for (let k = 0; k < 6; k++) add(t + Math.abs(k - 2.5) * 0.3, look, (k - 2.5) * 86, 112, 0, 44);
+      // Roughly the same shell from every barge, opening from the middle outwards. Barges drift on
+      // their anchors, fuses burn unevenly and no two shells are packed alike.
+      const n = 5 + Math.floor(random() * 3);
+      const middle = between(random, -50, 50);
+      let x = middle - (n - 1) * 43;
+      for (let k = 0; k < n; k++) {
+        const other = random() < 0.25 ? pick() : look;
+        add(t + (Math.abs(x - middle) / 86) * 0.32 + between(random, 0, 0.34), other, x, between(random, 84, 152), between(random, -45, 45), between(random, 28, 57));
+        x += between(random, 52, 122);
+      }
     }
-    add(53.5, looks[0]!, -90, 190, 0, 88);
-    add(53.54, looks[0]!, 90, 190, 0, 88);
+    add(53.5, looks[0]!, -118, 196, 20, 92);
+    add(53.9, looks[0]!, 74, 168, -30, 71);
     freezeAt = 30.2;
   } else if (style === 'reykjavik') {
     // No firing line and no plan: every back garden lights its own, all round the visitor.

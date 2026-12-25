@@ -5,6 +5,7 @@ import {
   type N, Fn, abs, attribute, cameraPosition, cameraProjectionMatrix, clamp, cos, cross, dot, exp, float, floor, fract, hash, instanceIndex, int, length, max, min, mix, normalize, pow, screenSize,
   select, sin, smoothstep, uint, uniform, uniformArray, uv, varyingProperty, vec2, vec3, vec4,
 } from '../../core/tsl';
+import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
 import type { Tap } from '../types';
 import { Frame, LIGHTS, SHELL_ROWS, SMOKE_ROWS } from './frame';
@@ -209,7 +210,7 @@ export class Fireworks {
 
     const shells = uniformArray(this.shellRows, 'vec4');
     const blocks = uniformArray(this.blockRows, 'vec4');
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicNodeMaterial({ ...GLOW, side: THREE.DoubleSide });
     m.fog = false;
     m.forceSinglePass = true; // light adds up in any order, so back and front need no separate draw
     const vColour = varyingProperty('vec3', 'vSparkColour');
@@ -280,7 +281,12 @@ export class Fireworks {
         return mix(from.xyz, at.xyz, u.mul(float(2).sub(u))).add(vec3(wobble, 0, wobble.negate()).mul(at.y.sub(from.y)));
       };
       const isShell = k.lessThan(0.5).toVar();
-      const born = select(isShell, float(0), climbTime.mul(k.add(h0).div(BLOCK)).mul(0.985)).toVar();
+      // An ember is dark after less than one `round`, so its number is used again for a new one: that
+      // keeps the tail dense however long the climb is. Which round we are in follows from the time.
+      const round = 0.85;
+      const turnAt = k.sub(1).add(h0).div(BLOCK - 1).mul(round);
+      const lit = min(age.add(climbTime), climbTime.mul(0.985));
+      const born = select(isShell, float(0), floor(lit.sub(turnAt).div(round)).mul(round).add(turnAt)).toVar();
       const emberLife = mix(0.35, 0.85, h1).toVar();
       const start = riseAt(born).toVar();
       const kick = vec3(h1, h2.sub(0.2), h3).sub(0.5).mul(4.5).toVar();
@@ -317,8 +323,10 @@ export class Fireworks {
       const pixel = away.mul(2).div(cameraProjectionMatrix.element(int(1)).element(int(1)).mul(screenSize.y)).toVar();
       const popped = split.greaterThan(1.5).and(climbing.not()).toVar();
       const glow = some.w.mul(select(climbing, select(isShell, float(1), float(0.4)), mix(0.75, 1.15, h3))).mul(select(popped.and(clock.greaterThan(popAt)), float(0.7), float(1))).toVar();
+      // a newly lit star is still small: single rays instead of one solid disc
+      glow.mulAssign(select(climbing, float(1), smoothstep(0, 0.45, clock).mul(0.6).add(0.4)));
       // never thinner than the screen can show, or sparks would flicker as they cross pixels
-      const wide = max(glow, pixel.mul(2.1)).toVar();
+      const wide = max(glow, pixel.mul(select(climbing, float(2.1), smoothstep(0, 0.45, clock).mul(0.7).add(1.4)))).toVar();
 
       // --- how bright was the star when this ember left it, and how far has the ember cooled?
       const u = since.div(lifetime).toVar();
@@ -344,7 +352,7 @@ export class Fireworks {
 
       // Just after the burst all stars sit in one spot and their light adds up. Dimming them there keeps
       // the small ball from turning into a flat white disc.
-      const crowd = select(climbing, float(1), smoothstep(0.02, tau.mul(1.3).add(0.4), clock).mul(0.66).add(0.34));
+      const crowd = select(climbing, float(1), smoothstep(0.02, tau.mul(1.3).add(0.4), clock).mul(0.78).add(0.22));
       // Calm mode has no sudden opening: stars fade in while they are already spreading.
       const dim = mix(float(1), smoothstep(0, 0.6, clock), calm.mul(select(climbing, float(0), float(1))))
         .mul(exp(away.mul(this.mist).negate())).mul(smoothstep(0.2, 0.7, away)).mul(this.brightness).mul(this.fade).mul(crowd).toVar();
@@ -356,7 +364,7 @@ export class Fireworks {
       vScale.assign(vec4(length(pace), pixel, glow, h0));
       const spot = here.add(side.mul(corner.x).mul(wide)).add(along.mul(corner.z).mul(wide));
       // dark sparks shrink to a point and cost no pixels
-      const alive = clock.greaterThan(0).and(clock.lessThan(lifetime.add(trail))).and(away.greaterThan(0.2)).and(climbing.not().or(isShell.not()).or(age.lessThan(0.02)));
+      const alive = clock.greaterThan(0).and(born.greaterThanEqual(0)).and(clock.lessThan(lifetime.add(trail))).and(away.greaterThan(0.2)).and(climbing.not().or(isShell.not()).or(age.lessThan(0.02)));
       return select(alive, spot, at.xyz);
     })();
 
@@ -424,7 +432,7 @@ export class Fireworks {
       const age = at.w.sub(born).max(0).toVar();
       const spread = normalize(vec3(h0, h1, h2).sub(0.5).add(0.001)).mul(radius).mul(0.62).mul(float(1).sub(exp(age.mul(-1.5))));
       const place = select(onPath, mix(from.xyz, at.xyz, part.mul(float(2).sub(part))), at.xyz.add(spread)).add(this.wind.mul(age)).toVar();
-      const size = radius.mul(select(onPath, float(0.06), float(0.31))).mul(h3.mul(0.7).add(0.65)).mul(float(2.1).sub(exp(age.mul(-0.55)).mul(1.5))).toVar();
+      const size = radius.mul(select(onPath, float(0.15), float(0.31))).mul(h3.mul(0.7).add(0.65)).mul(float(2.1).sub(exp(age.mul(-0.55)).mul(1.5))).toVar();
       const toEye = cameraPosition.sub(place).toVar();
       const away = length(toEye).toVar();
       const view = toEye.div(max(away, 0.01)).toVar();
@@ -432,7 +440,7 @@ export class Fireworks {
       const span = right.mul(corner.x).add(cross(view, right).mul(corner.y)).mul(size).mul(2).toVar();
       const old = age.div(some.z);
       // cards close to the lens would cover the whole picture for nothing: they fade, then shrink away
-      const thick = smoothstep(0, 0.35, age).mul(pow(clamp(old.oneMinus(), 0, 1), 1.5)).mul(smoothstep(1.2, 3.2, away.div(size))).mul(0.3).toVar();
+      const thick = smoothstep(0, 0.35, age).mul(pow(clamp(old.oneMinus(), 0, 1), 1.5)).mul(smoothstep(1.2, 3.2, away.div(size))).mul(select(onPath, float(0.09), float(0.3))).toVar(); // the climb leaves only a faint wisp
       vPuff.assign(vec3(h0.mul(7).add(age.mul(0.006)), h1.mul(7), thick));
       // lit at its corners, so one side of a cloud is brighter: the side towards the burst
       vLight.assign(this.light(place.add(span.mul(0.8)).add(view.mul(size).mul(0.4))).mul(0.3).add(this.smokeColour));
