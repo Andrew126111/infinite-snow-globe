@@ -31,49 +31,45 @@ export const townAt = (p: N): N => {
   return max(east, north);
 };
 
-/** One block of flats, 1 x 1 x 1, with what stands on Cairo's roofs. `lift` is metres above the roof. */
-function flats(kind: 0 | 1): THREE.BufferGeometry {
+/**
+ * One block of flats, 1 x 1 x 1, with what stands on Cairo's roofs. `lift` is metres above the roof.
+ * `plain` ones are for further back; `near` ones and `tower`s have more on top.
+ */
+function flats(kind: 'plain' | 'near' | 'tower'): THREE.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const lift: number[] = [];
   const index: number[] = [];
-  /** a box: middle and size on the floor plan (shares of the house), from and to in metres above the roof, or the whole house */
+  /** a box without a bottom: middle and size as shares of the house, from and to in metres above the roof */
   const box = (x: number, z: number, w: number, d: number, from: number | null, to: number): void => {
     const g = new THREE.BoxGeometry(w, 1, d);
     const p = g.attributes.position!;
+    const n = g.attributes.normal!;
     const first = pos.length / 3;
     for (let i = 0; i < p.count; i++) {
       const up = p.getY(i) > 0;
       pos.push(p.getX(i) + x, up || from !== null ? 1 : 0, p.getZ(i) + z);
       lift.push(up ? to : (from ?? 0));
-      nor.push(g.attributes.normal!.getX(i), g.attributes.normal!.getY(i), g.attributes.normal!.getZ(i));
+      nor.push(n.getX(i), n.getY(i), n.getZ(i));
     }
-    for (const i of g.index!.array) index.push(first + i);
+    const list = g.index!.array;
+    for (let i = 0; i < list.length; i += 3) if (n.getY(list[i]!) >= 0) index.push(first + list[i]!, first + list[i + 1]!, first + list[i + 2]!);
     g.dispose();
   };
   box(0, 0, 1, 1, null, 0);
-  for (const s of [-1, 1]) {
-    box(s * 0.485, 0, 0.03, 1, 0, 1.1);
-    box(0, s * 0.485, 0.94, 0.03, 0, 1.1);
-  }
   box(-0.2, 0.15, 0.3, 0.34, 0, 2.9); // stair house
-  if (kind === 0) {
-    // water tanks on legs, a room somebody added, columns waiting for the next floor
+  if (kind === 'near') {
+    for (const s of [-1, 1]) {
+      box(s * 0.485, 0, 0.03, 1, 0, 1.1);
+      box(0, s * 0.485, 0.94, 0.03, 0, 1.1);
+    }
+    // water tanks on legs, and a room somebody added
     box(0.26, -0.28, 0.13, 0.13, 1.3, 3.1);
     box(0.08, -0.3, 0.12, 0.12, 1.1, 2.7);
     box(0.3, 0.26, 0.3, 0.36, 0, 2.6);
-    for (const [x, z] of [[-0.44, -0.44], [0, -0.44], [0.44, -0.44], [-0.44, 0]] as const) box(x, z, 0.03, 0.03, 0, 2.2);
-  } else {
-    // a tower: set-back top floors, a lift house, a mast
-    box(0.05, 0, 0.74, 0.78, 0, 4.2);
-    box(0.12, 0.1, 0.3, 0.32, 4.2, 7.5);
-    box(-0.2, -0.2, 0.02, 0.02, 4.2, 14);
-  }
-  // balconies up the front
-  for (const s of [-1, 1]) for (const x of [-0.25, 0.25]) {
-    const g0 = pos.length;
-    box(x, s * 0.53, 0.26, 0.07, null, -2.4);
-    void g0;
+  } else if (kind === 'tower') {
+    box(0.05, 0, 0.74, 0.78, 0, 3.4);
+    box(-0.2, -0.2, 0.02, 0.02, 3.4, 11);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
@@ -143,21 +139,29 @@ export class City {
         const x = KHUFU_P.x - 450 + random() * 4200;
         const z = KHUFU_P.z - 3400 + random() * 4900;
         if (!inTown(x, z)) continue;
-        const deep = Math.min(Math.abs(x - KHUFU_P.x - 590), Math.abs(z - KHUFU_P.z + 900));
+        // how far in: the first direction in which the city ends
+        const edge = (dx: number, dz: number): number => { let d = 0; while (d < 2400 && inTown(x + dx * d, z + dz * d)) d += 60; return d; };
+        const deep = Math.min(edge(-1, 0), edge(0, 1), edge(-0.7, 0.7));
         const seen = Math.hypot(x, z);
         if (random() < Math.exp(-deep / spread) && seen < 5200) return [x, z];
       }
     };
     const lamps: number[] = [];
-    for (const [kind, count, spread] of [[0, low ? 1000 : 2600, 620], [1, low ? 160 : 420, 1500]] as const) {
+    for (const [kind, count, spread] of [['near', low ? 350 : 950, 110], ['plain', low ? 1200 : 3400, 620], ['tower', low ? 50 : 150, 1100]] as const) {
       const place = new Float32Array(count * 4);
       const own = new Float32Array(count * 4);
       for (let i = 0; i < count; i++) {
-        const [x, z] = plot(spread);
-        const block = Math.round(random() * 3) * (Math.PI / 2) + 0.35;
+        // houses stand in rows, wall to wall, along streets that run askew to the pyramids
+        const [px, pz] = plot(spread);
+        const row = 19;
+        const u = Math.round((px * 0.94 + pz * 0.34) / row) * row;
+        const v = Math.round((pz * 0.94 - px * 0.34) / (row * 1.35)) * row * 1.35;
+        const x = u * 0.94 - v * 0.34;
+        const z = u * 0.34 + v * 0.94;
+        const block = Math.round(random() * 3) * (Math.PI / 2) + 0.347;
         place.set([x, VALLEY, z, block], i * 4);
-        own.set(kind ? [15 + random() * 10, 42 + random() ** 2 * 58, 15 + random() * 9, random()] : [10 + random() * 12, 10 + random() ** 1.5 * 27, 10 + random() * 11, random()], i * 4);
-        if (random() < 0.8) lamps.push(x + random() * 30 - 15, VALLEY + 7 + random() * 4, z + random() * 30 - 15, 0.4 + random() * 0.6);
+        own.set(kind === 'tower' ? [16 + random() * 8, 36 + random() ** 2 * 26, 16 + random() * 7, random()] : [15 + random() * 5, 9 + random() ** 1.4 * 26, 15 + random() * 5, random()], i * 4);
+        if (random() < 0.5) lamps.push(x + random() * 30 - 15, VALLEY + 7 + random() * 4, z + random() * 30 - 15, 0.4 + random() * 0.6);
       }
       this.group.add(this.houses(flats(kind), place, own, count));
     }

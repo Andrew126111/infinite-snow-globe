@@ -33,14 +33,14 @@ export class EgyptSpace {
   /** things further than this are drawn smaller and nearer, so the camera can still see them */
   readonly reach = uniform(1290);
   /** how clearly the glass of the globe shows in the sky */
-  readonly glassy = uniform(0.05);
+  readonly glassy = uniform(0.14);
   readonly fogStart = uniform(0);
   readonly deskLight = uniform(0);
   /** xyz position, w brightness */
   readonly flames = uniformArray(Array.from({ length: FLAMES }, () => new THREE.Vector4(0, -999, 0, 0)));
   /** floodlights on Khufu, Khafre and Menkaure, 0..1 */
   readonly flood = uniform(new THREE.Vector3());
-  readonly moon = new THREE.DirectionalLight(new THREE.Color(0.62, 0.75, 1), 2);
+  readonly moon = new THREE.DirectionalLight(new THREE.Color(0.54, 0.7, 1), 2);
   readonly lightsNode: N = lights([this.moon]);
   readonly flameColor = vec3(1, 0.46, 0.15);
 

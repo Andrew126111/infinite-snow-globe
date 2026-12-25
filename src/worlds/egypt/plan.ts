@@ -58,7 +58,7 @@ export const DISC = 800;
  * The moon of New Year's midnight 2026 stands in the west, about 62 degrees up. It is lowered here to
  * 34 degrees, so that light rakes over ripples and stone, and the south sides stay dark.
  */
-export const MOON = new Vector3(-0.825, 0.56, -0.07).normalize();
+export const MOON = new Vector3(-0.8, 0.57, 0.16).normalize();
 
 export const CAMP = {
   fire: new Vector3(0.4, 0, -15),

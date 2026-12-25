@@ -4,6 +4,8 @@ import { type N, attribute, clamp, float, fract, hash, instanceIndex, length, mi
 import { GLOW } from '../../materials/glow';
 import { FAR_LANTERNS } from './camp';
 import { FIRES, TENTS } from './plan';
+import { face } from './herd';
+import { chipped } from './pyramids';
 import { Copies, painted, Sculpt, type Skin, type Spot } from './sculpt';
 import type { EgyptSpace } from './space';
 
@@ -11,21 +13,32 @@ type Ground = (x: number, z: number) => number;
 type Playing = 'none' | 'drum' | 'oud' | 'flute' | 'riq';
 
 /** Somebody sitting cross-legged in a galabeya, looking along +x, with tea or an instrument. */
-function seated(plays: Playing): THREE.BufferGeometry {
+function seated(plays: Playing, who: 'turban' | 'scarf' | 'bare' = 'turban'): THREE.BufferGeometry {
   const s = new Sculpt();
   const robe: Skin = { colour: 0x8090a0, tint: 1 };
   const skin: Skin = { colour: 0x6d452c };
   // the robe spreads over crossed legs
-  s.tube([[0.02, 0.0, 0, 0.36, 0.3], [0.02, 0.13, 0, 0.36, 0.28], [-0.04, 0.26, 0, 0.24, 0.2], [-0.07, 0.45, 0, 0.185, 0.14], [-0.05, 0.66, 0, 0.215, 0.13], [-0.04, 0.78, 0, 0.16, 0.09], [-0.03, 0.84, 0, 0.055, 0.055]], robe, 16, 3);
+  s.tube([[0.02, 0.0, 0, 0.36, 0.3], [0.02, 0.13, 0, 0.36, 0.28], [-0.04, 0.26, 0, 0.24, 0.2], [-0.07, 0.45, 0, 0.185, 0.14], [-0.05, 0.66, 0, 0.215, 0.13], [-0.04, 0.78, 0, 0.16, 0.09], [-0.03, 0.84, 0, 0.055, 0.055]], robe, 13, 3);
   for (const side of [-1, 1]) {
-    s.tube([[-0.05, 0.14, side * 0.16, 0.11, 0.12], [0.16, 0.14, side * 0.36, 0.105, 0.11], [0.3, 0.09, side * 0.2, 0.08, 0.08], [0.33, 0.06, side * 0.02, 0.055, 0.05]], robe, 10);
+    s.tube([[-0.05, 0.14, side * 0.16, 0.11, 0.12], [0.16, 0.14, side * 0.36, 0.105, 0.11], [0.3, 0.09, side * 0.2, 0.08, 0.08], [0.33, 0.06, side * 0.02, 0.055, 0.05]], robe, 8, 2);
     s.ball(0.34, 0.04, side * -0.03, 0.09, 0.035, 0.045, skin, 7);
   }
   s.tube([[-0.03, 0.82, 0, 0.048, 0.05], [-0.01, 0.91, 0, 0.052, 0.058], [0.0, 0.98, 0, 0.075, 0.094], [-0.005, 1.08, 0, 0.074, 0.09], [-0.015, 1.14, 0, 0.03, 0.04]], skin, 12);
-  s.ball(0.09, 1.0, 0, 0.018, 0.024, 0.014, skin, 6);
-  s.add(new THREE.TorusGeometry(0.082, 0.035, 8, 18).rotateX(Math.PI / 2 - 0.12).translate(-0.01, 1.09, 0), { colour: 0xe4ddcc });
-  s.ball(-0.012, 1.11, 0, 0.086, 0.068, 0.08, { colour: 0xe4ddcc });
-  s.tube([[0.03, 0.8, 0.09, 0.06, 0.045], [0.08, 0.74, 0, 0.045, 0.07], [0.03, 0.8, -0.09, 0.06, 0.045]], { colour: 0x7a2020, weave: 0.4 }, 8);
+  face(s, 0, 1.005, who === 'turban');
+  if (who === 'turban') {
+    // a length of cotton wound twice round a cap
+    s.add(new THREE.TorusGeometry(0.08, 0.027, 7, 16).rotateX(Math.PI / 2 - 0.16).translate(-0.01, 1.075, 0), { colour: 0xb9ad95 });
+    s.add(new THREE.TorusGeometry(0.07, 0.025, 6, 16).rotateX(Math.PI / 2 + 0.14).translate(-0.012, 1.105, 0), { colour: 0xa89b84 });
+    s.ball(-0.012, 1.1, 0, 0.076, 0.045, 0.074, { colour: 0x8f8472 }, 8);
+    s.tube([[0.03, 0.8, 0.09, 0.05, 0.035], [0.07, 0.76, 0, 0.035, 0.05], [0.03, 0.8, -0.09, 0.05, 0.035]], { colour: 0x4c2420, weave: 0.3 }, 7, 2);
+  } else if (who === 'scarf') {
+    // a headscarf around the face, falling over the shoulders
+    s.tube([[0.05, 1.075, 0, 0.084, 0.07], [-0.02, 1.075, 0, 0.1, 0.085], [-0.075, 1.0, 0, 0.1, 0.075], [-0.075, 0.88, 0, 0.1, 0.07], [-0.06, 0.78, 0, 0.17, 0.09], [-0.08, 0.64, 0, 0.18, 0.08]], { colour: 0x5a6f86 }, 12, 2);
+    s.tube([[0.0, 0.9, 0.05, 0.05, 0.06], [0.055, 0.85, 0, 0.05, 0.05], [0.0, 0.9, -0.05, 0.05, 0.06]], { colour: 0x5a6f86 }, 8, 2);
+  } else {
+    s.ball(-0.022, 1.05, 0, 0.084, 0.082, 0.083, { colour: 0x0f0b09 }, 10);
+    s.tube([[-0.02, 0.8, 0.1, 0.03, 0.04], [0.06, 0.77, 0.03, 0.03, 0.03], [0.08, 0.6, 0.045, 0.022, 0.035]], { colour: 0x24304a, weave: 0.3 }, 6, 2);
+  }
 
   // arms: shoulder, elbow, hand. Where the hands go depends on what they do.
   const hands: Record<Playing, readonly (readonly [number, number, number])[]> = {
@@ -94,6 +107,17 @@ function supper(): THREE.BufferGeometry {
   return s.geometry();
 }
 
+/** A small brass storm lantern, simpler than the scanned ones that stand near your path. */
+function lantern(): THREE.BufferGeometry {
+  const s = new Sculpt();
+  const brass: Skin = { colour: 0x8a6424, gloss: 0.8 };
+  s.turned(0, 0, 0, [[0.075, 0], [0.08, 0.03], [0.05, 0.06], [0.035, 0.08]], brass, 12);
+  s.turned(0, 0.08, 0, [[0.03, 0], [0.05, 0.035], [0.048, 0.09], [0.03, 0.12]], { colour: 0xffb060, glow: 1.6, gloss: 0.6 }, 10);
+  s.turned(0, 0.2, 0, [[0.045, 0], [0.05, 0.015], [0.03, 0.05], [0.036, 0.06], [0, 0.075]], brass, 12);
+  for (const side of [-1, 1]) s.tube([[0, 0.03, side * 0.075, 0.006, 0.006], [0, 0.2, side * 0.075, 0.006, 0.006], [0, 0.33, side * 0.02, 0.005, 0.005]], brass, 5, 2);
+  return s.geometry();
+}
+
 /** A pitched canvas tent, open and lit on the side of +z, with ropes, pegs and rolled-up flaps. */
 function pitched(): THREE.BufferGeometry {
   const s = new Sculpt();
@@ -132,7 +156,7 @@ const POSTS: readonly (readonly [number, number, number])[] = [
 ];
 const LINES: readonly (readonly [number, number])[] = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [1, 5], [1, 6], [2, 6], [3, 7], [6, 7], [6, 8], [5, 8], [4, 9], [7, 9], [8, 10], [5, 10], [8, 11], [11, 12], [7, 12], [6, 11]];
 
-const ROBES = [0x31507e, 0xdcd8cc, 0x4a2430, 0x7f94a6, 0x244a3e, 0xc6bfae, 0x3b3e48, 0x8a4a2a];
+const ROBES = [0x31507e, 0xa49d8c, 0x4a2430, 0x5f7488, 0x244a3e, 0x857d6c, 0x3b3e48, 0x8a4a2a];
 
 /** The New Year party around the fires: suppers, seated guests, musicians, tents, strings of bulbs. */
 export class Gathering {
@@ -154,24 +178,32 @@ export class Gathering {
       }
     });
     // and around the suppers
-    const tables: readonly (readonly [number, number, number])[] = [[-10.4, -11.2, 0], [11.6, -10.2, 0], [-18.6, -29, 5], [17.6, -39, 6], [36.5, -21, 4], [-38, -20, 4], [-3.5, -52, 6], [-20.8, -27.6, 0], [20.2, -37.4, 4], [-14.9, -19.9, 0], [6, -39.3, 0]];
+    const tables: readonly (readonly [number, number, number])[] = [[-10.4, -11.2, 0], [11.6, -10.2, 0], [-18.6, -29, 5], [17.6, -39, 6], [36.5, -21, 4], [-38, -20, 4], [-3.5, -52, 6], [-20.8, -27.6, 0], [20.2, -37.4, 4], [-14.9, -19.9, 0], [6, -39.3, 0], [-6.4, -13.2, 0], [1.2, -5.4, 0]];
     for (const [x, z, n] of tables) for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + x;
       sit(x + Math.cos(a) * 1.05, z + Math.sin(a) * 1.05, x, z);
     }
     const band: readonly (readonly [Playing, readonly Spot[]])[] = [
-      ['drum', [{ x: -7.4, z: -21.7, turn: -1.25, colour: 0xdcd8cc }, { x: -2.9, z: -22.0, turn: -1.9, colour: 0x31507e }]],
+      ['drum', [{ x: -7.4, z: -21.7, turn: -1.25, colour: 0x9a9484 }, { x: -2.9, z: -22.0, turn: -1.9, colour: 0x31507e }]],
       ['oud', [{ x: -5.9, z: -22.9, turn: -1.5, colour: 0x4a2430 }]],
       ['flute', [{ x: -4.5, z: -22.8, turn: -1.65, colour: 0x7f94a6 }]],
       ['riq', [{ x: -8.6, z: -20.7, turn: -0.9, colour: 0x244a3e }]],
     ];
     this.group.add(
       new Copies(supper(), still, tables.map(([x, z]) => ({ x, z, turn: x, lift: 0.04 })), ground),
-      new Copies(seated('none'), still, guests, ground),
+      ...(['turban', 'scarf', 'bare'] as const).map((who, k) => new Copies(seated('none', who), still, guests.filter((_, i) => i % 3 === k), ground)),
+      new Copies(lantern(), still, FAR_LANTERNS.map(([x, h, z]) => ({ x, z, lift: h, turn: x })), ground, false),
       new Copies(pitched(), still, TENTS.map(([x, z, turn, size], i) => ({ x, z, turn, size, colour: [0xc8b48c, 0x9a7a52, 0xd6cab0, 0x6a4a34][i % 4]! })), ground),
       ...band.map(([plays, spots]) => new Copies(seated(plays), still, spots.map((o) => ({ ...o, lift: 0.04 })), ground)),
       ...this.strings(space, still, ground),
     );
+    // rings of fire stones; the scanned one stands at the fire you can stir
+    const ring = new Sculpt();
+    for (let i = 0; i < 11; i++) {
+      const a = (i / 11) * 6.283;
+      ring.add(chipped(1), { colour: 0x3a3029 }, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * 0.52, 0.07, Math.sin(a) * 0.52), new THREE.Quaternion().setFromEuler(new THREE.Euler(i, i * 2.1, 0)), new THREE.Vector3(0.24, 0.19 + (i % 3) * 0.03, 0.2)));
+    }
+    this.group.add(new Copies(ring.geometry(), still, FIRES.slice(1).map(([x, z]) => ({ x, z, turn: x })), ground, false));
     // everything small that shines, for the picture of lamp light
     const lamps: [number, number, number, number][] = FAR_LANTERNS.map(([x, h, z]) => [x, z, h + 0.3, 0.5]);
     for (const [x, z] of TENTS) lamps.push([x, z, 1.6, 1.4]);

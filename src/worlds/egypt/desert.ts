@@ -6,6 +6,7 @@ import {
 } from '../../core/tsl';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
+import { townAt } from './city';
 import { CAMP, DISC, DOME, FIRES, groundAt, MOON } from './plan';
 import { chipped, stoneSmall, viewOf } from './pyramids';
 import type { EgyptSpace } from './space';
@@ -95,7 +96,7 @@ export class Desert {
     // white chips of limestone lie scattered everywhere
     const random = rng(19);
     const count = low ? 500 : 1500;
-    const chips = new THREE.InstancedMesh(chipped(), stoneSmall(this.space), count);
+    const chips = new THREE.InstancedMesh(chipped(1), stoneSmall(this.space), count);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     for (let i = 0; i < count; i++) {
@@ -206,7 +207,11 @@ export class Desert {
     albedo = mix(albedo, vec3(0.05, 0.043, 0.038), ash.mul(0.75));
     const glint = smoothstep(0.965, 1, noise(p.mul(1.93)).b).mul(smoothstep(9, 2, away)).mul(0.5);
 
-    space.finish(m, { albedo, rough: float(0.94), normal: n, gloss: glint, ao: space.under(positionWorld), vast: true });
+    // beyond the edge of the plateau the ground is Cairo's: dark asphalt under orange street light
+    const town = townAt(p);
+    const asphalt = mix(albedo, vec3(0.055, 0.047, 0.042), town);
+    const street = vec3(1, 0.5, 0.19).mul(noise(p.div(61)).r.mul(0.2).add(noise(p.div(410)).g.mul(0.12))).mul(town).mul(smoothstep(0.6, 1, space.presence));
+    space.finish(m, { albedo: asphalt, rough: float(0.94), normal: n, gloss: glint, extra: street, ao: space.under(positionWorld), vast: true });
     m.receivedShadowNode = Fn(([shadow]: [N]) => shadow.mul(space.moonlit(positionWorld)).mul(this.horseShade(positionWorld)));
     m.normalNode = Fn(() => normalize(viewOf(n)))();
     m.positionNode = space.flow(positionLocal);

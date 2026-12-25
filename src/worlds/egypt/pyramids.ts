@@ -253,8 +253,8 @@ export async function buildPyramids(space: EgyptSpace, scope: AssetScope, breath
 }
 
 /** A block with its corners knocked off. */
-export function chipped(): THREE.BufferGeometry {
-  const geo = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2).toNonIndexed();
+export function chipped(cuts = 2): THREE.BufferGeometry {
+  const geo = new THREE.BoxGeometry(1, 1, 1, cuts, cuts, cuts).toNonIndexed();
   const p = geo.attributes.position!;
   for (let i = 0; i < p.count; i++) {
     const v = [p.getX(i), p.getY(i), p.getZ(i)] as const;

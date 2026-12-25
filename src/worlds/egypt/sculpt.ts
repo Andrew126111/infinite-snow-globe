@@ -132,11 +132,15 @@ export function painted(space: EgyptSpace, pace = 0): THREE.MeshStandardNodeMate
   const p = varying(positionGeometry);
   const fibre = noise(vec2(p.x.add(p.z).mul(2.3), p.y.mul(1.4))).b.mul(0.35).add(0.82);
   const worn = noise(vec2(p.x.sub(p.y).mul(0.61), p.z.add(p.y).mul(0.57))).r.mul(0.7).add(0.65);
-  const stripes = smoothstep(0.25, 0.3, abs(fract(p.x.mul(6.3)).sub(0.5))).mul(0.8).add(smoothstep(0.36, 0.4, abs(fract(p.y.mul(9)).sub(0.5))).mul(0.4));
-  const base = mix(varying(mix(attribute('paint', 'vec3'), tint.xyz, attribute('look', 'vec4').x)), vec3(0.62, 0.5, 0.3), stripes.mul(look.w).clamp(0, 1));
+  // hand-woven bands: a wide zigzag between narrow plain lines
+  const zigzag = abs(fract(p.x.add(p.z.mul(0.35)).mul(5.2)).sub(0.5)).mul(0.5);
+  const stripes = smoothstep(0.3, 0.36, abs(fract(p.y.mul(3.1).add(zigzag)).sub(0.5))).mul(0.8).add(smoothstep(0.44, 0.46, abs(fract(p.y.mul(9.3)).sub(0.5))).mul(0.6));
+  // robes fall in folds: soft dark lines that run down the cloth
+  const folds = smoothstep(0.35, 0.65, noise(vec2(p.x.mul(0.31).sub(p.z.mul(0.52)), p.y.mul(0.07))).g).mul(0.5).add(0.62);
+  const base = mix(varying(mix(attribute('paint', 'vec3'), tint.xyz, attribute('look', 'vec4').x)), vec3(0.5, 0.38, 0.2), stripes.mul(look.w).clamp(0, 1));
   // desert dust lies on everything that looks up, and on hems and wheels
   const dust = smoothstep(0.5, 1, normalWorld.y).mul(0.22).add(smoothstep(0.3, 0, p.y).mul(0.3)).mul(look.y.oneMinus());
-  const albedo = mix(base.mul(fibre).mul(worn), vec3(0.45, 0.33, 0.2), dust);
+  const albedo = mix(base.mul(fibre).mul(worn).mul(mix(float(1), folds, look.x.mul(look.y.oneMinus()))), vec3(0.45, 0.33, 0.2), dust);
   space.finish(m, { albedo, rough: mix(float(0.92), float(0.28), look.y), gloss: look.y, extra: base.mul(look.z) });
   m.positionNode = Fn(() => {
     const q = positionGeometry.toVar();

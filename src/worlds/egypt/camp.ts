@@ -24,7 +24,7 @@ const LANTERNS = [
 /** More lanterns, further off: x, height, z. Their light is part of the lamp picture. */
 export const FAR_LANTERNS: readonly (readonly [number, number, number])[] = [
   [-9.6, 0, -10.3], [-7.6, 0, -23.2], [-3.9, 0, -23.6], [-18.6, 0.42, -28.6], [-20.4, 2.3, -26.2], [-15.6, 2.3, -28.1], [17.6, 0.42, -38.6], [14.4, 2.8, -37.8], [20.9, 2.8, -36.6], [36.2, 0.42, -21], [34.3, 2.1, -22.2],
-  [-37.7, 0.42, -20.2], [-3.6, 0.42, -51.6], [-6.8, 2.5, -48.6], [0.2, 2.5, -48.3], [12.2, 0, -34.4], [-26.4, 0, -33.6], [6.6, 0, -34.9], [-16.2, 0, -15.6], [11.6, 0.42, -10.4],
+  [-37.7, 0.42, -20.2], [-3.6, 0.42, -51.6], [-6.8, 2.5, -48.6], [0.2, 2.5, -48.3], [12.2, 0, -34.4], [-26.4, 0, -33.6], [6.6, 0, -34.9], [-16.2, 0, -15.6], [11.6, 0.42, -10.4], [-5.2, 0, -11.9], [0.1, 0, -4.4], [-1.6, 0, -6.9],
 ];
 /** Which entry of the flame list belongs to which fire: the lanterns above take 1 to 5. */
 const FIRE_FLAME = [0, 6, 7, 8, 9] as const;
@@ -67,14 +67,13 @@ export class Camp {
     const base = y(CAMP.table.x, CAMP.table.z);
     group.add(
       ...(await this.model(scope, 'Lantern_01', LANTERNS.map((_, i) => new THREE.Matrix4().compose(this.lanterns[i]!.clone().add(new THREE.Vector3(0, -0.1, 0)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 0.7), new THREE.Vector3(1.25, 1.25, 1.25))), { gloss: 1 })),
-      ...(await this.model(scope, 'Lantern_01', FAR_LANTERNS.map(([x, h, z], i) => put(x, h, z, i * 1.1, 1.25)), { gloss: 1 })),
-      ...(await this.model(scope, 'stone_fire_pit', FIRES.map(([x, z], i) => put(x, 0.03, z, 0.6 + i)), { sooty: true })),
+      ...(await this.model(scope, 'stone_fire_pit', FIRES.slice(0, 1).map(([x, z]) => put(x, 0.03, z, 0.6)), { sooty: true })),
     );
     await breathe();
     group.add(
       ...(await this.model(scope, 'throw_pillows_01', [put(9.2, 0.07, -18.0, -0.5), put(5.7, 0.07, -18.35, 0.25), put(9.75, 0.07, -15.8, -1.35), put(2.75, 0.05, -16.6, 0.9, 0.9),
-        put(-11.6, 0.05, -10.6, 0.8), put(-9.2, 0.05, -12.3, -0.4), put(12.9, 0.05, -9.6, -1.2), put(-20.6, 0.05, -30.4, 0.6), put(-17, 0.05, -30.9, -0.2), put(-15.7, 0.05, -29.4, -1.1), put(20.2, 0.05, -40.2, -1), put(15.6, 0.05, -41, 0.2),
-        put(37.8, 0.05, -22.6, -0.8), put(-39.6, 0.05, -20.9, 1.2), put(-1.6, 0.05, -53.4, -0.7), put(-5.6, 0.05, -53.6, 0.3)], { cloth: true })),
+        put(-11.6, 0.05, -10.6, 0.8), put(-7.4, 0.05, -14.0, 0.3), put(-5.4, 0.05, -14.2, -0.5), put(2.3, 0.05, -4.9, -1.2), put(-9.2, 0.05, -12.3, -0.4), put(12.9, 0.05, -9.6, -1.2), put(-20.6, 0.05, -30.4, 0.6), put(-17, 0.05, -30.9, -0.2), put(-15.7, 0.05, -29.4, -1.1), put(20.2, 0.05, -40.2, -1), put(15.6, 0.05, -41, 0.2),
+        put(37.8, 0.05, -22.6, -0.8), put(-39.6, 0.05, -20.9, 1.2), put(-1.6, 0.05, -53.4, -0.7), put(-5.6, 0.05, -53.6, 0.3)], { cloth: true, small: true })),
       ...(await this.model(scope, 'brass_pot_01', [put(1.35, 0.02, -14.35, 0.4, 0.8), new THREE.Matrix4().makeScale(0.55, 0.55, 0.55).setPosition(6.62, base + CAMP.tableTop, -16.32)], { gloss: 1 })),
       ...(await this.model(scope, 'covered_car', [put(CAMP.car.x, 0, CAMP.car.z, 0.12, 1.08), put(67, 0, -34, 1.9, 1.08), put(-56, 0, -34, -0.5, 1.08)], { cloth: true })),
     );
@@ -85,7 +84,7 @@ export class Camp {
   }
 
   /** Copies of a scanned object in the light of this place. */
-  private async model(scope: AssetScope, id: string, places: THREE.Matrix4[], o: { gloss?: number; cloth?: boolean; sooty?: boolean }): Promise<THREE.Mesh[]> {
+  private async model(scope: AssetScope, id: string, places: THREE.Matrix4[], o: { gloss?: number; cloth?: boolean; sooty?: boolean; small?: boolean }): Promise<THREE.Mesh[]> {
     const scene = await scope.model(id);
     const out: THREE.Mesh[] = [];
     scene.traverse((part) => {
@@ -109,7 +108,7 @@ export class Camp {
       const copies = new THREE.InstancedMesh(mesh.geometry, m, places.length);
       places.forEach((at, i) => copies.setMatrixAt(i, at.clone().multiply(mesh.matrixWorld)));
       copies.computeBoundingSphere();
-      copies.castShadow = !pane;
+      copies.castShadow = !pane && !o.small;
       copies.receiveShadow = true;
       out.push(copies);
     });
@@ -196,7 +195,7 @@ export class Camp {
     const base = this.ground(tent.x, tent.z);
     const m = new THREE.MeshStandardNodeMaterial();
     const grain = texture(set.map, uv().mul(vec2(1, 3))).rgb;
-    this.space.finish(m, { albedo: mix(grain, vec3(dot(grain, vec3(0.33))), 0.55).mul(vec3(1.25, 0.95, 0.7)), rough: texture(set.arm, uv().mul(vec2(1, 3))).g.mul(0.9), gloss: float(0.15), ao: this.space.under(positionWorld) });
+    this.space.finish(m, { albedo: mix(grain, vec3(dot(grain, vec3(0.33))), 0.55).mul(vec3(0.95, 0.88, 0.72)), rough: texture(set.arm, uv().mul(vec2(1, 3))).g.mul(0.9), gloss: float(0.15), ao: this.space.under(positionWorld) });
     const place: THREE.Matrix4[] = [];
     const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number): void => {
       const d = b.clone().sub(a);
@@ -262,7 +261,7 @@ export class Camp {
     const dusty = smoothstep(0.42, 0.72, noise(positionWorld.xz.div(1.9)).g);
     const albedo = mix(texture(map, uv()).rgb.mul(wool).mul(0.78), vec3(0.5, 0.36, 0.22), dusty.mul(0.45));
     this.space.finish(m, { albedo, rough: float(0.97), ao: this.space.under(positionWorld) });
-    for (const [x, z, w, d, turn, lift] of [[7.4, -17.1, 5.4, 3.4, 0.03, 0.05], [5.7, -14.0, 2.6, 1.5, 0.22, 0.03], [2.6, -16.9, 2.3, 1.45, 0.75, 0.03],
+    for (const [x, z, w, d, turn, lift] of [[7.4, -17.1, 5.4, 3.4, 0.03, 0.05], [5.7, -14.0, 2.6, 1.5, 0.22, 0.03], [2.6, -16.9, 2.3, 1.45, 0.75, 0.03], [-6.4, -13.2, 2.8, 1.8, -0.25, 0.03], [1.2, -5.4, 2.7, 1.7, 0.4, 0.03],
       [-10.4, -11.2, 3.2, 2.1, 0.5, 0.03], [-5.8, -22.2, 5, 3, 0.05, 0.04], [11.6, -10.2, 2.6, 1.7, -0.5, 0.03], [-18.6, -29, 7, 4.4, 0.4, 0.05], [-14.9, -19.9, 2.2, 1.4, 0.4, 0.03], [-11.2, -17.7, 2.2, 1.4, 1.4, 0.03], [17.6, -39, 8, 5.4, -0.35, 0.05],
       [15.8, -29, 2.3, 1.5, -0.5, 0.03], [12.3, -31.6, 2.3, 1.5, 1.2, 0.03], [36.5, -21, 6, 4, -0.8, 0.05], [-38, -20, 6, 3.8, 0.9, 0.05], [-22, -37.4, 2.4, 1.5, 0.5, 0.03], [-25.6, -34.4, 2.4, 1.5, 1, 0.03], [2.2, -39, 2.4, 1.5, 0.6, 0.03], [6, -39.1, 2.4, 1.5, -0.6, 0.03], [-3.5, -52, 7.4, 4.8, 0.1, 0.05]] as const) {
       const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w * 4.6), Math.ceil(d * 5)).rotateX(-Math.PI / 2);
@@ -466,10 +465,10 @@ export class Camp {
     const flicker = (k: number, rate: number, depth: number): number => (calm ? 1 + noise1(time * 0.4, k) * 0.04 : 1 + noise1(time * rate, k) * depth + noise1(time * rate * 2.7, k + 9) * depth * 0.45);
     const flames = (this.space.flames as unknown as { array: THREE.Vector4[] }).array;
     const { fire } = CAMP;
-    flames[0]!.set(fire.x + noise1(time * 3, 4) * 0.05, this.ground(fire.x, fire.z) + 0.55, fire.z + noise1(time * 3.3, 5) * 0.05, 17 * flicker(1, 5.5, 0.17 + wind * 0.1) * (1 + s * (calm ? 0.25 : 0.9)));
+    flames[0]!.set(fire.x + noise1(time * 3, 4) * 0.05, this.ground(fire.x, fire.z) + 0.55, fire.z + noise1(time * 3.3, 5) * 0.05, 11 * flicker(1, 5.5, 0.17 + wind * 0.1) * (1 + s * (calm ? 0.25 : 0.9)));
     for (let i = 1; i < FIRES.length; i++) {
       const [x, z] = FIRES[i]!;
-      flames[FIRE_FLAME[i]!]!.set(x + noise1(time * 3, 4 + i * 5) * 0.05, this.ground(x, z) + 0.6, z + noise1(time * 3.3, 5 + i * 5) * 0.05, 19 * flicker(40 + i, 5.5, 0.17 + wind * 0.1));
+      flames[FIRE_FLAME[i]!]!.set(x + noise1(time * 3, 4 + i * 5) * 0.05, this.ground(x, z) + 0.6, z + noise1(time * 3.3, 5 + i * 5) * 0.05, 13 * flicker(40 + i, 5.5, 0.17 + wind * 0.1));
     }
     LANTERNS.forEach((_, i) => {
       this.wake[i] = damp(this.wake[i]!, 0, 0.5, dt);

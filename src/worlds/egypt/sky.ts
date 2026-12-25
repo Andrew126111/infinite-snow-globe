@@ -91,9 +91,9 @@ export class Sky {
     const line = abs(fract(turned.add(noise(at.div(900)).b.mul(1.5))).sub(0.5)).toVar();
     const wide = max(fwidth(turned.x), fwidth(turned.y)).toVar();
     const street = smoothstep(wide.add(0.075), 0.03, min(line.x, line.y)).mul(smoothstep(0.7, 0.2, wide));
-    const lamps = vec3(1, 0.5, 0.19).mul(quarter).mul(street.mul(0.3).add(0.06));
+    const lamps = vec3(1, 0.5, 0.19).mul(quarter).mul(street.mul(0.36).add(0.085));
     const floorLight = mix(sandy, vec3(0.012, 0.0105, 0.011).add(lamps), inTown);
-    const valley = mix(floorLight, edge.add(vec3(1, 0.5, 0.2).mul(0.045).mul(inTown)), float(1).sub(exp(reach.div(-5200))));
+    const valley = mix(floorLight, edge, float(1).sub(exp(reach.div(-5200))));
     const open = base.add(dusk).add(vec3(0.72, 0.82, 1).mul(halo.add(wisps.mul(near.mul(0.012).add(0.004))))).add(disc.mul(seas.mul(1.7).add(1.5)).mul(vec3(1, 0.96, 0.88))).add(sand);
     return mix(open, valley, smoothstep(0.0005, -0.0015, d.y));
   }
