@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { noise } from '../../materials/noise';
 import {
-  type N, Fn, abs, clamp, cross, dot, exp, float, fog, length, max, min, mix, normalLocal, normalize, positionLocal, positionView, positionWorld, pow, reflect, smoothstep, texture, uniformArray, vec2, vec3,
+  type N, Fn, abs, clamp, cross, dot, exp, float, fog, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionView, positionWorld, pow, reflect, smoothstep, texture, uniformArray, vec2, vec3,
 } from '../../core/tsl';
 import type { Fireworks } from '../fireworks';
 import { StreetSpace } from '../street/space';
@@ -114,6 +114,10 @@ export class CampusSpace extends StreetSpace {
       return vec3(p.x.mul(pull), y, p.z.mul(pull));
     })();
   }
+  /** People and other things that place themselves: up with the ground they stand on. */
+  risen(p: N): N {
+    return vec3(p.x, p.y.sub(this.grown(length(p.xz)).oneMinus().mul(34)), p.z);
+  }
   /** The same for the ground itself: it ends in a clean round edge. */
   groundVertex(): N {
     return Fn(() => {
@@ -197,6 +201,24 @@ export class CampusSpace extends StreetSpace {
       const desk = normalize(vec3(-0.35, 0.7, 0.62));
       total.addAssign(albedo.mul(vec3(1, 0.66, 0.38)).mul(clamp(dot(n, desk), 0, 1).mul(0.8).add(0.1)).mul(this.deskLight));
       return total;
+    })();
+  }
+
+  /** Lamp and firework light on something that moves on its own, like people: matt, and from its real position. */
+  matt(albedo: N): N {
+    return Fn(() => {
+      const p = positionWorld;
+      const n = normalWorld.toVar();
+      const total = vec3(0).toVar();
+      for (const id of this.lampsNear(p)) {
+        const lamp = this.lampAt.element(id).toVar();
+        const kind = this.lampKind.element(id).toVar();
+        const to = lamp.xyz.sub(p).toVar();
+        const d2 = dot(to, to).toVar();
+        const l = to.div(d2.sqrt()).toVar();
+        total.addAssign(kind.rgb.mul(this.reach(lamp, kind.w, this.lampTree.element(id).w, d2, l)).mul(clamp(dot(n, l).mul(0.85).add(0.15), 0, 1)));
+      }
+      return albedo.mul(total.mul(0.318).mul(this.lampPower).add(this.fireworks.light(p, n, 0.35)).add(vec3(1, 0.66, 0.38).mul(this.deskLight).mul(0.3)));
     })();
   }
 

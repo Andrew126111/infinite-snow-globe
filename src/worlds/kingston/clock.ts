@@ -110,6 +110,13 @@ export class WorldClock {
     return event;
   }
 
+  /** Time while this world is still a model in a globe: nothing but the snow is going on. */
+  idle(dt: number): void {
+    if (this.phase !== 'before') this.reset();
+    this.dt = dt;
+    this.time += dt;
+  }
+
   private reset(): void {
     this.phase = 'before';
     this.still = this.rush = 0;

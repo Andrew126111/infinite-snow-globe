@@ -93,7 +93,7 @@ export class Breath {
   private readonly dir: THREE.InstancedBufferAttribute;
   private since = 9;
 
-  constructor(private readonly space: CampusSpace, private readonly most = 34) {
+  constructor(space: CampusSpace, private readonly most = 34) {
     const geo = new THREE.PlaneGeometry(1, 1);
     const PUFFS = 5;
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(most * PUFFS * 4), 4);

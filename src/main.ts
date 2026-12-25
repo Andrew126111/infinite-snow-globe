@@ -10,6 +10,7 @@ import { loadSettings, Ui } from './ui/ui';
 import { CityWorld } from './worlds/city';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
+import { KingstonWorld } from './worlds/kingston/kingston';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -29,7 +30,9 @@ function route(first: string | undefined): WorldSpec[] {
   const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
   const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: 34, engraving: 'The city that never melts' };
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
-  return first === 'drowned' ? [desk, drowned, city] : [desk, city, drowned];
+  const kingston: WorldSpec = { id: 'kingston', make: () => new KingstonWorld(), seconds: 56, engraving: 'The minute that would not pass' };
+  const rest = [city, kingston, drowned];
+  return [desk, ...rest.filter((w) => w.id === first), ...rest.filter((w) => w.id !== first)];
 }
 
 async function boot(): Promise<void> {

@@ -144,7 +144,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), kingston: this.kingston() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -286,6 +286,69 @@ export class GlobeAudio {
       },
     };
   }
+
+  // --- Kingston ---------------------------------------------------------------------------------
+  /** A campus under deep snow: hardly any wind, everything soft. The chords come from an organ behind stone walls. */
+  private kingston(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(1.1);
+    this.loop('brown', 0.7).connect(this.filter('lowpass', 140)).connect(this.amp(0.42, air));
+    const wind = this.amp(0.05, air);
+    const branches = this.filter('bandpass', 620, 1.8);
+    this.wobble(branches.frequency, 0.08, 190);
+    this.wobble(wind.gain, 0.053, 0.03);
+    this.loop('white', 0.5).connect(branches).connect(wind);
+    this.loop('white').connect(this.filter('highpass', 5600)).connect(this.amp(0.006, air)); // flakes landing
+    const walls = this.filter('lowpass', 1500, 0.5);
+    walls.connect(music);
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void wind.gain.setTargetAtTime(0.05 + 0.4 * s.storm + 0.04 * s.speed, at, 0.6),
+      play: (chord, at) => chord.forEach((n, i) => this.organ(n, at + i * 0.05, i ? 0.034 : 0.05, walls)),
+    };
+  }
+  /** Stopped flute pipes: a fundamental, its third harmonic, a little breath, and a tremulant. */
+  private organ(note: number, at: number, loud: number, to: AudioNode): void {
+    const pipe = this.envelope(at, 0.35, loud, BAR * 0.42, to);
+    pipe.gain.cancelScheduledValues(at + 0.35);
+    pipe.gain.linearRampToValueAtTime(loud, at + 0.35);
+    pipe.gain.setTargetAtTime(0, at + BAR * 0.86, 0.5);
+    for (const [k, a] of [[1, 1], [2, 0.22], [3, 0.16], [4, 0.05]] as const) this.tone('sine', hz(note) * k * (1 + (this.random() - 0.5) * 0.0015), at, BAR * 1.35).connect(this.amp(a, pipe));
+    this.burst('white', at, 0.05, loud * 0.12, this.filter('bandpass', hz(note) * 3, 3), to);
+  }
+  private kingstonCue(name: string, t: number, out: AudioNode): boolean {
+    if (name === 'toll') this.toll(t, 0.5, out);
+    else if (name === 'stop') {
+      // the twelfth stroke, and with it the world: its echo runs up instead of dying
+      this.toll(t, 0.75, out);
+      for (const [n, k] of [[74, 1], [81, 1.003], [86, 0.998]] as const) {
+        const g = this.envelope(t + 0.5, 3.2, 0.045, 3.5, this.effects);
+        this.tone('sine', hz(n) * k, t + 0.5, 16).connect(g);
+      }
+    } else if (name === 'go') {
+      const f = this.filter('lowpass', 200, 0.6);
+      f.frequency.setValueAtTime(180, t);
+      f.frequency.exponentialRampToValueAtTime(3600, t + 0.45);
+      this.burst('white', t, 0.8, 0.4, f, this.effects);
+      const o = this.tone('sine', 70, t, 1);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.6);
+      o.connect(this.envelope(t, 0.01, 0.4, 0.22, this.effects));
+    } else if (name === 'branch') {
+      this.burst('white', t, 0.02, 0.35, this.filter('bandpass', 1300, 3), out);
+      this.burst('white', t + 0.12, 1.1, 0.4, this.filter('lowpass', 1500), out);
+      for (let i = 0; i < 5; i++) this.burst('brown', t + 0.75 + this.random() * 0.8, 0.05, 0.8, this.filter('lowpass', 300), out);
+    } else return false;
+    return true;
+  }
+  /** A big bronze bell on D: hum, prime, minor third, fifth, octave, each dying at its own speed. */
+  private toll(t: number, loud: number, to: AudioNode): void {
+    const f = hz(50);
+    for (const [k, a, r] of [[0.5, 0.5, 3.4], [1, 0.6, 2.4], [1.19, 0.5, 1.7], [1.5, 0.2, 1.1], [2, 0.55, 1.3], [2.52, 0.2, 0.6], [3.01, 0.18, 0.5], [4.1, 0.12, 0.28]] as const) {
+      this.tone('sine', f * k, t, 12).connect(this.envelope(t, 0.004, loud * a, r, to));
+      this.tone('sine', f * k * 1.0025, t, 12).connect(this.envelope(t, 0.004, loud * a * 0.4, r, to));
+    }
+    this.burst('white', t, 0.02, loud * 0.5, this.filter('bandpass', 1500, 1.2), to);
+  }
+  // --- end of Kingston --------------------------------------------------------------------------
 
   // ------------------------------------------------------------ instruments
 
@@ -456,12 +519,13 @@ export class GlobeAudio {
   cue(name: string, p: Vec, strength = 1): void {
     if (!this.running) return;
     const t = this.ctx!.currentTime;
-    const out = this.panner(name === 'whale' ? 16 : 5);
+    const out = this.panner(name === 'whale' ? 16 : name === 'toll' || name === 'stop' ? 60 : 5);
     out.positionX.value = p.x;
     out.positionY.value = p.y;
     out.positionZ.value = p.z;
     out.connect(this.amp(strength, this.effects));
-    if (name === 'whale' || name === 'tram' || name === 'car') out.connect(this.amp(0.8, this.echo));
+    if (name === 'whale' || name === 'tram' || name === 'car' || name === 'toll' || name === 'stop') out.connect(this.amp(0.8, this.echo));
+    if (this.kingstonCue(name, t, out)) return;
     switch (name) {
       case 'lamp': {
         const o = this.tone('sawtooth', 100, t, 1.1);
