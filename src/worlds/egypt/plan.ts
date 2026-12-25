@@ -56,9 +56,9 @@ export const DOME = { centre: new Vector3(320, 250, -530), radius: 880 } as cons
 export const DISC = 800;
 /**
  * The moon of New Year's midnight 2026 stands in the west, about 62 degrees up. It is lowered here to
- * 40 degrees, so that light rakes over ripples and stone.
+ * 34 degrees, so that light rakes over ripples and stone, and the south sides stay dark.
  */
-export const MOON = new Vector3(-0.735, 0.643, 0.215).normalize();
+export const MOON = new Vector3(-0.825, 0.56, -0.07).normalize();
 
 export const CAMP = {
   fire: new Vector3(0.4, 0, -15),
@@ -77,6 +77,11 @@ export const CAMP = {
 const wavy = (x: number, z: number): number =>
   Math.sin(x * 0.021 + 1.3 + Math.sin(z * 0.013) * 1.1) * Math.cos(z * 0.0173 + 0.4) * 2.1 + Math.sin(x * 0.047 + z * 0.031) * 0.7 + Math.sin(x * 0.0093 - z * 0.0071 + 2) * 2.6;
 
+/** Crescent dunes: middle x, z, half width, height. */
+const DUNES: readonly (readonly [number, number, number, number])[] = [
+  [-112, -128, 46, 7], [-190, -60, 60, 9], [112, -92, 38, 4.5], [-66, -160, 34, 4], [190, -120, 50, 6], [-96, 6, 40, 6], [96, 0, 42, 5],
+];
+
 /** Height of the sand and rock. Everything that stands on the ground asks this one function. */
 export function groundAt(x: number, z: number): number {
   const camp = Math.hypot(x - 2, z + 12);
@@ -89,6 +94,14 @@ export function groundAt(x: number, z: number): number {
   y += 9 * smoothstep(40, 190, z) + 1.7 * Math.exp(-(((z + 74) / 17) ** 2)) * smoothstep(-200, -40, x) * (0.6 + 0.4 * Math.sin(x * 0.05));
   y += wavy(x, z) * flat * (1 - 0.65 * smoothstep(180, 420, -z));
   y += (Math.sin(x * 0.31 + 0.6) * Math.cos(z * 0.27) * 0.11 + Math.sin(x * 0.13 + z * 0.19) * 0.09) * smoothstep(3, 14, camp);
+  // crescent dunes: a long gentle back to the wind, a sharp crest, a steep sheltered side
+  for (const [cx, cz, w, h] of DUNES) {
+    const u = (x - cx) / w;
+    const v = (z - cz) / w;
+    const crest = 0.18 - v * v * 0.9;
+    const back = smoothstep(-1.1, crest, u) * (1 - smoothstep(crest, crest + 0.34, u));
+    y += h * back * smoothstep(1, 0.35, Math.abs(v));
+  }
   for (const p of PYRAMIDS) {
     // the foot of a pyramid is level; sand and fallen stone lean against it
     const d = Math.max(Math.abs(x - p.x), Math.abs(z - p.z)) - p.base / 2;
@@ -99,15 +112,35 @@ export function groundAt(x: number, z: number): number {
   return y;
 }
 
+/** Fires. The first is the one in the middle of the camp, which you can stir. */
+export const FIRES: readonly (readonly [number, number])[] = [[0.4, -15], [-13.5, -17.5], [14.5, -31], [-24, -36], [4, -37.5]];
+
+/** Awnings of tentmakers' cloth: middle x, z, turn, size. The first shelters the hourglass. */
+export const AWNINGS: readonly (readonly [number, number, number, number])[] = [
+  [7.6, -17, 0, 1], [-18.5, -29, 0.4, 1.25], [17.5, -39, -0.35, 1.5], [36.5, -21, -0.8, 1.15], [-38, -20, 0.9, 1.1], [-3.5, -52, 0.1, 1.35],
+];
+/** Pitched tents of plain canvas: x, z, turn, size. */
+export const TENTS: readonly (readonly [number, number, number, number])[] = [
+  [-35, -48, 0.5, 1.1], [-15, -54, -0.2, 1.3], [28, -53, 0.35, 1.2], [44, -36, 0.9, 1], [-47, -33, -0.6, 0.95], [10.5, -54, 0.15, 1], [57, -50, -0.3, 1.25], [-62, -46, 0.3, 1.1], [51, -14, 1.2, 1],
+];
+
+/**
+ * The asphalt road over the plateau, measured on the map: it comes from the west, passes north of
+ * Menkaure and Khafre's temple road, and turns up towards the gate beside Khufu.
+ */
+export const ROAD: readonly (readonly [number, number])[] = [
+  [-732, -336], [-664, -360], [-590, -371], [-430, -383], [-220, -385], [-184, -396], [-141, -436], [-97, -467], [-38, -490], [22, -503], [43, -523], [57, -614], [58, -722], [67, -817], [77, -863],
+];
+
 // ------------------------------------------------------------------ the horse's run
 
-/** A horse 1.6 m tall at the withers times this is the one made of sand: 32 m, half of Menkaure's pyramid. */
-export const HORSE_SCALE = 20;
+/** A horse 1.6 m tall at the withers times this is the one made of sand: 38 m, more than half of Menkaure's pyramid. */
+export const HORSE_SCALE = 24;
 /** Big animals move slowly for their size: speed grows with the square root of the height (Froude's law). */
 export const HORSE_SPEED = 12 * Math.sqrt(HORSE_SCALE);
 
 const curve = new CatmullRomCurve3(
-  ([[205, -480], [203, -400], [186, -318], [146, -236], [88, -172], [18, -130], [-52, -110], [-112, -90], [-136, -62], [-112, -38], [-62, -28], [-8, -26], [60, -28], [150, -34]] as const).map(([x, z]) => new Vector3(x, 0, z)),
+  ([[222, -206], [180, -194], [136, -176], [90, -150], [40, -119], [-14, -96], [-64, -88], [-114, -82], [-146, -62], [-126, -38], [-74, -29], [-8, -26], [60, -28], [150, -34]] as const).map(([x, z]) => new Vector3(x, 0, z)),
   false,
   'centripetal',
 );

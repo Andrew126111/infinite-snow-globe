@@ -218,6 +218,22 @@ export async function buildPyramids(space: EgyptSpace, scope: AssetScope, breath
       const len = lerp(6, 24, random());
       box(x + (random() - 0.5) * (w - (along ? len : 4)), z + (random() - 0.5) * (d - (along ? 4 : len)), along ? len : 3, along ? 3 : len, h * lerp(0.25, 1, random()));
     }
+  // between the camp and the pyramids: broken walls, single tomb blocks, and trenches the diggers lined with stone
+  for (const [x, z, w, d] of [[-34, -132, 34, 20], [92, -112, 30, 24], [-86, -186, 40, 26], [128, -224, 46, 26], [-70, -56, 16, 12], [74, -58, 18, 13]] as const)
+    for (let i = 0; i < 15; i++) {
+      const along = i % 2 === 0;
+      const len = lerp(2.5, 9, random());
+      box(x + (random() - 0.5) * (w - len), z + (random() - 0.5) * (d - len), along ? len : 0.9, along ? 0.9 : len, 0.35 + random() ** 2 * 1.9);
+    }
+  for (const [x, z, w, d] of [[34, -84, 15, 8], [-24, -98, 12, 9], [62, -86, 10, 14], [-52, -84, 9, 7]] as const) {
+    for (const [dx, dz, bw, bd] of [[0, -d / 2, w, 1], [0, d / 2, w, 1], [-w / 2, 0, 1, d], [w / 2, 0, 1, d]] as const) for (let i = 0; i < 4; i++) {
+      const long = bw > bd;
+      const f = (i + 0.5) / 4 - 0.5;
+      box(x + dx + (long ? f * bw : 0), z + dz + (long ? 0 : f * bd), long ? bw / 4.1 : bd, long ? bd : bd / 4.1, 0.5 + random() * 0.6);
+    }
+    box(x + w * 0.22, z - d * 0.1, 2.6, 1.7, 1.2);
+  }
+  for (let i = 0; i < 34; i++) box(-150 + random() * 330, -100 - random() * 165, 1.6 + random() * 3.4, 1.2 + random() * 2, 0.6 + random() * 1.5);
   // the streets of flat stone tombs west and east of Khufu's pyramid
   for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) if (random() < 0.86) box(KHUFU_P.x - 190 - i * 34 + random() * 4, KHUFU_P.z - 90 + j * 27, 22 + random() * 4, 11 + random() * 3, 2.5 + random() * 3);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) if (random() < 0.9) box(KHUFU_P.x + 265 + i * 40, KHUFU_P.z - 60 + j * 34, 28, 15, 3 + random() * 2);

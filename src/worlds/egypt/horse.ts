@@ -315,11 +315,15 @@ export class SandHorse {
     const lit = mix(smoothstep(-0.12, 1, dot(n, vec3(MOON.x, MOON.y, MOON.z))), float(0.42), loosened.mul(0.75));
     // folds: the belly, the inside of the legs and the hollow behind the elbow see less sky
     const inner = smoothstep(-0.9, 0.5, n.y).mul(0.75).add(0.25);
-    const albedo = vec3(0.6, 0.41, 0.245).mul(r2.mul(r2).mul(1.05).add(0.45)).mul(ridge.mul(0.45).add(0.75));
-    const moon = vec3(0.62, 0.75, 1).mul(lit.mul(1.05)).mul(this.space.moonlit(p));
+    const albedo = vec3(0.66, 0.42, 0.215).mul(r2.mul(r2).mul(1.05).add(0.45)).mul(ridge.mul(0.45).add(0.75));
+    const moon = vec3(0.72, 0.8, 1).mul(lit.mul(1.45)).mul(this.space.moonlit(p));
     const sky = vec3(0.045, 0.058, 0.09).mul(inner);
     const city = vec3(0.085, 0.045, 0.021).mul(clampN(dot(n, vec3(0.8, 0.05, -0.6)), 0, 1));
-    tint.assign(albedo.mul(moon.add(sky).add(city)).add(albedo.mul(this.space.warmAir(p)).mul(5)));
+    // the fires and lanterns of the camp light the side it turns to you, stronger the closer it comes
+    const camp = vec3(-2, 3, -24).sub(p).toVar();
+    const reach = length(camp).toVar();
+    const fires = vec3(1, 0.5, 0.18).mul(clampN(dot(n, camp.div(reach)).mul(0.75).add(0.25), 0, 1)).mul(smoothstep(230, 25, reach).mul(0.62).add(0.03));
+    tint.assign(albedo.mul(moon.add(sky).add(city).add(fires)).add(albedo.mul(this.space.warmAir(p)).mul(5)));
 
     // a little square that faces the camera, turned at random. Never thinner than about a pixel.
     const away = p.sub(cameraPosition).toVar();
@@ -404,7 +408,7 @@ export class SandHorse {
     this.group.visible = on;
     const at = placeAt(clamp(time, START, BREAK + 0.5));
     // it seems to rise with the eye: first the ground, then the body
-    this.centre.set(at.x + Math.cos(at.heading) * 6, at.y + lerp(4, 25, step01(-RISE, -0.6, time)) - 12 * step01(BREAK, BREAK + 2.6, time), at.z - Math.sin(at.heading) * 6);
+    this.centre.set(at.x + Math.cos(at.heading) * 6, at.y + lerp(5, 29, step01(-RISE, -0.6, time)) - 12 * step01(BREAK, BREAK + 2.6, time), at.z - Math.sin(at.heading) * 6);
     while (this.heard < this.hits.length && this.hits[this.heard]!.time <= time) {
       const h = this.hits[this.heard++]!;
       if (time - h.time < 0.2) cue?.('hoof', h.at, 1);

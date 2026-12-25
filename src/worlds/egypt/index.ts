@@ -14,7 +14,10 @@ import { creepingSand, Desert } from './desert';
 import { SandHorse, WARNING } from './horse';
 import { BREAK, CAMP, DISC, DOME, KHAFRE, KHUFU_P, MENKAURE, MOON, placeAt, PYRAMIDS, RISE } from './plan';
 import { buildPyramids } from './pyramids';
-import { city, Sky, SKY, SKY_NEAR } from './sky';
+import { City } from './city';
+import { Gathering } from './gathering';
+import { Herd } from './herd';
+import { Sky, SKY, SKY_NEAR } from './sky';
 import { EgyptSpace } from './space';
 import { redUmbrella } from './umbrella';
 
@@ -57,9 +60,9 @@ export class EgyptWorld implements World {
     { t: 0, pos: [235, 215, 250], look: [170, 0, -480], fov: 55 },
     { t: 0.07, pos: [62, 58, 66], look: [70, 10, -400], fov: 54 },
     { t: 0.14, pos: [6, 7.5, 24], look: [48, 22, -250], fov: 52 },
-    { t: 0.2, pos: [-6, 2.1, 4], look: [44, 23, -250], fov: 52 },
-    { t: 0.3, pos: [-7.2, 1.75, -2], look: [44, 25, -250], fov: 54 },
-    { t: 0.62, pos: [-7, 1.72, -5.6], look: [30, 16, -180], fov: 54 },
+    { t: 0.2, pos: [-6, 2.1, 4], look: [44, 36, -250], fov: 52 },
+    { t: 0.3, pos: [-7.2, 1.75, -2], look: [44, 40, -250], fov: 54 },
+    { t: 0.62, pos: [-7, 1.72, -5.6], look: [30, 25, -180], fov: 54 },
     { t: 0.71, pos: [-3.2, 1.68, -8.8], look: [9, 2.5, -30], fov: 50 },
     { t: 0.81, pos: [2.4, 1.62, -10.6], look: [7.0, 1.1, -16.4], fov: 47 },
     { t: 0.91, pos: [5.9, 1.35, -13.4], look: [7.1, 0.76, -16.1], fov: 43 },
@@ -80,7 +83,8 @@ export class EgyptWorld implements World {
   private desert!: Desert;
   private camp!: Camp;
   private sky!: Sky;
-  private town!: THREE.Group;
+  private town!: City;
+  private herd!: Herd;
   private horse!: SandHorse;
   private air!: SandAir;
   private signs: Signs | null = null;
@@ -97,7 +101,7 @@ export class EgyptWorld implements World {
     this.renderer = ctx.gpu.renderer;
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
-    scene.environmentIntensity = 0.42;
+    scene.environmentIntensity = 0.2;
 
     this.desert = new Desert(space, low);
     await this.desert.build(scope, ctx.breathe, low);
@@ -108,7 +112,11 @@ export class EgyptWorld implements World {
     await this.camp.build(scope, ctx.breathe);
     this.gate.stand.copy(this.camp.stand());
     this.sky = new Sky(space, low);
-    this.town = city(space, low);
+    this.town = new City(space, low);
+    await ctx.breathe();
+    const gathering = new Gathering(space, ground);
+    await ctx.breathe();
+    this.herd = new Herd(space, ground);
     await ctx.breathe();
     this.horse = new SandHorse(space);
     await ctx.breathe();
@@ -131,8 +139,9 @@ export class EgyptWorld implements World {
 
     this.giant = new Giant(low ? 22 : 36, [0.1, 0.075, 0.05], (d, colour) => mix(vec3(0.008, 0.013, 0.03), colour.mul(space.glassy), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     this.giant.mesh.scale.setScalar(1.6);
-    near.add(redUmbrella(space, ground), creepingSand(space), this.horse.group);
-    scene.add(this.sky.group, this.desert.group, pyramids, this.town, this.camp.group, this.camp.hourglass, moon, moon.target, this.giant.mesh, this.air.mesh, near);
+    this.camp.group.add(gathering.group);
+    near.add(this.herd.group, redUmbrella(space, ground), creepingSand(space), this.horse.group);
+    scene.add(this.sky.group, this.desert.group, pyramids, this.town.group, this.camp.group, this.camp.hourglass, moon, moon.target, this.giant.mesh, this.air.mesh, near);
 
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name, ground);
     await ctx.breathe();
@@ -164,19 +173,31 @@ export class EgyptWorld implements World {
   private async connectCrowd(ctx: WorldContext, ground: (x: number, z: number) => number): Promise<void> {
     this.crowd = await Crowd.create({
       seed: 2026,
-      count: 54,
+      count: 300, // as many as the quality level allows
       outfit: 'mild',
       hoods: 0.6,
       // darker and lighter than sand, so nobody melts into it
       colours: [0x16203a, 0x1d2b4d, 0x4c1220, 0x5e1a1c, 0x123c3a, 0x1b1c22, 0xe4e2da, 0xd9dde0, 0xc4d0dc, 0x3a5578, 0x2a2440, 0x20402f],
       phones: 0.12,
       sparklers: 0.14,
-      paths: [{ points: [[-92, -66], [-46, -45], [0, -39], [44, -44], [96, -66]], width: 3.2, weight: 0.7 }],
+      paths: [
+        { points: [[-27, -16], [-10, -25.4], [6, -28.4], [21, -25.6], [31, -29], [25, -44], [1, -43], [-19, -46], [-33, -36]], width: 2.6, weight: 0.8, closed: true },
+        { points: [[-100, -72], [-46, -62], [0, -63.5], [44, -62], [104, -72]], width: 3.2, weight: 0.6 },
+      ],
+      // thick around the fires and the music, thinner outwards
       areas: [
-        { centre: [0.2, -20.4], size: [5.4, 1.8], round: true, facing: [30, -200], weight: 1.1 },
-        { centre: [-14, -21], size: [9, 7], round: true, facing: [30, -200], weight: 1.2 },
-        { centre: [15.5, -25], size: [11, 7], round: true, facing: [30, -200], weight: 1.2 },
-        { centre: [21, -3], size: [5, 6], round: true, facing: [30, -200], weight: 0.6 },
+        { centre: [1.2, -21.6], size: [6, 2.2], round: true, facing: [-6, -22], weight: 1.1 },
+        { centre: [-19, -18.6], size: [4.4, 6], round: true, facing: [-13.5, -17.5], weight: 1.2 },
+        { centre: [-9.4, -31.2], size: [8, 4], round: true, facing: [30, -200], weight: 1.3 },
+        { centre: [19, -31.2], size: [3.4, 4], round: true, facing: [14.5, -31], weight: 0.9 },
+        { centre: [10.4, -39], size: [5, 5], round: true, facing: [30, -200], weight: 1.1 },
+        { centre: [-15, -39.4], size: [9, 4], round: true, facing: [30, -200], weight: 1.1 },
+        { centre: [25, -9], size: [7, 5], round: true, facing: [30, -200], weight: 0.8 },
+        { centre: [35, -28.6], size: [6, 4], round: true, facing: [30, -200], weight: 0.7 },
+        { centre: [-29, -21.5], size: [4, 5], round: true, facing: [-13, -18], weight: 0.6 },
+        { centre: [4, -57], size: [22, 5], round: true, facing: [30, -200], weight: 0.7 },
+        { centre: [-60, -54], size: [18, 7], round: true, facing: [30, -200], weight: 0.35 },
+        { centre: [64, -52], size: [16, 7], round: true, facing: [30, -200], weight: 0.35 },
       ],
       ground,
       level: ctx.gpu.level,
@@ -217,11 +238,15 @@ export class EgyptWorld implements World {
     s.storm.value = f.storm;
     s.deskLight.value = 0.5 * (1 - smoothstep(0.15, 0.95, p));
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 700) : 0;
-    s.moon.intensity = 2.1;
+    s.moon.intensity = 2.9;
     // a wide sharp view of the plateau; close to the hourglass the background may go soft
     this.look.aperture = 0.004 + 0.15 * smoothstep(0.84, 0.98, f.t);
     this.desert.plate.visible = p < 0.9;
-    this.town.visible = p > 0.35;
+    this.town.group.visible = p > 0.35;
+    if (this.town.group.visible) this.town.update(f.time);
+    if (inside) this.herd.update(f.time);
+    s.calm.value = f.calm ? 1 : 0;
+    s.reach.value = photo ? 700 : 1290;
     this.sky.group.visible = p > 0.01;
     this.air.mesh.visible = inside;
     this.near.visible = inside;

@@ -1,12 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
 import {
-  type N, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, hash, instanceIndex, length, max, mix, normalGeometry, normalLocal, normalize, positionGeometry,
+  type N, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, instanceIndex, length, max, min, mix, normalize, positionGeometry,
   pow, sin, smoothstep, step, uv, varying, vec2, vec3, vec4,
 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
 import { MOON } from './plan';
+import { townAt } from './city';
 import type { EgyptSpace } from './space';
 
 /** Radius of the sky: beyond the farthest house, but nearer than the camera can see. */
@@ -53,12 +54,12 @@ export class Sky {
     const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
     m.fog = false;
     const d = normalize(varying(positionGeometry));
-    m.colorNode = vec4(this.colour(d), space.presence.mul(2).min(1));
+    m.colorNode = Fn(() => vec4(this.colour(d), space.presence.mul(2).min(1)))();
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), m);
     this.dome.renderOrder = -10;
     this.dome.frustumCulled = false;
     const stars = this.stars();
-    this.group.add(this.dome, stars, this.carpet(low));
+    this.group.add(this.dome, stars, this.carpet(low), fireworks(space));
   }
 
   private colour(d: N): N {
@@ -79,7 +80,20 @@ export class Sky {
     // Below the horizon lies the valley of the Nile: dark ground that melts into the haze with distance.
     const edge = base.add(dusk).add(sand);
     const reach = cameraPosition.y.add(57).div(max(d.y.negate(), 0.0004));
-    const valley = mix(vec3(0.012, 0.0105, 0.011), edge, float(1).sub(exp(reach.div(-4200))));
+    // where the ray meets the valley floor: desert to the south and west, city from the measured edge on
+    const at = cameraPosition.xz.add(d.xz.mul(reach)).toVar();
+    const inTown = townAt(at).toVar();
+    const dunes = noise(at.div(830)).r.mul(0.6).add(noise(at.div(211)).g.mul(0.4)).mul(0.9).add(0.55);
+    const sandy = vec3(0.052, 0.042, 0.034).mul(dunes);
+    // street light: brighter and darker quarters, and the streets themselves as long as they are wide enough to see
+    const quarter = smoothstep(0.34, 0.72, noise(at.div(1450)).r).mul(0.8).add(smoothstep(0.45, 0.7, noise(at.div(390)).g).mul(0.6)).add(0.25);
+    const turned = vec2(at.x.mul(0.94).add(at.y.mul(0.34)), at.y.mul(0.94).sub(at.x.mul(0.34))).div(74);
+    const line = abs(fract(turned.add(noise(at.div(900)).b.mul(1.5))).sub(0.5)).toVar();
+    const wide = max(fwidth(turned.x), fwidth(turned.y)).toVar();
+    const street = smoothstep(wide.add(0.075), 0.03, min(line.x, line.y)).mul(smoothstep(0.7, 0.2, wide));
+    const lamps = vec3(1, 0.5, 0.19).mul(quarter).mul(street.mul(0.3).add(0.06));
+    const floorLight = mix(sandy, vec3(0.012, 0.0105, 0.011).add(lamps), inTown);
+    const valley = mix(floorLight, edge.add(vec3(1, 0.5, 0.2).mul(0.045).mul(inTown)), float(1).sub(exp(reach.div(-5200))));
     const open = base.add(dusk).add(vec3(0.72, 0.82, 1).mul(halo.add(wisps.mul(near.mul(0.012).add(0.004))))).add(disc.mul(seas.mul(1.7).add(1.5)).mul(vec3(1, 0.96, 0.88))).add(sand);
     return mix(open, valley, smoothstep(0.0005, -0.0015, d.y));
   }
@@ -123,10 +137,10 @@ export class Sky {
   private carpet(low: boolean): THREE.Sprite {
     const random = rng(9);
     const list: number[] = [];
-    for (let i = 0; i < (low ? 1400 : 3200); i++) {
+    for (let i = 0; i < (low ? 2200 : 5200); i++) {
       const a = -2.35 + random() * 2.95; // from the north-west over north to the south-east
       if (random() > Math.max(0.1, Math.cos((a + 0.64) * 0.85)) ) continue;
-      const far = 1450 + 9000 * random() ** 1.5;
+      const far = 1500 + 9000 * random() ** 1.35;
       // lamps stand along streets, so many share a direction
       const street = random() < 0.5 ? Math.round(a * 90) / 90 : a;
       list.push(Math.cos(street), Math.sin(street), far, random());
@@ -159,79 +173,43 @@ export class Sky {
   }
 }
 
-/**
- * The near edge of the city, which really does begin right behind the plateau: brick and concrete
- * blocks of flats, some windows lit, and street lamps between them. Further away there are only lights.
- */
-export function city(space: EgyptSpace, low: boolean): THREE.Group {
-  const g = new THREE.Group();
-  const random = rng(31);
-  const count = low ? 260 : 620;
-  const m = new THREE.MeshStandardNodeMaterial();
-  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const own = new Float32Array(count * 4);
-  const place = new Float32Array(count * 4);
-  const lamps: number[] = [];
-  for (let i = 0; i < count; i++) {
-    // two thirds stand to the east, the rest north of the plateau
-    const east = random() < 0.68;
-    const depth = random();
-    const x = east ? 1060 + depth * 330 : 40 + random() * 1000;
-    const z = east ? -1010 + random() * 1230 : -1290 - depth * 110;
-    const h = 11 + random() ** 1.6 * 34 + depth * 8;
-    place.set([x, -57, z, random() * 0.5 - 0.25], i * 4);
-    own.set([11 + random() * 13, h, 11 + random() * 12, random()], i * 4);
-    if (random() < 0.55) lamps.push(x + random() * 22 - 11, -50 + random() * 5, z + random() * 22 - 11, 0.4 + random() * 0.6);
-  }
-  box.setAttribute('own', new THREE.InstancedBufferAttribute(own, 4));
-  box.setAttribute('place', new THREE.InstancedBufferAttribute(place, 4));
-  const o = attribute('own', 'vec4');
-  const at = attribute('place', 'vec4');
-  m.positionNode = Fn(() => {
-    const p = positionGeometry.mul(o.xyz);
-    const c = at.w.cos();
-    const s = at.w.sin();
-    const w = vec3(p.x.mul(c).sub(p.z.mul(s)), p.y, p.x.mul(s).add(p.z.mul(c))).add(at.xyz).toVar();
-    normalLocal.assign(vec3(normalGeometry.x.mul(c).sub(normalGeometry.z.mul(s)), normalGeometry.y, normalGeometry.x.mul(s).add(normalGeometry.z.mul(c))));
-    // the houses wait below ground and rise as the glass breaks, the near ones first
-    const seen = smoothstep(1490, 1390, length(at.xyz.sub(cameraPosition)));
-    return vec3(w.x, w.y.sub(space.grown(at.xyz).mul(seen).oneMinus().mul(75)), w.z);
-  })();
-  const seed = varying(o.w);
-  const local = varying(positionGeometry.mul(o.xyz));
-  const side = varying(normalGeometry);
-  const across = mix(local.x, local.z, step(0.5, abs(side.x)));
-  const cell = vec2(across.div(3.1), local.y.div(3));
-  const id = floor(cell).add(seed.mul(57)).add(side.x.mul(13)).add(side.z.mul(29));
-  const inCell = fract(cell);
-  const pane = step(abs(inCell.x.sub(0.5)), 0.2).mul(step(abs(inCell.y.sub(0.52)), 0.24)).mul(step(side.y, 0.5));
-  const roll = noise(id.mul(0.137)).b;
-  const lit = step(0.66, roll).mul(pane);
-  const tone = fract(roll.mul(17.3));
-  const window = mix(vec3(1, 0.62, 0.3), mix(vec3(1, 0.86, 0.66), vec3(0.62, 0.95, 0.88), step(0.86, tone)), step(0.62, tone));
-  const wall = mix(vec3(0.075, 0.042, 0.03), vec3(0.085, 0.07, 0.056), step(0.5, seed));
-  space.finish(m, { albedo: wall, rough: float(0.95), extra: window.mul(lit).mul(tone.mul(0.6).add(0.45)).add(wall.mul(vec3(1, 0.5, 0.2)).mul(smoothstep(26, 0, local.y)).mul(1.5)) });
-  const houses = new THREE.Mesh(box, m);
-  (houses as unknown as { count: number }).count = count;
-  houses.frustumCulled = false;
-  g.add(houses);
 
-  const plane = new THREE.PlaneGeometry(1, 1);
-  plane.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(lamps), 4));
-  const lm = new THREE.SpriteNodeMaterial({ ...GLOW });
-  lm.fog = false;
-  const l = attribute('lamp', 'vec4');
-  lm.positionNode = vec3(l.x, l.y.sub(space.grown(l.xyz).oneMinus().mul(75)), l.z);
-  lm.scaleNode = vec2(l.w.mul(3.2).add(1.6));
-  const kind = hash(instanceIndex.add(5));
-  const colour = mix(vec3(1, 0.5, 0.17), mix(vec3(1, 0.84, 0.6), vec3(0.7, 0.95, 1), step(0.9, kind)), step(0.55, kind));
-  const shimmer = sin(space.time.mul(hash(instanceIndex).mul(2).add(1)).add(hash(instanceIndex.add(3)).mul(30))).mul(0.16).add(0.84);
-  lm.colorNode = vec4(colour.mul(l.w).mul(shimmer).mul(1.5), pow(clamp(length(uv().sub(0.5)).mul(2).oneMinus(), 0, 1), 2.2).mul(space.grown(l.xyz)).mul(space.dust.mul(0.8).oneMinus()));
-  const lights = new THREE.Sprite(lm);
-  lights.geometry = plane;
-  lights.count = lamps.length / 4;
-  lights.frustumCulled = false;
-  lights.renderOrder = 1;
-  g.add(lights);
-  return g;
+/**
+ * New Year's fireworks over the far city, three to five kilometres away and therefore small and silent.
+ * Each of the bursts has its own clock; in calm mode they open slowly and stay dim.
+ */
+const BURSTS = 9;
+const RAYS = 90;
+function fireworks(space: EgyptSpace): THREE.Sprite {
+  const m = new THREE.SpriteNodeMaterial({ ...GLOW });
+  m.fog = false;
+  const burst = floor(float(instanceIndex).div(RAYS));
+  const r = (k: number): N => hash(instanceIndex.add(k));
+  const calm = space.calm;
+  const clock = space.time.div(calm.mul(5).add(6.5)).add(hash(burst.add(1)));
+  const turn = floor(clock); // every round goes up somewhere else, in another colour
+  const own = (k: number): N => hash(burst.mul(31).add(turn.mod(97).mul(7)).add(k));
+  const age = fract(clock).mul(6.5);
+  // directions from the camp: north to east, where the city lies
+  const a = own(2).mul(1.5).sub(1.45);
+  const far = own(3).mul(2300).add(2700);
+  const y = own(4).mul(150).add(130);
+  const open = float(1).sub(exp(age.mul(-1.9))).mul(own(5).mul(34).add(38));
+  const z = r(6).mul(2).sub(1);
+  const w = r(7).mul(6.2832);
+  const flat = z.mul(z).oneMinus().sqrt();
+  const ray = vec3(flat.mul(w.cos()), z, flat.mul(w.sin())).mul(r(8).mul(0.18).add(0.86));
+  const p = vec3(a.cos().mul(far), y.sub(cameraPosition.y), a.sin().mul(far)).add(ray.mul(open)).sub(vec3(0, age.mul(age).mul(3.2), 0));
+  m.positionNode = p.div(far).mul(0.97);
+  const core = step(float(instanceIndex).mod(RAYS), 0.5); // one soft glow in the middle lights the smoke
+  m.scaleNode = vec2(mix(float(0.0021), float(0.055), core));
+  const tint = mix(mix(vec3(1, 0.62, 0.2), vec3(1, 0.22, 0.12), step(0.4, own(9))), mix(vec3(0.3, 1, 0.5), vec3(0.6, 0.72, 1), step(0.85, own(9))), step(0.68, own(9)));
+  const shine = smoothstep(0, calm.mul(1.2).add(0.12), age).mul(exp(age.mul(-0.95))).mul(calm.mul(-0.6).add(1));
+  const soft = smoothstep(1, 0, length(uv().sub(0.5)).mul(2));
+  m.colorNode = vec4(tint.mul(shine).mul(mix(float(3.2), float(0.09), core)).mul(space.dust.mul(0.85).oneMinus()).mul(space.presence), soft.mul(soft));
+  const s = new THREE.Sprite(m);
+  s.count = BURSTS * RAYS;
+  s.frustumCulled = false;
+  s.renderOrder = -9.3;
+  return s;
 }

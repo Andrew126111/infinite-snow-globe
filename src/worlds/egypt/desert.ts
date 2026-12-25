@@ -6,7 +6,7 @@ import {
 } from '../../core/tsl';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
-import { CAMP, DISC, DOME, groundAt, MOON } from './plan';
+import { CAMP, DISC, DOME, FIRES, groundAt, MOON } from './plan';
 import { chipped, stoneSmall, viewOf } from './pyramids';
 import type { EgyptSpace } from './space';
 
@@ -94,16 +94,17 @@ export class Desert {
 
     // white chips of limestone lie scattered everywhere
     const random = rng(19);
-    const count = low ? 380 : 900;
+    const count = low ? 500 : 1500;
     const chips = new THREE.InstancedMesh(chipped(), stoneSmall(this.space), count);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     for (let i = 0; i < count; i++) {
       const a = random() * 6.283;
-      const r = 3 + random() ** 1.7 * 150;
+      const r = 3 + random() ** 1.4 * 190;
       const x = Math.cos(a) * r;
       const z = Math.sin(a) * r - 14;
-      const s = (0.01 + random() ** 7 * 0.13) * (1 + r * 0.01);
+      // mostly chips; every now and then a block that rolled away from the pyramids
+      const s = (0.01 + random() ** 7 * 0.13) * (1 + r * 0.01) + (r > 28 && random() < 0.16 ? 0.12 + random() ** 2 * 0.75 : 0);
       q.setFromEuler(new THREE.Euler(random() * 0.6, random() * 6.283, random() * 0.6));
       const inTent = Math.abs(x - CAMP.tent.x) < 4 && Math.abs(z - CAMP.tent.z) < 3.2;
       m.compose(new THREE.Vector3(x, this.surfaceAt(x, z) + s * 0.12 - (inTent ? 5 : 0), z), q, new THREE.Vector3(s * 1.3, s * 0.7, s));
@@ -186,11 +187,12 @@ export class Desert {
     const bumps = texture(set.normal, p.div(1.9)).xy.sub(0.5).mul(smoothstep(26, 5, away).mul(0.9));
     const lumps = vec2(noise(p.div(3.4)).g.sub(noise(p.div(3.4).add(vec2(0.013, 0))).g), noise(p.div(3.4)).g.sub(noise(p.div(3.4).add(vec2(0, 0.013))).g)).mul(smoothstep(140, 30, away).mul(2.6));
     const worn = trodden.oneMinus().mul(calm.mul(0.75).add(0.25));
-    const slope = wind.mul(small.slope.mul(0.36).mul(worn).add(wide.slope.mul(0.075)))
+    const slope = wind.mul(small.slope.mul(0.36).mul(worn).add(wide.slope.mul(0.09).mul(smoothstep(110, 35, away))))
       .add(vec2(hx, hz).mul(inside).mul(5.5)).add(bumps.mul(0.55)).add(lumps);
     const n = normalize(flat.sub(vec3(slope.x, 0, slope.y)));
 
-    const grain = texture(set.map, p.div(2.7)).rgb;
+    // the scanned grains repeat every 2.7 m. From further off only their average colour is used, or a grid would show.
+    const grain = mix(texture(set.map, p.div(2.7)).rgb, texture(set.map, p.div(2.7)).level(9).rgb, smoothstep(12, 70, away));
     // three patterns whose sizes never line up, so the picture does not repeat even from high above
     const turned = vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8)));
     const broad = noise(p.div(613)).r.mul(0.5).add(noise(turned.div(171)).g.mul(0.3)).add(noise(p.div(47)).r.mul(0.2));
@@ -200,7 +202,7 @@ export class Desert {
     albedo = mix(albedo, vec3(0.63, 0.5, 0.36), paler.mul(0.32)); // bare limestone shows through
     albedo = albedo.mul(small.crest.mul(0.09).mul(worn).add(1)).mul(deep.mul(-0.3).add(1));
     // dark ash around the fire
-    const ash = smoothstep(1.7, 0.7, length(p.sub(vec2(CAMP.fire.x, CAMP.fire.z))).add(noise(p.mul(0.7)).g.mul(0.5)));
+    const ash = FIRES.map(([x, z]) => smoothstep(1.7, 0.7, length(p.sub(vec2(x, z))).add(noise(p.mul(0.7)).g.mul(0.5)))).reduce((a, b) => a.max(b));
     albedo = mix(albedo, vec3(0.05, 0.043, 0.038), ash.mul(0.75));
     const glint = smoothstep(0.965, 1, noise(p.mul(1.93)).b).mul(smoothstep(9, 2, away)).mul(0.5);
 
