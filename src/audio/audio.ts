@@ -1,6 +1,7 @@
 import { CONFIG } from '../config';
 import { clamp, lerp, rng } from '../core/math';
 import type { WorldId } from '../worlds/types';
+import { airCutoff, bang, crackling, whistle } from '../worlds/fireworks';
 import { brownNoise, crack, impulse, reversed, shatter, whiteNoise } from './synth';
 
 export interface SoundState {
@@ -113,6 +114,10 @@ export class GlobeAudio {
     const broken = shatter(rate);
     add('shatter', broken);
     add('mend', reversed(broken));
+    add('fw-bang', bang(rate, 1));
+    add('fw-pop', bang(rate, 0));
+    add('fw-crackle', crackling(rate));
+    add('fw-whistle', whistle(rate));
     for (let i = 0; i < 3; i++) add(`crack${i}`, crack(rate, 11 + i));
 
     const limiter = c.createDynamicsCompressor();
@@ -455,6 +460,7 @@ export class GlobeAudio {
   /** One-off sounds from things in a world. Position is relative to the camera. */
   cue(name: string, p: Vec, strength = 1): void {
     if (!this.running) return;
+    if (name.startsWith('fw-')) return this.firework(name, p, strength);
     const t = this.ctx!.currentTime;
     const out = this.panner(name === 'whale' ? 16 : 5);
     out.positionX.value = p.x;
@@ -514,6 +520,22 @@ export class GlobeAudio {
         this.song(t, out);
         break;
     }
+  }
+
+  /** A shell far away: the air takes the treble, and the houses answer. The delay is already in the call. */
+  private firework(name: string, p: Vec, strength: number): void {
+    const distance = Math.hypot(p.x, p.y, p.z);
+    const s = this.ctx!.createBufferSource();
+    s.buffer = this.buffers.get(name)!;
+    s.playbackRate.value = 0.88 + this.random() * 0.24;
+    const out = this.panner(90);
+    out.positionX.value = p.x;
+    out.positionY.value = p.y;
+    out.positionZ.value = p.z;
+    s.connect(this.filter('lowpass', airCutoff(distance))).connect(out);
+    out.connect(this.amp(0.55 * strength, this.effects));
+    out.connect(this.amp(0.3 * strength, this.echo));
+    s.start();
   }
 
   /** The new year: a roar that rolls down the street, bells over it, horns somewhere behind. */

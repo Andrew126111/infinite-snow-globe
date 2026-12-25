@@ -12,15 +12,21 @@ import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, 
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
+import { Fireworks } from './fireworks';
 import { barriers } from './newyork/barriers';
 import { Confetti } from './newyork/confetti';
-import { ballDrop, flow, newYear, secondsLeft } from './newyork/midnight';
+import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
 import { skyline } from './newyork/skyline';
 import { TowerLights } from './newyork/tower';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 
 /** When the street folds, as fractions of this world's track. */
 const FOLD = { start: 0.33, full: 0.47, hold: 0.58, end: 0.69 };
+
+/** Seconds this world lasts at walking speed; `main.ts` uses it for the track. */
+export const CITY_SECONDS = 38;
+/** The moment of the show that hangs in the sky: four seconds before its biggest shells. */
+const FREEZE = 52.4;
 
 const globeAt = roomGlobe();
 
@@ -65,6 +71,9 @@ export class CityWorld implements World {
   private readonly scope = new AssetScope();
   private lights!: TowerLights;
   private confetti!: Confetti;
+  private fireworks!: Fireworks;
+  /** world seconds the show has run since it was frozen */
+  private after = 0;
   private readonly flash = new THREE.Vector3();
   /** world seconds lost while time stood still */
   private lost = 0;
@@ -108,6 +117,10 @@ export class CityWorld implements World {
     await ctx.breathe();
     this.lights = new TowerLights(space, newYear(new Date()));
     this.far.add(this.lights.group, skyline(space));
+    await ctx.breathe();
+    this.fireworks = new Fireworks('new-york', ctx.gpu.level, { origin: [0, 0, -430], scale: 1.4 });
+    this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
+    this.far.add(this.fireworks.group);
     await ctx.breathe();
     const fence = barriers(scope, space);
     scene.add(fence.core);
@@ -255,12 +268,32 @@ export class CityWorld implements World {
     // the room's window is all you see at the end, so the street may go quiet by then
     const party = left === 0 ? 1 : 0;
     this.space.beacon.value.set(1, 0.56, 0.22).multiplyScalar(f.presence * (0.85 + 0.75 * party));
+    this.fireSky(f, t, dt, inside);
     this.space.flash.value.copy(this.flash);
     const early = 0.3 * smoothstep(0.12, 0.3, t);
     this.confetti.update(dt, inside && t < 0.965 ? Math.min(1, early + party * 0.78 * smoothstep(0, 1.2, this.since)) : 0, f.pose.pos);
     // look up at midnight, and do not rush past it
     this.attention.point.copy(this.lights.ballAt);
     this.attention.weight = inside ? 0.5 * smoothstep(0.66, 0.7, t) * (1 - smoothstep(0.76, 0.81, t)) : 0;
+  }
+  /** Fireworks behind the tower, and how much of their light reaches the street. */
+  private fireSky(f: FrameInfo, t: number, dt: number, inside: boolean): void {
+    const fw = this.fireworks;
+    this.after = t < NIGHT.stop ? 0 : this.after + dt;
+    fw.fade.value = inside ? smoothstep(0.255, 0.275, t) : 0;
+    fw.update(showTime(t, CITY_SECONDS, FREEZE, this.after), f.pose.pos, f.calm);
+    this.flash.copy(fw.lightAmbient.value);
+    const at = fw.lightAt.array as THREE.Vector4[];
+    const colour = fw.lightColour.array as THREE.Vector4[];
+    at.forEach((p, i) => {
+      const c = colour[i]!;
+      const d2 = (p.x - f.pose.pos.x) ** 2 + (p.y - f.pose.pos.y) ** 2 + (p.z - f.pose.pos.z) ** 2 + p.w;
+      this.flash.add(new THREE.Vector3(c.x, c.y, c.z).divideScalar(Math.max(d2, 1)));
+    });
+    // stronger than the real thing: what the eye remembers is the street changing colour
+    this.flash.multiplyScalar((fw.lightPower.value as number) * fw.fade.value * 2.6);
+    // bends over like film, so a big shell lights the street without bleaching it
+    this.flash.divideScalar(1 + 0.6 * Math.max(this.flash.x, this.flash.y, this.flash.z));
   }
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
 
