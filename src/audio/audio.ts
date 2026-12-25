@@ -467,7 +467,7 @@ export class GlobeAudio {
     out.positionY.value = p.y;
     out.positionZ.value = p.z;
     out.connect(this.amp(strength, this.effects));
-    if (name === 'whale' || name === 'tram' || name === 'car') out.connect(this.amp(0.8, this.echo));
+    if (name === 'whale' || name === 'tram' || name === 'bus' || name === 'car') out.connect(this.amp(0.8, this.echo));
     switch (name) {
       case 'lamp': {
         const o = this.tone('sawtooth', 100, t, 1.1);
@@ -490,6 +490,10 @@ export class GlobeAudio {
         this.burst('white', t, 1.5, 0.5, f, out);
         break;
       }
+      case 'bus': // two horns that do not quite agree, behind a windscreen
+        for (const [f, d] of [[311, 0], [392, 0.008]] as const) for (const [at, long] of [[0, 0.16], [0.26, 0.5]] as const)
+          this.tone('sawtooth', f, t + at + d, long + 0.1).connect(this.filter('lowpass', 1300)).connect(this.envelope(t + at + d, 0.02, 0.13, long, out));
+        break;
       case 'tram':
         for (const d of [0, 0.34]) this.bell(86, t + d, 0.5, out);
         break;

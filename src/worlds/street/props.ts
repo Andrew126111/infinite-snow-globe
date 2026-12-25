@@ -191,10 +191,10 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
     const from = part === 'core' ? STREET.core - 6 : -STREET.core - 5;
     const to = part === 'core' ? -STREET.core + 4 : -230;
     for (const side of [-1, 1]) for (let z = from; z > to; z -= 13 + random() * 13) if (Math.abs(z - CROSSING.z) > 9) branch(new THREE.Vector3(side * 6.05, 0.1, z), new THREE.Vector3(0, 1, 0), 3.4 + random(), 0.12, 0);
-    // tram wire and the spans that hold it
+    // tram wire and the spans that hold it; New York has had neither for a long time
     const z0 = part === 'core' ? 38 : -38;
     const z1 = part === 'core' ? -38 : STREET.zFar + 30;
-    for (let z = z0; z > z1; z -= 9.5) {
+    if (drowned) for (let z = z0; z > z1; z -= 9.5) {
       const e = Math.max(z1, z - 9.5);
       metal.rod([z, 5.85, 2.35], [(z + e) / 2, 5.74, 2.35], 0.011, 3);
       metal.rod([(z + e) / 2, 5.74, 2.35], [e, 5.85, 2.35], 0.011, 3);
@@ -226,6 +226,7 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
     const iron = new THREE.MeshStandardNodeMaterial();
     space.finish(iron, { albedo: mix(vec3(0.022, 0.026, 0.026), drowned ? vec3(0.15, 0.16, 0.1) : vec3(0.76, 0.82, 0.9), cover), rough: float(0.5), far: part === 'far' });
     for (const [m, mat] of [[wood, bark], [metal, iron]] as const) {
+      if (m.empty) continue;
       const mesh = new THREE.Mesh(m.build(), mat);
       mesh.castShadow = mesh.receiveShadow = true;
       g.add(mesh);

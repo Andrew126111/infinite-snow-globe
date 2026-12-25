@@ -24,7 +24,7 @@ export const STREET = {
 } as const;
 
 /** The tower with the countdown, where the avenue splits. Width, depth and z of its middle, metres. */
-export const TOWER = { z: -192, w: 9.4, d: 14 } as const;
+export const TOWER = { z: -192, w: 8.8, d: 14 } as const;
 
 /** Radius of the round plate the model stands on, metres. */
 export const DISC = 39.2;
@@ -70,6 +70,8 @@ export class StreetSpace {
   readonly beacon = uniform(new THREE.Vector3());
   /** light from the sky: fireworks */
   readonly flash = uniform(new THREE.Vector3());
+  /** cool light of all the big screens round the square */
+  readonly screens = uniform(new THREE.Vector3());
   /** paper lying on the ground, 0..1 */
   readonly litter = uniform(0);
   readonly moon = new THREE.DirectionalLight(new THREE.Color(0.5, 0.66, 1), 0.6);
@@ -127,7 +129,10 @@ export class StreetSpace {
   }
   private tilt(p: N): N {
     const d = max(this.curlStart.sub(p.z), 0);
-    return this.lean.mul(smoothstep(0, 70, d)).mul(sign(p.x)).mul(step(STREET.front - 0.4, abs(p.x)));
+    // the house and whatever hangs on it above the lamps: fire escapes, the people on them, signs
+    const ax = abs(p.x);
+    const part = max(step(STREET.front - 0.4, ax), step(STREET.front - 2.6, ax).mul(step(6.9, p.y)));
+    return this.lean.mul(smoothstep(0, 70, d)).mul(sign(p.x)).mul(part);
   }
 
   /** Moves a point from the flat street to the folded one. */
@@ -298,6 +303,9 @@ export class StreetSpace {
     if (!this.sea) {
       total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
       total.addAssign(this.flash.mul(f).mul(smoothstep(0.05, 0.5, bounce.y)));
+      // the screens hang everywhere round the square, so their light has no direction, only a place
+      const square = smoothstep(-74, -122, p.z).mul(smoothstep(-232, -204, p.z)).mul(exp(p.y.max(0).mul(-0.022)));
+      total.addAssign(albedo.mul(this.screens).mul(square).mul(n.y.mul(0.2).add(n.z.mul(0.25)).add(0.7)));
       const to = vec3(0, 21, TOWER.z + 8).sub(p).toVar();
       const gap2 = dot(to, to).toVar();
       const front = smoothstep(0, 4, to.z.negate());

@@ -31,7 +31,7 @@ You need Node 22 or newer. Click or press a key once and the sound starts.
 | Travel, dive, go back | scroll | swipe up / down | `W` `S` or `↑` `↓` |
 | Look around | drag | swipe sideways | `A` `D` or `←` `→` |
 | Pick up and shake the globe | drag the globe | drag the globe | |
-| Touch things (people, lamps, cars, windows, the tram, fish) | click | tap | |
+| Touch things (people, lamps, cars, windows, the bus, fish) | click | tap | |
 | Let your own giant hand shake the world | click the sky | tap the sky | `Space` |
 | Go straight in | | | `Enter` |
 | Mute | button | button | `M` |
@@ -106,7 +106,7 @@ Full cost of one frame on an Apple M2 at laptop sharpness (1440 × 810 at 2x, me
 | --- | --- | --- | --- | --- |
 | 11 ms | 19.5 ms | 22 ms | 21 ms | 12 ms |
 
-That test finishes each frame before it starts the next. A browser overlaps them, and then the impact takes 15.7 ms at worst. New York, with up to 800 people and the fireworks, takes 12.5 to 15.4 ms that way.
+That test finishes each frame before it starts the next. A browser overlaps them, and then the impact takes 15.7 ms at worst. New York, with up to 800 people and the fireworks, takes 11.5 to 14.7 ms that way.
 
 The impact was 95 ms at first. The big savings: whole and flying glass are separate draws, the lens blurs only what is blurry, and globes out of sight are not drawn. Worlds are built in 5 ms slices between frames, so loading does not freeze the picture. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
 

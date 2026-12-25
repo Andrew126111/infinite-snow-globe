@@ -20,7 +20,7 @@ function snowHeight(p: N): N {
 }
 
 /** Everything drawn on the road by the night: wheel tracks, tram rails, footprints, slush and puddles. */
-function groundLayers(p: N): { snow: N; wet: N; rail: N; dent: N } {
+function groundLayers(p: N, rails: boolean): { snow: N; wet: N; rail: N; dent: N } {
   const x = p.x;
   const z = p.z;
   const ax = abs(x);
@@ -29,8 +29,8 @@ function groundLayers(p: N): { snow: N; wet: N; rail: N; dent: N } {
   const wheel = abs(abs(x.sub(lane).add(wander)).sub(0.74));
   const track = smoothstep(0.27, 0.1, wheel.add(noise(p.xz.mul(0.32)).g.sub(0.5).mul(0.22)));
   const onRoad = smoothstep(STREET.road, STREET.road - 0.5, ax);
-  const rail = smoothstep(0.045, 0.032, abs(abs(x.sub(2.35)).sub(0.72))).mul(onRoad);
-  const railBed = smoothstep(0.3, 0.12, abs(abs(x.sub(2.35)).sub(0.72)));
+  const rail = smoothstep(0.045, 0.032, abs(abs(x.sub(2.35)).sub(0.72))).mul(rails ? onRoad : float(0));
+  const railBed = rails ? smoothstep(0.3, 0.12, abs(abs(x.sub(2.35)).sub(0.72))) : float(0);
   const patches = smoothstep(0.42, 0.62, noise(p.xz.mul(0.026)).r.add(noise(p.xz.mul(0.13)).g.mul(0.3)).sub(0.12));
   // people walked here: alternating prints along two lines on each pavement
   let prints: N = float(0);
@@ -76,7 +76,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
   const make = (far: boolean): THREE.MeshStandardNodeMaterial => {
     const m = new THREE.MeshStandardNodeMaterial();
     const p = space.flat;
-    const layers = groundLayers(p);
+    const layers = groundLayers(p, drowned);
     const st = p.xz;
     const ax = abs(p.x);
     const onWalk = step(STREET.road, ax);
@@ -112,7 +112,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     return m;
   };
   // the dent depth is needed in the vertex stage too, from the raw position there
-  const layers2 = (q: N): N => groundLayers(q).dent;
+  const layers2 = (q: N): N => groundLayers(q, drowned).dent;
 
   const strip = (z0: number, z1: number, mat: THREE.Material, dense: boolean): THREE.Mesh => {
     const xs: number[] = [];

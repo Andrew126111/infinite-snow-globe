@@ -19,6 +19,7 @@ The whale is halfway through the Drowned city. Click it.
 - **Speed:** New York with its crowd stays under 16.7 ms per frame in my measurements. Only your eyes on a real screen can confirm it.
 - **Nobody has heard the sound.** Tests show it plays, doesn't clip and mutes. Whether it is beautiful is up to your ears.
 - **No real phone was used,** only a phone-sized window on this Mac.
+- **New York against the real thing:** compare it with the three photographs linked in `src/worlds/newyork/REFERENCE.md`. That file also lists what differs on purpose.
 - The people in New York look good from a few metres away, but not close to their faces.
 - During the crack, edges inside the glass look slightly jagged.
 - "High" quality (200,000 flakes) is never picked automatically. Choose it in the settings.

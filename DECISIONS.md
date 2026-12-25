@@ -25,7 +25,10 @@
 - **The city beyond the globe rises out of the snow, house by house**: it used to fade in as a dot pattern, and the curved glass magnified the dots.
 - **Everything that adds light uses `GLOW`** (`src/materials/glow.ts`): three's additive blending also makes the glow's whole square solid, which showed as black blocks behind the glass.
 - **Snow city became New York in the last minute of the year** (asked for): you are the clock, so the seconds only pass while you travel. At "1" everything hangs still while the street folds, and midnight strikes when it lies flat again.
-- **The tower is invented**, with lamps and limestone, not a copy of a real billboard building: it fits the old street, and it hangs down towards you when the street folds.
+- **New York is Times Square now** (asked for: match the real places). The tower follows One Times Square, a slim front of stacked screens, at about half its height so that it still fits inside the folded street. This replaces the invented limestone tower. What is real, estimated or invented is in `src/worlds/newyork/REFERENCE.md`.
+- **Every advert is invented** and drawn in code (`newyork/adverts.ts`): no real brands, and no photograph is used for anything but looking.
+- **The tram became a bus, and rails and wires are gone**: New York has no trams. The drowned city keeps its tram.
+- **The brick houses stay**: the fold needs a street narrow enough to see both sides. The high-rises stand behind them.
 - **Calm mode replaces every blink with a slow fade** (lamp, car alarm, window, desk lamp), and also removes motion blur and impact shake.
 - **Crowd pens stand in the parking lanes**, with taxis and food carts between them: an empty road filled the lower half of most pictures.
 - **Six small crowds instead of one big one**: only the stretches of street near the camera are drawn and updated.

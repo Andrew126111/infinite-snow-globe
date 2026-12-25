@@ -26,6 +26,7 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - [x] **7 Make your own globe**: name on the brass plate, message in bulb letters over the street that crumble into snow, everything in the link.
 - [x] **New York**: tower with a countdown, a ball, skyline, confetti, a frozen last second, midnight, a furnished apartment.
 - [x] **New York, full**: crowd, fireworks, taxis, food carts, lit shops, people on fire escapes, police, a stage, paper on the road.
+- [x] **New York, matched to photographs**: Times Square's tower front, about 40 screens with invented adverts, high-rises, bus, steam pipes; compared from three viewpoints.
 - [x] **Polish**: first picture 1.5 s, lit skylights and clean roofs in the fold, sharper phones, softer dissolve in the dive, calm mode without blinking, README and MORNING.md.
 
 ## Notes
@@ -34,7 +35,8 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - Found and fixed: every lap leaked 50 textures and one globe. Models are now loaded once per world and freed with it; the visitor test goes round twice and compares.
 - Nobody has LISTENED to the sound yet. Tests only prove it plays, does not clip and mutes.
 - Load times are measured on the production build with `npm run load`. The dev server sends 25 MB of unminified code and says nothing about real visits.
-- Low, medium and high all run without console errors. At real laptop sharpness the impact took 95 ms per frame; it is 19.5 ms now (`npm run perf`), or 15.7 ms with overlapping frames as in a browser. New York with everything in it takes 12.5-15.4 ms that way.
+- Low, medium and high all run without console errors. At real laptop sharpness the impact took 95 ms per frame; it is 19.5 ms now (`npm run perf`), or 15.7 ms with overlapping frames as in a browser. New York with everything in it takes 11.5-14.7 ms that way.
+- Riding the first dive for real shows 60 fps with two or three single stalls of 50-100 ms, at the same places before and after the screens were added. In New York itself some rides were smooth and some had 50 ms frames while the next world loads. Not solved.
 
 ## What's next
 A real-screen check (list in `MORNING.md`), then the next cities. Nothing is known to be broken.
