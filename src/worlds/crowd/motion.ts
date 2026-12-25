@@ -49,55 +49,71 @@ export function movePerson(p: Person, m: Mood): void {
     swing = walk(p, m);
     pose.lean = 0.045 + 0.03 * r2 - 0.09 * p.look;
   } else {
-    // standing: weight wanders from one leg to the other, feet stay where they are
-    const shift = Math.sin(beat * 0.55) + 0.45 * Math.sin(beat * 1.27 + r3 * 9);
-    const lean = clamp(shift * 1.1, -1, 1);
+    // Standing. Weight rests on one leg for a while: that hip is high and pushed out, the other knee
+    // is loose with its foot further out, and the shoulders tilt the other way. Feet never move, so
+    // everybody has one side they prefer.
+    const leg = r3 < 0.5 ? -1 : 1;
+    const lean = leg * lerp(0.95, -0.15, smoothstep(0.35, 0.9, Math.sin(beat * 0.33 + r1 * 20))) * (1 - 0.7 * joy) + 0.08 * Math.sin(beat * 1.3 + r3 * 9);
     const tempo = calm ? 3.2 : 6.6 + 2.4 * r1;
     bounce = joy * (0.5 + 0.5 * Math.sin(time * tempo + r0 * 30)) * (calm ? 0.35 : 1);
-    pose.swayX = lean * 0.032;
-    pose.hipY = BODY.hip * 0.985 - 0.014 * Math.abs(lean) - 0.022 * joy + bounce * 0.05;
-    pose.hipRoll = lean * 0.05;
-    pose.hipYaw = 0.07 * Math.sin(beat * 0.31 + 2);
-    pose.lean = 0.02 + 0.06 * (r2 - 0.4) - 0.11 * p.look + 0.008 * Math.sin(beat * 2.6);
-    pose.chestYaw = pose.hipYaw * 1.6 + 0.08 * Math.sin(beat * 0.43 + r4 * 8);
-    pose.chestRoll = -lean * 0.035;
-    const wide = 0.085 + 0.06 * r3;
+    pose.swayX = lean * 0.052;
+    pose.hipY = BODY.hip * 0.98 - 0.01 * Math.abs(lean) - 0.022 * joy + bounce * 0.05;
+    pose.hipRoll = lean * 0.105;
+    pose.hipYaw = -leg * 0.1 * r4 + 0.05 * Math.sin(beat * 0.31 + 2);
+    pose.lean = 0.015 + 0.085 * (r2 - 0.35) - 0.12 * p.look + 0.008 * Math.sin(beat * 2.6);
+    pose.chestRoll = -lean * 0.06;
     const heel = bounce * 0.32; // up on the toes at the top of each bounce
     for (let k = 0; k < 2; k++) {
       const foot = k ? pose.footR : pose.footL;
       const side = k ? -1 : 1;
-      foot[0] = side * wide;
+      const loose = side === leg ? 0 : 1;
+      foot[0] = side * (0.06 + loose * (0.045 + 0.06 * r2));
       foot[1] = BODY.ankle * Math.cos(heel) + BODY.ball * Math.sin(heel);
-      foot[2] = (k ? r4 - 0.5 : 0.5 - r4) * 0.26 + BODY.ball * (1 - Math.cos(heel)) + BODY.ankle * Math.sin(heel);
+      foot[2] = loose * (0.03 + 0.14 * r1) + BODY.ball * (1 - Math.cos(heel)) + BODY.ankle * Math.sin(heel);
       foot[3] = heel;
-      foot[4] = side * (0.12 + 0.2 * r1);
+      foot[4] = side * (0.08 + loose * (0.12 + 0.4 * r4));
     }
   }
 
-  // head
-  const wander = Math.sin(beat * 0.37 + r2 * 20) * 0.6 + Math.sin(beat * 0.83 + r4 * 30) * 0.4;
-  pose.headYaw = pose.chestYaw * 0.4 + wander * (p.lane ? 0.3 : 0.5) * (1 - 0.6 * p.look);
-  pose.headPitch = -0.05 + 0.05 * Math.sin(beat * 0.6 + r3 * 12) + p.look * (0.3 + 0.24 * r4);
+  // Head. People look at one thing for some seconds, then turn to the next: their friend, the sky,
+  // something down the street. The chest follows part of the way.
+  const turns = time * (0.16 + 0.12 * r1) + r2 * 70;
+  const thing = Math.floor(turns);
+  const gaze = lerp(target(p, thing), target(p, thing + 1), smoothstep(0.82, 1, turns - thing)) * (1 - 0.65 * Math.max(joy, p.look * 0.5));
+  if (!p.lane) pose.chestYaw = pose.hipYaw * 1.4 + gaze * 0.32;
+  pose.headYaw = pose.chestYaw + clamp(gaze * (p.lane ? 0.5 : 0.68), -0.95, 0.95);
+  pose.headPitch = -0.06 - 0.08 * r4 + 0.05 * Math.sin(beat * 0.6 + r3 * 12) + p.look * (0.34 + 0.26 * r4);
+  // whoever talks nods along
+  const talking = p.chatting ? smoothstep(0.1, 0.5, Math.sin(time * 0.5 + r0 * 40)) * (1 - joy) : 0;
+  pose.headPitch += talking * 0.05 * Math.sin(time * 4.1 + r1 * 9);
 
   // hands: start from where they rest, then let each mood pull them somewhere else
   const rock = Math.sin(beat * 0.9) * 0.012;
   for (let k = 0; k < 2; k++) {
     const hand = k ? pose.handR : pose.handL;
     const side = k ? -1 : 1;
-    hand[0] = side * 0.235;
+    hand[0] = side * (0.225 + 0.025 * (k ? r1 : r4));
     // walking: arm and leg of the same side swing against each other
     hand[1] = 0.885 + 0.035 * swing * swing;
-    hand[2] = 0.045 + rock - side * swing * 0.19;
-    if (p.resting === 'pockets') to(hand, side, 0.15, 1.0, 0.005, 1); // the hand itself disappears into the coat
-    else if (p.resting === 'clasped') to(hand, side, 0.045, 1.13 + rock, 0.235, 1);
+    hand[2] = 0.02 + 0.05 * (k ? r3 : r2) + rock - side * swing * 0.19;
+    const rest = p.resting[k]!;
+    if (rest === 'pocket') to(hand, side, 0.17, 0.97, 0.035, 1); // the hand itself disappears into the cloth
+    else if (rest === 'clasped') to(hand, side, 0.09, 0.99 + rock, 0.2, 1);
+    else if (rest === 'crossed') to(hand, side, -0.03, 1.185 + (k ? 0.03 : 0) + rock, k ? 0.2 : 0.165, 1); // hands end up on the other arm
+    else if (rest === 'hip') to(hand, side, 0.235, 1.03, 0.0, 1);
+    else if (rest === 'strap') to(hand, side, 0.1, 1.27, 0.19, 1);
+    // someone who talks uses a hand
+    if (talking > 0 && k === (r2 < 0.5 ? 0 : 1)) to(hand, side, 0.2 + 0.06 * Math.sin(time * 2.7 + r0 * 9), 1.16 + 0.07 * Math.sin(time * 3.7 + r4 * 9), 0.27, talking);
     // cheering: some raise both arms, some one, some clap their hands in front of them
     const eager = p.spirit * 0.75 + r3 * 0.35;
     const mine = k === 0 ? smoothstep(0.42, 0.55, eager) : smoothstep(0.18, 0.3, eager);
-    const up = smoothstep(0.15, 0.75, joy) * mine;
+    // each has their own moment, so few arms are ever halfway up
+    const from = 0.1 + 0.4 * r1;
+    const up = smoothstep(from, from + 0.22, joy) * mine;
     const pump = bounce * 0.06 + 0.03 * Math.sin(time * (calm ? 1.6 : 4 + r1 * 2) + k * 1.4 + r2 * 20);
     to(hand, side, 0.14 + 0.32 * r4, 1.62 + 0.28 * (k ? r0 : r3) + pump, 0.05 + 0.25 * r2, up);
-    const clap = smoothstep(0.2, 0.6, joy) * (1 - mine) * (p.holds === 'nothing' ? 1 : 0);
-    to(hand, side, 0.055 + 0.05 * Math.abs(Math.sin(time * (calm ? 2 : 6) + r0 * 9)), 1.27, 0.3, clap);
+    const clap = smoothstep(from, from + 0.2, joy) * (1 - mine) * (p.holds === 'nothing' ? 1 : 0);
+    to(hand, side, 0.105 + 0.05 * Math.abs(Math.sin(time * (calm ? 2 : 6) + r0 * 9)), 1.27, 0.3, clap);
   }
   const right = pose.handR;
   if (p.holds === 'phone') {
@@ -122,6 +138,15 @@ export function movePerson(p: Person, m: Mood): void {
   }
 }
 
+/** Direction of the n-th thing someone looks at, radians from straight ahead. */
+function target(p: Person, n: number): number {
+  const s = Math.sin(n * 127.1 + p.index * 311.7) * 43758.5453;
+  const chance = s - Math.floor(s);
+  if (p.friend !== null && chance < (p.chatting ? 0.8 : 0.42)) return clamp(p.friend, -1.4, 1.4);
+  const t = Math.sin(n * 269.5 + p.index * 183.3) * 28001.83;
+  return (t - Math.floor(t) - 0.5) * (p.lane ? 1.1 : 2);
+}
+
 /**
  * Places someone on their lane and both feet on the ground, from the time alone: nothing is added up
  * from frame to frame, so time can slow down, stop or jump. Returns the arm swing, -1..1.
@@ -132,6 +157,8 @@ function walk(p: Person, m: Mood): number {
   const walked = lane.speed * m.time;
   const along = (((p.along + walked) % lane.length) + lane.length) % lane.length;
   const cycle = (((p.phase + walked / p.stride) % 1) + 1) % 1;
+  // open paths: dissolve over the last metres and gather again at the other end
+  p.fade = lane.closed ? 1 : clamp(Math.min(along - 0.2, lane.length - 0.2 - along) / FADE);
   lane.sample(along, spot);
   p.x = spot[0]!;
   p.z = spot[1]!;
@@ -191,6 +218,8 @@ function walk(p: Person, m: Mood): number {
   return swing;
 }
 const SOFT = 90;
+/** metres it takes to appear or leave */
+const FADE = 2.6;
 const turnBetween = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** A sparkler burns down, and after a while its owner lights another one. */

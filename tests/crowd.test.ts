@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { bodyGeometry } from '../src/worlds/crowd/body';
+import { bodyGeometry, type Outfit } from '../src/worlds/crowd/body';
 import { castPeople, type CastOptions } from '../src/worlds/crowd/cast';
 import { Crowd, CROWD_QUALITY } from '../src/worlds/crowd/crowd';
 import { movePerson } from '../src/worlds/crowd/motion';
@@ -109,9 +109,26 @@ describe('crowd', () => {
     crowd.dispose();
   });
 
+  it('lets walkers on an open path fade out before they jump back to its start', () => {
+    const walkers = castPeople({ ...options, areas: [], paths: [{ points: [[0, 0], [0, 30]], width: 3 }] });
+    let jumps = 0;
+    for (const p of walkers) {
+      let last = { z: 0, fade: 0 };
+      for (let i = 0; i < 2400; i++) {
+        movePerson(p, { ...mood, time: i / 30 });
+        if (i && Math.abs(p.z - last.z) > 5) {
+          jumps++;
+          expect(Math.max(p.fade, last.fade)).toBe(0);
+        } else if (i) expect(Math.abs(p.fade - last.fade)).toBeLessThan(0.05);
+        last = { z: p.z, fade: p.fade };
+      }
+    }
+    expect(jumps).toBeGreaterThan(10);
+  });
+
   it('stays inside its triangle budget', () => {
-    const count = (outfit: 'winter' | 'warm', fine: boolean): number => bodyGeometry(outfit, fine).index!.count / 3;
+    const count = (outfit: Outfit, fine: boolean): number => bodyGeometry(outfit, fine).index!.count / 3;
     const { most, near } = CROWD_QUALITY.high;
-    for (const outfit of ['winter', 'warm'] as const) expect(near * count(outfit, true) + (most - near) * count(outfit, false)).toBeLessThan(345_000);
+    for (const outfit of ['winter', 'mild', 'warm'] as const) expect(near * count(outfit, true) + (most - near) * count(outfit, false)).toBeLessThan(345_000);
   });
 });

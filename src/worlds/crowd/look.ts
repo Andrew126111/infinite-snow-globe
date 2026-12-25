@@ -1,21 +1,22 @@
 import * as TSL from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import {
-  type N, Fn, abs, attribute, cameraViewMatrix, clamp, cross, dFdx, dFdy, dot, exp, faceDirection, float, floor, fract, hash, int, length, max, mix, mod, normalLocal, normalView,
-  min, normalize, positionLocal, positionView, pow, sign, sin, smoothstep, step, uv, uniform, uniformArray, varyingProperty, vec2, vec3, vec4, atan, cos,
+  type N, Discard, Fn, If, abs, attribute, cameraViewMatrix, clamp, cross, dFdx, dFdy, dot, exp, faceDirection, float, floor, fract, hash, int, interleavedGradientNoise, length, max, mix, mod, normalLocal, normalView,
+  min, normalize, positionLocal, positionView, pow, screenCoordinate, sign, sin, smoothstep, step, uv, uniform, uniformArray, varyingProperty, vec2, vec3, vec4, atan, cos,
 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
-import { ANCHOR, PAINT, PART, PHONE_AT, SPARK_AT, WEAR, type Outfit } from './body';
+import { ANCHOR, PAINT, PART, PHONE_AT, SPARK_AT, STYLE, WEAR, type Outfit } from './body';
 import { LOOK_COLUMNS } from './cast';
-import { BONE, BONES, REST } from './pose';
+import { BODY, BONE, BONES, REST } from './pose';
 
 const { textureLoad, ivec2 } = TSL as unknown as Record<string, N>;
 
-/** columns of the live table: two per bone, then place and state */
-export const LIVE_COLUMNS = BONES * 2 + 2;
+/** columns of the live table: two per bone, then place, state and extra */
+export const LIVE_COLUMNS = BONES * 2 + 3;
 const PLACE = BONES * 2;
 const STATE = PLACE + 1;
+const EXTRA = PLACE + 2;
 
 /** Lets a world bend and light the crowd its own way. All functions are called while a shader is being built. */
 export interface CrowdLighting {
@@ -93,14 +94,57 @@ function reader(tables: Tables) {
 export const SPARK_COLOR = [1, 0.62, 0.27] as const;
 const PHONE_COLOR = [0.62, 0.78, 1] as const;
 
-/** Clothes, skin and hair of everybody, in one material. */
-export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: CrowdLighting): THREE.MeshStandardNodeMaterial {
+/**
+ * 0..1 where hair grows on a head, from the place on the skull: over the forehead, down in front of
+ * the ear, round it, and down to the neck. Used to colour the head and to push the hair out.
+ */
+const hairline = (q: N, rough: N, own: N): N => {
+  const round = abs(atan(q.x, q.z.add(0.005)));
+  const edge = own.mul(0.02).add(1.708)
+    .sub(smoothstep(0.75, 1.25, round).mul(0.082))
+    .add(smoothstep(1.4, 1.62, round).mul(smoothstep(2.0, 1.75, round)).mul(0.03))
+    .sub(smoothstep(1.85, 2.5, round).mul(0.07));
+  return smoothstep(-0.005, 0.007, q.y.sub(edge).add(rough));
+};
+
+/**
+ * Height of a face over the smooth head, metres: what you can still read from six metres. Brow over
+ * deep eye sockets, nose with cheeks beside it, the mouth on its small mound, chin.
+ */
+const faceRelief = (q: N): N => {
+  const x = abs(q.x);
+  const hill = (cx: number, cy: number, w: number, h: number): N => {
+    const d = vec2(x.sub(cx).div(w), q.y.sub(cy).div(h));
+    return exp(dot(d, d).negate());
+  };
+  const ridge = exp(x.div(0.0105).pow(2).negate()).mul(smoothstep(1.66, 1.612, q.y)).mul(smoothstep(1.598, 1.606, q.y));
+  return ridge.mul(0.016)
+    .add(hill(0.024, 1.663, 0.024, 0.008).mul(0.0065))
+    .sub(hill(0.031, 1.645, 0.0165, 0.01).mul(0.011))
+    .add(hill(0.03, 1.642, 0.011, 0.006).mul(0.004))
+    .add(hill(0.046, 1.622, 0.018, 0.014).mul(0.006))
+    .add(hill(0, 1.584, 0.024, 0.014).mul(0.005))
+    .add(hill(0, 1.579, 0.016, 0.004).mul(0.0025))
+    .sub(hill(0, 1.569, 0.015, 0.005).mul(0.004))
+    .add(hill(0, 1.553, 0.018, 0.011).mul(0.006));
+};
+
+/**
+ * Clothes, skin and hair of everybody, in one material.
+ * @param fading for people at the open end of a path: they dissolve into fine dots. Kept out of the
+ * normal material, because throwing pixels away makes a surface slower to draw.
+ */
+export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: CrowdLighting, fading = false): THREE.MeshStandardNodeMaterial {
   const winter = outfit === 'winter';
+  const warm = outfit === 'warm';
   const m = new THREE.MeshStandardNodeMaterial();
   // handed from vertex to fragment
   const vRest = varyingProperty('vec3', 'vCrowdRest');
   const vPaint = varyingProperty('vec3', 'vCrowdPaint');
-  /** part number, darkness in folds, quilted, a random number per person */
+  /** a second colour: hair on a head, what shows at the neck or under an open coat; w = 1 with visible hair, -1 inside a hood */
+  const vSecond = varyingProperty('vec4', 'vCrowdSecond');
+  const vFade = varyingProperty('float', 'vCrowdFade');
+  /** part number, darkness in folds, cut of the garment (beard on a head), a random number per person */
   const vPart = varyingProperty('vec4', 'vCrowdPart');
   const vOwn = varyingProperty('vec3', 'vCrowdOwn');
   /** how much a surface faces up, before the world bends */
@@ -116,11 +160,16 @@ export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: 
     const coat = row.looks(float(PAINT.coat));
     const legs = row.looks(float(PAINT.trousers));
     const wear = row.looks(float(PAINT.head)).w.toVar();
-    const female = row.looks(float(PAINT.skin)).w.toVar();
-    const quilt = row.looks(float(PAINT.scarf)).w;
+    const skin = row.looks(float(PAINT.skin)).toVar();
+    // one number for both: above zero a female figure, below zero a beard
+    const female = max(skin.w, 0).toVar();
+    const style = row.looks(float(PAINT.scarf)).w.toVar();
+    const quilt = step(abs(style.sub(STYLE.quilted)), 0.5);
     const sleeve = row.looks(float(PAINT.hair)).w;
     const bulk = row.looks(float(PAINT.shoe)).w;
-    const packed = row.looks(float(PAINT.glove)).w;
+    const glove = row.looks(float(PAINT.glove)).toVar();
+    const packed = glove.w;
+    const wears = (bit: number): N => mod(floor(wear.div(bit)), 2);
 
     const p = positionLocal.toVar();
     const n = normalLocal.toVar();
@@ -137,29 +186,62 @@ export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: 
     const chest = smoothstep(1.2, 1.4, p.y);
     p.x.mulAssign(float(1).sub(female.mul(trunk).mul(chest.mul(0.09).add(waist.mul(0.1)))));
     p.addAssign(vec3(n.x, 0, n.z).mul(bulk.mul(0.045).mul(trunk.mul(smoothstep(1.46, 1.2, p.y).mul(0.75).add(0.25))).add(cloth.mul(bulk).mul(0.012)).add(quilt.mul(0.012).mul(step(part, 1.5)))));
-    if (!winter) p.addAssign(vec3(n.x, 0, n.z).mul(trunk).mul(below.mul(long)).mul(max(coat.w.sub(0.5), 0)).mul(0.13));
+    if (!winter) p.addAssign(vec3(n.x, 0, n.z).mul(trunk).mul(below.mul(long)).mul(max(coat.w.sub(0.5), 0)).mul(warm ? 0.12 : 0.03));
     // squeezing keeps the wide hem of a long coat, so short ones are drawn in again
-    const draw = float(1).sub(is(1).mul(smoothstep(0, 0.12, below)).mul(long.oneMinus().clamp(0, 1)).mul(winter ? 0.13 : 0.2));
+    const draw = float(1).sub(is(1).mul(smoothstep(0, 0.12, below)).mul(long.oneMinus().clamp(0, 1)).mul(warm ? 0.1 : winter ? 0.13 : 0.16));
     p.x.mulAssign(draw);
     p.z.mulAssign(draw);
+    // short sleeves and shorts stand away from the arm or leg, squeezing had made them tight
+    const loose = float(1).add(long.oneMinus().clamp(0, 1).mul(is(2).mul(0.32).mul(smoothstep(0, 0.2, below)).add(is(3).mul(0.38).mul(smoothstep(0.14, 0.34, below)))));
+    const middle = sign(p.x).mul(mix(float(BODY.hipX), float(BODY.shoulderX), step(1.0, anchor)));
+    p.assign(mix(p, vec3(middle.add(p.x.sub(middle).mul(loose)), p.y, p.z.mul(loose)), is(2).add(is(3))));
+    // a robe falls straighter than a coat
+    const straight = float(1).sub(trunk.mul(step(abs(style.sub(STYLE.robe)), 0.5)).mul(smoothstep(0, 0.6, below)).mul(0.13));
+    p.x.mulAssign(straight);
+    p.z.mulAssign(straight);
     // legs and arms get thinner where clothes cover them, so they do not poke through when they bend
     const kind = (k: number): N => step(abs(part.sub(k)), 0.5);
     const hemAt = float(ANCHOR[1]).sub(coat.w.mul(ANCHOR[1] - 0.452));
-    const under = kind(PART.trousers).mul(smoothstep(-0.02, 0.05, p.y.sub(hemAt)));
+    const under = kind(PART.trousers).mul(smoothstep(0.03, 0.1, p.y.sub(hemAt)));
     const cuffAt = float(ANCHOR[2]).sub(sleeve.mul(ANCHOR[2] - 0.862));
     const kneeAt = min(float(ANCHOR[3]).sub(legs.w.mul(ANCHOR[3] - 0.074)), hemAt.max(0.2));
-    const bare = kind(PART.skin).mul(step(p.y, 1.3)).mul(smoothstep(-0.02, 0.04, p.y.sub(mix(kneeAt, cuffAt, step(0.78, p.y)))));
-    // hair is pressed flat by a hat
-    const pressed = kind(PART.hair).add(kind(PART.hairLong)).mul(mod(floor(wear.div(WEAR.hat)), 2)).mul(smoothstep(1.64, 1.68, p.y));
-    p.subAssign(n.mul(pressed.mul(0.016)));
-    p.subAssign(vec3(n.x, 0, n.z).mul(under.mul(0.036).add(bare.mul(0.027))));
+    // 1 = arm, 0 = leg; under long sleeves or trousers the whole limb is covered
+    const isArm = step(0.8, p.y).mul(step(0.125, abs(p.x)));
+    const covered = step(0.9, mix(legs.w, sleeve, isArm));
+    const bare = kind(PART.skin).mul(step(p.y, 1.32)).mul(smoothstep(0.03, 0.1, p.y.sub(mix(kneeAt, cuffAt, isArm))).max(covered));
+    // hair has thickness; a hat presses it flat, a hood hides it
+    const skull = kind(PART.skin).mul(step(1.5, p.y));
+    const free = float(1).sub(wears(WEAR.hood));
+    const flat = wears(WEAR.hat).mul(smoothstep(1.63, 1.67, p.y));
+    p.addAssign(n.mul(skull.mul(hairline(p, float(0), row.state.w)).mul(free).mul(flat.oneMinus()).mul(row.state.w.mul(0.012).add(0.007))));
+    p.subAssign(n.mul(kind(PART.hairLong).mul(flat).mul(0.016)));
+    // an open coat: the strip in the middle lies deeper, on the jumper
+    const gap = smoothstep(0.012, -0.008, abs(p.x.sub(row.state.w.sub(0.5).mul(0.03))).sub(opening(p.y, row.state.w))).mul(step(0.02, p.z)).mul(trunk).mul(step(abs(style.sub(STYLE.open)), 0.5));
+    p.z.subAssign(gap.mul(0.018));
+    p.subAssign(vec3(n.x, 0, n.z).mul(under.mul(0.044)));
+    // covered skin is pulled in towards the middle of the limb, to a third of its thickness
+    const limb = sign(p.x).mul(mix(float(BODY.hipX), float(BODY.shoulderX), isArm));
+    p.assign(mix(p, vec3(limb.add(p.x.sub(limb).mul(0.35)), p.y, p.z.mul(0.35)), bare));
     vRest.assign(p);
     // 3. pose: every vertex follows one or two bones
     const toB = smoothstep(rig.z.add(rig.w), rig.z.sub(rig.w), p.y).mul(fit.y).toVar();
-    const moved = mix(row.bone(rig.x, p), row.bone(rig.y, p), toB).toVar();
-    const facing = normalize(mix(row.spin(rig.x, n), row.spin(rig.y, n), toB)).toVar();
+    const moved = vec3(0).toVar();
+    const facing = vec3(0).toVar();
+    If(fit.y.greaterThan(1.5), () => {
+      // Skirt of a coat, dress or robe: from the hips down more and more thigh. Left and right thigh
+      // blend across the front, so in the middle the cloth hangs between them.
+      const across = smoothstep(0.12, -0.12, p.x);
+      const legs = smoothstep(0.97, 0.74, p.y).mul(0.92).toVar();
+      moved.assign(mix(row.bone(float(BONE.pelvis), p), mix(row.bone(float(BONE.thighL), p), row.bone(float(BONE.thighR), p), across), legs));
+      facing.assign(mix(row.spin(float(BONE.pelvis), n), mix(row.spin(float(BONE.thighL), n), row.spin(float(BONE.thighR), n), across), legs));
+    }).Else(() => {
+      moved.assign(mix(row.bone(rig.x, p), row.bone(rig.y, p), toB));
+      facing.assign(mix(row.spin(rig.x, n), row.spin(rig.y, n), toB));
+    });
+    facing.assign(normalize(facing));
     // 4. what this person does not wear shrinks to a point inside the body
-    const worn = max(mod(floor(wear.div(max(info.z, 1))), 2), step(info.z, 0.5));
+    const worn = max(mod(floor(wear.div(max(info.z, 1))), 2), step(info.z, 0.5)).toVar();
+    worn.mulAssign(float(1).sub(kind(PART.skin).mul(step(p.y, 1.32)).mul(covered)));
     moved.assign(mix(row.live(float(BONE.chest * 2 + 1)).xyz, moved, worn));
 
     // light of the phone or sparkler in this person's own hand
@@ -176,7 +258,11 @@ export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: 
     vPaint.assign(paint.xyz);
     // people who stand packed together shade each other from the waist down
     const crowdShade = float(1).sub(packed.mul(0.6).mul(smoothstep(1.35, 0.35, moved.y)));
-    vPart.assign(vec4(part, info.w.mul(crowdShade), quilt, row.state.w));
+    const onHead = kind(PART.skin);
+    const hair = row.looks(float(PAINT.hair)).xyz;
+    vSecond.assign(vec4(mix(warm ? skin.xyz : glove.xyz, hair, onHead), free.mul(2).sub(1)));
+    vPart.assign(vec4(part, info.w.mul(crowdShade), mix(style, max(skin.w.negate(), 0), onHead), row.state.w));
+    vFade.assign(row.live(float(EXTRA)).x);
     vUp.assign(worldN.y);
     lighting.bend?.flat?.assign(world);
     normalLocal.assign(lighting.bend?.normal?.(worldN, world) ?? worldN);
@@ -188,45 +274,81 @@ export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: 
   // ------------------------------------------------------------------ cloth relief
   // Height of the surface in metres, read from the shared noise texture: folds, knit and quilting.
   const q = vRest;
+  const isHead = at(PART.skin).mul(step(1.5, q.y));
+  const styled = (k: number): N => at(PART.coat).mul(step(abs(vPart.z.sub(k)), 0.5));
   const round = vec2(atan(q.x, q.z).mul(0.11), q.y);
-  const folds = noise(round.mul(vec2(2.1, 0.7)).add(seed)).r.sub(0.5).mul(0.034).add(noise(vec2(q.x.add(q.z.mul(0.6)).mul(0.9), q.y.mul(1.5)).add(seed.mul(3))).r.sub(0.5).mul(0.014));
+  // folds hang: long in height, narrow across
+  const folds = noise(round.mul(vec2(2.4, 0.34)).add(seed)).r.sub(0.5).mul(0.04).add(noise(vec2(q.x.add(q.z.mul(0.6)).mul(0.8), q.y.mul(0.55).add(q.x.mul(0.5))).add(seed.mul(3))).r.sub(0.5).mul(0.012));
   const quiltY = fract(q.y.mul(13.5));
   const tubes = pow(abs(sin(quiltY.mul(Math.PI))).max(0.001), 0.5).mul(0.011);
   const knit = abs(sin(atan(q.x, q.z).mul(26))).mul(0.0016);
   const fabric = at(PART.coat).add(at(PART.sleeve)).add(at(PART.trousers)).clamp(0, 1);
-  const puffy = at(PART.coat).add(at(PART.sleeve)).mul(vPart.z);
+  const puffy = at(PART.coat).add(at(PART.sleeve)).mul(step(abs(vPart.z.sub(STYLE.quilted)), 0.5));
   const woolly = at(PART.hat).add(at(PART.scarf)).add(at(PART.pom)).clamp(0, 1);
-  const hairy = at(PART.hair).add(at(PART.hairLong)).clamp(0, 1);
-  const strands = noise(vec2(atan(q.x, q.z.add(0.01)).mul(1.9), q.y.mul(0.7)).add(seed)).g;
-  const height = folds.mul(fabric).mul(puffy.mul(0.6).oneMinus()).add(tubes.mul(puffy)).add(knit.mul(woolly)).add(folds.mul(0.5).mul(at(PART.scarf).add(at(PART.hood)))).add(strands.mul(0.003).mul(hairy));
+  const strandNoise = noise(vec2(atan(q.x, q.z.add(0.01)).mul(1.9), q.y.mul(0.7)).add(seed)).g;
+  const scalp = isHead.mul(hairline(q, strandNoise.sub(0.5).mul(0.016), seed)).mul(step(0, vSecond.w));
+  const hairy = at(PART.hairLong).add(scalp).clamp(0, 1);
+  // short, slanting creases where cloth bunches: elbows, knees, above the shoe
+  const bends = smoothstep(0.17, 0.02, abs(q.y.sub(BODY.elbow))).mul(at(PART.sleeve)).add(smoothstep(0.16, 0.02, abs(q.y.sub(BODY.knee))).add(smoothstep(0.3, 0.1, q.y)).mul(at(PART.trousers))).clamp(0, 1);
+  const creases = noise(vec2(atan(q.x.sub(sign(q.x).mul(0.13)), q.z).mul(0.16).add(q.y.mul(0.9)), q.y.mul(2.3)).add(seed)).r.sub(0.5).mul(0.05).mul(bends);
+  const strands = strandNoise;
+  const height = folds.mul(fabric).mul(puffy.mul(0.6).oneMinus()).add(tubes.mul(puffy)).add(knit.mul(woolly)).add(folds.mul(0.5).mul(at(PART.scarf).add(at(PART.hood)))).add(strands.mul(0.003).mul(hairy)).add(creases).add(faceRelief(q).mul(isHead).mul(smoothstep(0.03, 0.055, q.z)));
   m.normalNode = bump(height);
 
   // ------------------------------------------------------------------ colour
   const albedo = Fn(() => {
     const c = vPaint.toVar();
-    const weave = noise(vec2(q.x.add(q.z), q.y).mul(2.3).add(seed.mul(7))).g.sub(0.5);
-    c.mulAssign(float(1).add(weave.mul(0.55).mul(fabric)).add(weave.mul(0.35).mul(woolly)));
+    const weave = noise(vec2(q.x.add(q.z), q.y).mul(4.6).add(seed.mul(7))).g.sub(0.5);
+    c.mulAssign(float(1).add(weave.mul(0.2).mul(fabric)).add(weave.mul(0.35).mul(woolly)));
     // the line where a coat is buttoned or zipped, and the seams of quilting
-    const front = at(PART.coat).mul(step(0, q.z)).mul(smoothstep(0.008, 0.002, abs(q.x))).mul(winter ? 1 : step(seed, 0.3));
-    c.mulAssign(float(1).sub(front.mul(0.55)));
+    const ahead = step(0.02, q.z);
+    const line = smoothstep(0.008, 0.002, abs(q.x)).mul(ahead);
+    const closed = winter ? at(PART.coat) : styled(STYLE.quilted).add(styled(STYLE.buttoned)).add(styled(STYLE.robe).mul(smoothstep(1.14, 1.17, q.y)));
+    c.mulAssign(float(1).sub(line.mul(closed).mul(winter ? 0.55 : 0.4)));
+    // an open coat shows the jumper down to the hips and darkness between the legs, its edges throw a small shadow
+    const edge = abs(q.x.sub(seed.sub(0.5).mul(0.03)).add(folds.mul(0.8))).sub(opening(q.y, seed)).toVar();
+    const open = styled(STYLE.open).mul(ahead);
+    c.assign(mix(c, vSecond.xyz.mul(float(1).add(weave.mul(0.4))).mul(smoothstep(0, -0.022, edge).mul(0.6).add(0.4)).mul(smoothstep(0.8, 0.83, q.y).mul(0.9).add(0.1)), open.mul(smoothstep(0.002, -0.002, edge))));
+    if (warm) {
+      // neckline: skin above it, deeper in front
+      const neck = float(1.462).sub(ahead.mul(smoothstep(0.055, 0, abs(q.x))).mul(styled(STYLE.buttoned).mul(0.05).add(0.03)));
+      const shows = at(PART.coat).mul(smoothstep(-0.002, 0.003, q.y.sub(neck)));
+      c.mulAssign(float(1).sub(at(PART.coat).mul(smoothstep(0.012, 0, abs(q.y.sub(neck.sub(0.006))))).mul(0.22)));
+      c.assign(mix(c, vSecond.xyz.mul(0.85), shows));
+      // a few striped or printed shirts
+      const shirt = at(PART.coat).add(at(PART.sleeve)).mul(shows.oneMinus());
+      const stripes = step(0.55, fract(q.y.mul(19))).mul(step(abs(seed.sub(0.12)), 0.06));
+      const print = smoothstep(0.55, 0.62, noise(vec2(q.x.add(q.z.mul(0.5)), q.y).mul(1.6).add(seed)).g).mul(step(abs(seed.sub(0.86)), 0.07));
+      c.assign(mix(c, c.mul(vec3(0.42, 0.45, 0.55)), shirt.mul(stripes.add(print).clamp(0, 1)).mul(0.8)));
+    }
     c.mulAssign(float(1).sub(puffy.mul(smoothstep(0.13, 0.0, quiltY.min(quiltY.oneMinus()))).mul(0.45)));
     // some scarves are striped
     c.assign(mix(c, c.mul(0.35), at(PART.scarf).mul(step(0.62, seed)).mul(step(0.5, fract(q.y.mul(17).add(q.x.mul(3)))))));
-    // hair: darker at the roots, strands
-    c.mulAssign(float(1).add(strands.sub(0.5).mul(1.1).mul(hairy)));
     // a face as seen from six metres: brows, eyes, lips, warmer cheeks
-    const face = at(PART.skin).mul(step(0.02, q.z)).mul(step(1.5, q.y));
+    const face = isHead.mul(step(0.02, q.z));
     const blob = (x: number, y: number, w: number, h: number): N => {
       const d = vec2(abs(q.x).sub(x).div(w), q.y.sub(y).div(h));
       return exp(dot(d, d).negate());
     };
-    c.mulAssign(float(1).sub(face.mul(blob(0.031, 1.643, 0.013, 0.006).mul(0.75).add(blob(0.032, 1.664, 0.017, 0.0045).mul(0.55)).add(blob(0, 1.61, 0.01, 0.005).mul(0.3)).clamp(0, 0.85))));
-    c.assign(mix(c, c.mul(vec3(0.85, 0.5, 0.48)), face.mul(blob(0, 1.585, 0.019, 0.006)).mul(0.75)));
-    c.assign(mix(c, c.mul(vec3(1.12, 0.84, 0.8)), face.mul(blob(0.04, 1.61, 0.02, 0.018).add(blob(0, 1.622, 0.012, 0.012))).mul(winter ? 0.55 : 0.25)));
+    // less light reaches the eye sockets, the sides of the nose, under the nose, lip and chin
+    const hollow = blob(0.029, 1.648, 0.019, 0.012).mul(0.42).add(blob(0.017, 1.612, 0.006, 0.014).mul(0.2)).add(blob(0, 1.6, 0.013, 0.005).mul(0.42)).add(blob(0, 1.57, 0.016, 0.004).mul(0.25)).add(blob(0.05, 1.59, 0.014, 0.02).mul(0.12));
+    c.mulAssign(float(1).sub(face.mul(hollow.clamp(0, 0.7))));
+    c.mulAssign(float(1).sub(face.mul(blob(0.031, 1.645, 0.012, 0.0045).mul(0.7).add(blob(0.031, 1.6635, 0.016, 0.0038).mul(0.6)).clamp(0, 0.85))));
+    c.assign(mix(c, c.mul(vec3(0.82, 0.5, 0.48)), face.mul(blob(0, 1.582, 0.018, 0.0055)).mul(0.7)));
+    c.assign(mix(c, c.mul(vec3(1.12, 0.84, 0.8)), face.mul(blob(0.042, 1.615, 0.02, 0.018).add(blob(0, 1.616, 0.012, 0.01))).mul(winter ? 0.55 : 0.25)));
+    // beard: along the jaw and round the mouth
+    const around = abs(atan(q.x, q.z));
+    const jaw = smoothstep(1.598, 1.58, q.y.sub(smoothstep(0.55, 1.2, around).mul(0.045))).mul(smoothstep(1.5, 1.3, around)).mul(smoothstep(1.53, 1.545, q.y)).mul(blob(0, 1.582, 0.015, 0.005).mul(0.9).oneMinus());
+    c.assign(mix(c, vSecond.xyz.mul(0.9), isHead.mul(jaw).mul(vPart.z.clamp(0, 1)).mul(strands.mul(0.5).add(0.6))));
+    // the rim of a hood or scarf shades the face behind it
+    c.mulAssign(float(1).sub(isHead.mul(step(vSecond.w, 0)).mul(smoothstep(0.55, 1.05, around).max(smoothstep(1.69, 1.715, q.y))).mul(0.6)));
+    // short hair is painted on the head; strands
+    c.assign(mix(c, vSecond.xyz, scalp));
+    c.mulAssign(float(1).add(strands.sub(0.5).mul(1.1).mul(hairy)));
     // the phone: black glass
     c.assign(mix(c, vec3(0.012), at(PART.phone)));
     // snow that stays on hats and shoulders
-    const lies = smoothstep(0.55, 0.9, vUp.add(noise(q.xz.mul(1.7).add(seed)).r.sub(0.5).mul(0.9))).mul(smoothstep(1.2, 1.35, q.y)).mul(at(PART.skin).oneMinus()).mul(at(PART.phone).add(at(PART.stick)).oneMinus()).mul(snow);
+    const lies = smoothstep(0.55, 0.9, vUp.add(noise(q.xz.mul(1.7).add(seed)).r.sub(0.5).mul(0.9))).mul(smoothstep(1.2, 1.35, q.y)).mul(at(PART.skin).mul(scalp.oneMinus()).oneMinus()).mul(at(PART.ear).oneMinus()).mul(at(PART.phone).add(at(PART.stick)).oneMinus()).mul(snow);
     c.assign(mix(c, vec3(0.78, 0.83, 0.9), lies.clamp(0, 0.9)));
     return c.mul(vPart.y);
   })();
@@ -238,12 +360,20 @@ export function bodyMaterial(tables: Tables, outfit: Outfit, snow: N, lighting: 
   const screenLight = vec3(...PHONE_COLOR).mul(picture).mul(screen).mul(2.4);
 
   if (lighting.lightsNode) m.lightsNode = lighting.lightsNode;
-  m.colorNode = vec4(albedo, 1);
+  m.colorNode = fading
+    ? Fn(() => {
+        Discard(interleavedGradientNoise(screenCoordinate.xy.add(seed.mul(97).floor())).greaterThan(vFade));
+        return vec4(albedo, 1);
+      })()
+    : vec4(albedo, 1);
   m.roughnessNode = roughness;
   const own = albedo.mul(vOwn).add(screenLight);
   m.emissiveNode = lighting.light ? own.add(lighting.light({ albedo, roughness })) : own;
   return m;
 }
+
+/** Half width of the gap in the front of an open coat: wide at the lapels and at the hem. */
+const opening = (y: N, seed: N): N => float(0.034).add(seed.mul(0.03)).add(smoothstep(1.2, 1.44, y).mul(0.028)).add(smoothstep(1.05, 0.6, y).mul(0.03));
 
 /**
  * Bends the shading normal by the slope of a height field, without tangents (Mikkelsen 2010): how
@@ -289,13 +419,16 @@ const lying = (place: N, corner: N, half: N): N => place.xyz.add(vec3(corner.x.m
 export function shadeMaterial(tables: Tables, lighting: CrowdLighting): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   m.fog = false;
+  const vFade = varyingProperty('float', 'vCrowdShadeFade');
   m.positionNode = Fn(() => {
-    const p = lying(reader(tables).place, positionLocal.toVar(), float(0.52)).toVar();
+    const row = reader(tables);
+    vFade.assign(row.live(float(EXTRA)).x);
+    const p = lying(row.place, positionLocal.toVar(), float(0.52)).toVar();
     return lighting.bend?.position(p) ?? p;
   })();
   m.colorNode = Fn(() => {
     const r = length(uv().sub(0.5)).mul(2);
-    return vec4(vec3(0.006, 0.007, 0.011), exp(r.mul(r).mul(-3.5)).mul(0.62).mul(smoothstep(1, 0.7, r)));
+    return vec4(vec3(0.006, 0.007, 0.011), exp(r.mul(r).mul(-3.5)).mul(0.62).mul(vFade).mul(smoothstep(1, 0.7, r)));
   })();
   return m;
 }
