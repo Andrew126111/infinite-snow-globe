@@ -47,6 +47,10 @@ export class StreetSpace {
   readonly lampPower = uniform(1);
   /** one lamp can be knocked out: (row number, side, 0..1 how dark) */
   readonly deadLamp = uniform(new THREE.Vector3(999, 1, 0));
+  /** car whose alarm is going off: position and brightness of its indicators */
+  readonly alarm = uniform(new THREE.Vector4(0, 0, 999, 0));
+  /** window somebody was called to: its seed, and how present they are */
+  readonly guest = uniform(new THREE.Vector2(-1, 0));
   readonly fogColor = uniform(new THREE.Color(0.03, 0.041, 0.068));
   readonly fogDensity = uniform(0.0098);
   /** distance in front of the globe that has no fog, while we look in from outside */
@@ -249,6 +253,9 @@ export class StreetSpace {
     }
     total.mulAssign(this.lampColor.mul(this.lampPower));
     total.addAssign(albedo.mul(this.tramLight(p, n)));
+    const toCar = this.alarm.xyz.sub(p).toVar();
+    const carGap = dot(toCar, toCar).toVar();
+    total.addAssign(albedo.mul(vec3(1, 0.36, 0.04)).mul(this.alarm.w).mul(clamp(dot(n, toCar.div(carGap.sqrt())).mul(0.6).add(0.4), 0, 1)).mul(float(5).div(carGap.add(1.6))));
     // soft spill from windows across the street and next door: very blurry lookups of the same map
     const facing = clamp(n.x.mul(0.5).add(0.5), 0, 1);
     const spill = mix(this.glow(float(-1), p.y.mul(0.5).add(2), p.z, float(9)), this.glow(float(1), p.y.mul(0.5).add(2), p.z, float(9)), facing);

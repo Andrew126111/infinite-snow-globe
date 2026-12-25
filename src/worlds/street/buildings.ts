@@ -3,7 +3,7 @@ import { Mesher } from './mesher';
 import { STREET, type StreetSpace } from './space';
 
 export const WALLS = ['brickA', 'brickB', 'brickC', 'plasterA', 'plasterB', 'plasterC', 'stone'] as const;
-export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'sign' | 'cloth';
+export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'sign' | 'cloth' | 'mural';
 
 /** A stretch of street: one mesh per material. */
 export type Chunk = Partial<Record<MaterialKey, Mesher>>;
@@ -21,7 +21,7 @@ export interface Building {
 export interface StreetPlan {
   chunks: { part: Part; z: number; chunk: Chunk }[];
   buildings: Building[];
-  /** centres of lit upper windows, for silhouettes and tapping */
+  /** centres of the upper windows, for tapping */
   windows: { side: -1 | 1; z: number; y: number; w: number; h: number; seed: number }[];
   /** where the hero window is: x, y of the sill, z centre */
   hero: { z: number; sill: number; w: number; h: number };
@@ -80,7 +80,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
       }
       if (isHero) w = HERO.width;
       const floors = isHero ? 5 : part === 'core' ? 3 + Math.floor(random() * 3) : 4 + Math.floor(random() * 3);
-      const style: Style = isHero ? { wall: 'brickB', kind: 'brick', bay: 3, windowW: 1.2, windowH: 1.95 } : styles(serial);
+      const style: Style = isHero ? { wall: 'brickB', kind: 'brick', bay: 2.4, windowW: 1.2, windowH: 1.95 } : styles(serial);
       house(side, z - w, z, floors, style, part, isHero);
       z -= w;
       serial++;
@@ -214,8 +214,8 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
             const zc = side < 0 ? z1 - c : z0 + c;
             const warm = 0.42 + seedW * 0.3;
             space.addGlow(side, zc - ww / 2, zc + ww / 2, y, yt, lit * 1.5, lit * warm * 1.5, lit * warm * warm * 1.05);
-            plan.windows.push({ side, z: zc, y: (y + yt) / 2, w: ww, h: yt - y, seed: seedW });
           }
+          if (front) plan.windows.push({ side, z: side < 0 ? z1 - c : z0 + c, y: (y + yt) / 2, w: ww, h: yt - y, seed: Math.fround(seedW) });
           // the odd air conditioner or flower box
           if (front && style.kind === 'brick' && random() < 0.1) {
             get('trim').box(s0 + 0.12, s1 - 0.12, y, y + 0.42, -0.1, 0.42, 'k', 0.7);
@@ -228,6 +228,35 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
           addSnow(0, W, base + 0.05, 0, 0.09, 0.03, random, 4);
         }
       }
+    };
+
+    /** Blank wall at the crossing: a staircase with small windows, and an old painted advertisement. */
+    const corner = (which: 'sideA' | 'sideB'): void => {
+      const streetAtStart = side > 0 === (which === 'sideA');
+      const stairs = depth * 0.27;
+      const s = (a: number): number => (streetAtStart ? a : depth - a); // measured from the street
+      const span = (a: number, b: number, y0: number, y1: number, a0 = 1, a1 = 1): void => wall.wall(Math.min(s(a), s(b)), Math.max(s(a), s(b)), y0, y1, 0, a0, a1);
+      span(0, depth - stairs, 0, H, 0.6, 0.85);
+      const w0 = depth - stairs * 0.72;
+      const w1 = w0 + 0.95;
+      span(depth - stairs, w0, 0, H, 0.6, 0.85);
+      span(w1, depth, 0, H, 0.6, 0.85);
+      let y = 0;
+      for (let f = 0; f <= floors; f++) {
+        const sill = (f === 0 ? 1.6 : STREET.groundFloor + (f - 1) * STREET.storey + 1.9) + (f % 2) * 0.25;
+        const head = sill + 1.25;
+        if (head > H - 0.4) break;
+        span(w0, w1, y, sill);
+        window(Math.min(s(w0), s(w1)), Math.max(s(w0), s(w1)), sill, head, random() < 0.6 ? 0.5 + random() * 0.6 : 0, false, false);
+        y = head;
+      }
+      span(w0, w1, y, H);
+      const m = get('mural');
+      const width = depth - stairs - 1.5;
+      const top = Math.min(H - 1.1, 5 + width * 1.15);
+      const a = Math.min(s(0.8), s(0.8 + width));
+      m.quad([a, top - width * 1.15, 0.012], [a + width, top - width * 1.15, 0.012], [a + width, top, 0.012], [a, top, 0.012], [0, 0, 1], side > 0 ? [0, 0, 0.5, 0, 0.5, 1, 0, 1] : [0.5, 0, 1, 0, 1, 1, 0.5, 1]);
+      if (random() < 0.8) get('iron').rod([s(0.3), 0.3, 0.09], [s(0.3), H, 0.09], 0.05, 7);
     };
 
     const balcony = (s0: number, s1: number, y: number): void => {
@@ -481,6 +510,7 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
       face(s);
       // the ends of the model are seen from outside the globe, so they get windows; inside a row they are plain
       if (part === 'core' && Math.abs((s === 'sideA' ? z1 : z0) * 1) > STREET.core - 0.2) facade(false, s);
+      else if (part === 'far' && Math.abs(Math.abs((s === 'sideA' ? z1 : z0) - CROSSING.z) - CROSSING.half) < 0.2) corner(s);
       else wall.wall(0, depth, 0, H, 0, 0.6, 0.85);
     }
   }
@@ -494,8 +524,45 @@ export function planStreet(space: StreetSpace, seed: number, litChance: number, 
     row(side, -C, CROSSING.z + CROSSING.half, 'far');
     row(side, CROSSING.z - CROSSING.half, STREET.zFar, 'far');
   }
+  // the next streets over: simple blocks, only ever seen from above or when the street folds
+  for (const side of [-1, 1] as const)
+    for (const x0 of [26, 40]) {
+      let z = STREET.zNear;
+      while (z > STREET.zFar + 14) {
+        const w = 9 + random() * 9;
+        const h = 10 + random() * 9;
+        const deep = 9 + random() * 2;
+        if (Math.abs(z - w / 2 - CROSSING.z) > CROSSING.half + w / 2) {
+          const chunk = chunkAt(z > -30 ? 'near' : 'far', z - w / 2);
+          const get = (k: MaterialKey): Mesher => (chunk[k] ??= new Mesher());
+          const key = WALLS[Math.floor(random() * 3)]!;
+          for (const k of [key, 'snow', 'glass'] as const) {
+            const m = get(k);
+            m.origin = [0, 0, 0];
+            m.sDir = [0, 0, 1];
+            m.oDir = [1, 0, 0];
+            m.shade = 0.8;
+          }
+          const a = side > 0 ? x0 : -x0 - deep;
+          get(key).box(z - w, z, 0, h, a, a + deep, 'b', 0.8);
+          if (snow) get('snow').snow(z - w, z, h - 0.02, a, a + deep, 0.4, random, 3);
+          const s = z - w * (0.2 + random() * 0.6);
+          get(key).box(s - 0.6, s + 0.6, h, h + 1.6, a + deep * 0.4, a + deep * 0.4 + 0.8, 'b');
+          // a few lit windows on the ends, so the blocks are alive from above
+          for (let f = 1; f * 3.2 < h - 2; f++)
+            for (let i = 0; i < 3; i++) {
+              if (random() > 0.45) continue;
+              const glass = get('glass');
+              const o = a + deep * (0.2 + i * 0.3);
+              glass.tag = [random(), 0.9, 1.2, 1.7];
+              glass.quad([z + 0.02, f * 3.2, o - 0.6], [z + 0.02, f * 3.2, o + 0.6], [z + 0.02, f * 3.2 + 1.7, o + 0.6], [z + 0.02, f * 3.2 + 1.7, o - 0.6], [1, 0, 0], [-0.6, 0, 0.6, 0, 0.6, 1.7, -0.6, 1.7]);
+            }
+        }
+        z -= w + (random() < 0.3 ? 4 : 0);
+      }
+    }
   space.finishGlow();
   return plan;
 }
 
-const KEYS: readonly MaterialKey[] = [...WALLS, 'trim', 'iron', 'slate', 'door', 'glass', 'snow', 'sign', 'cloth'];
+const KEYS: readonly MaterialKey[] = [...WALLS, 'trim', 'iron', 'slate', 'door', 'glass', 'snow', 'sign', 'cloth', 'mural'];

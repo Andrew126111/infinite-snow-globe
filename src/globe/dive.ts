@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { CONFIG } from '../config';
-import { clamp, hermite, lerp, lookQuat, Pose, smoothstep } from '../core/math';
+import type { Pose} from '../core/math';
+import { clamp, hermite, lerp, lookQuat, smoothstep } from '../core/math';
 
 /** Everything the dive needs at one moment, worked out from its progress alone so it runs backwards perfectly. */
 export interface DiveState {
@@ -10,6 +11,8 @@ export interface DiveState {
   shardTime: number;
   /** 0 = refracting glass, 1 = open hole */
   open: number;
+  /** extra refraction as the glass fills the view */
+  bend: number;
   /** size of the inner world for the viewer: 0 model, 1 full scale */
   presence: number;
   /** speed of time inside, 1 = normal */
@@ -30,15 +33,16 @@ export function diveState(u: number): DiveState {
     const h = (u - d.impact) / steps;
     for (let i = 0; i < steps; i++) {
       const x = d.impact + (i + 0.5) * h;
-      const s = smoothstep(d.impact + 0.012, d.impact + 0.06, x) * (1 - smoothstep(d.slowEnd - 0.05, d.slowEnd + 0.06, x));
+      const s = smoothstep(d.impact + 0.004, d.impact + 0.024, x) * (1 - smoothstep(d.slowEnd - 0.05, d.slowEnd + 0.06, x));
       shardTime += lerp(1, d.slowTime, s) * h * CONFIG.journey.diveSeconds;
     }
   }
   return {
-    // cracks jump: a few hairlines first, then they run all the way round at the impact
-    crack: 0.34 * smoothstep(d.crackStart, d.crackStart + 0.05, u) + 0.35 * smoothstep(d.impact - 0.075, d.impact - 0.045, u) + 2.6 * smoothstep(d.impact - 0.015, d.impact + 0.05, u),
+    // cracks jump, pause and jump again, then race outwards at the impact
+    crack: 0.16 * smoothstep(d.crackStart, d.crackStart + 0.012, u) + 0.3 * smoothstep(d.crackStart + 0.05, d.crackStart + 0.066, u) + 0.5 * smoothstep(d.impact - 0.045, d.impact - 0.025, u) + 0.75 * smoothstep(d.impact - 0.008, d.impact + 0.03, u),
     shardTime,
     open: smoothstep(d.impact, d.cross - 0.005, u),
+    bend: d.bend * smoothstep(0.02, d.impact - 0.04, u) ** 2,
     presence: smoothstep(d.crackStart, d.cross - 0.02, u),
     timeScale: lerp(1, d.slowTime, slow),
     muffle: smoothstep(0.02, d.impact - 0.05, u) * (1 - smoothstep(d.impact, d.impact + 0.04, u)),

@@ -65,7 +65,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     const hard = mix(texture(asphalt.map, st.div(2.6)).rgb.mul(0.42), texture(paving.map, st.div(2.4)).rgb.mul(0.5), onWalk);
     const cover = drowned
       ? smoothstep(0.3, 0.6, noise(st.mul(0.045)).r.add(layers.snow.mul(0.12))).toVar()
-      : mix(layers.snow, float(1).sub(smoothstep(0.55, 0.7, noise(st.mul(0.06)).g).mul(0.5)), onWalk).toVar();
+      : mix(layers.snow, float(1).sub(smoothstep(0.55, 0.7, noise(st.mul(0.06)).g).mul(0.5).mul(step(ax, STREET.front + 1))), onWalk).toVar();
     const slush = smoothstep(0.1, 0.5, cover).mul(smoothstep(0.95, 0.55, cover)).toVar();
     const bright = texture(snowTex.map, st.div(3.1)).rgb;
     const snowColor = drowned ? bright.mul(vec3(0.52, 0.56, 0.42)) : mix(bright.mul(vec3(0.86, 0.92, 1.0)).mul(0.95), vec3(0.2, 0.19, 0.18), slush.mul(0.75).add(layers.dent.mul(0.18)));
@@ -97,10 +97,10 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
 
   const strip = (z0: number, z1: number, mat: THREE.Material, dense: boolean): THREE.Mesh => {
     const xs: number[] = [];
-    for (let x = -46; x < -STREET.front; x += 7) xs.push(x);
+    for (let x = -60; x < -STREET.front; x += 7) xs.push(x);
     const n = dense ? 116 : 60;
     for (let i = 0; i <= n; i++) xs.push(-STREET.front - 0.4 + ((STREET.front * 2 + 0.8) * i) / n);
-    for (let x = STREET.front + 4; x <= 46; x += 7) xs.push(x);
+    for (let x = STREET.front + 4; x <= 60; x += 7) xs.push(x);
     const rows = Math.ceil((z1 - z0) / (dense ? 0.3 : 0.8));
     const pos = new Float32Array(xs.length * (rows + 1) * 3);
     const nor = new Float32Array(pos.length);

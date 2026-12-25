@@ -27,6 +27,7 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
     scope.textures('sandstone_blocks_05'),
   ]);
   const signs = scope.own(signAtlas());
+  const murals = scope.own(muralAtlas());
   const drowned = theme.kind === 'drowned';
 
   return (far) => {
@@ -83,6 +84,12 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
     // light sinks into snow and comes out again: a cool glow in the shaded side
     space.finish(snow, { albedo: snowAlbedo, rough: float(drowned ? 1 : 0.62), ao: ao(), far, extra: drowned ? vec3(0) : vec3(0.018, 0.024, 0.038).add(space.air(p).mul(sparkle).mul(1.5)) });
 
+    // advertisement painted on brick decades ago: worn through, but the courses still show
+    const old = texture(murals, st).rgb;
+    const bricks = texture(brickA.map, vec2(space.flat.x, space.flat.y).div(1.7)).rgb;
+    const wear = smoothstep(0.3, 0.62, noise(vec2(space.flat.x, space.flat.y).mul(0.21)).r.mul(0.6).add(noise(vec2(space.flat.x, space.flat.y).mul(1.7)).g.mul(0.4)));
+    const muralColor = mix(bricks.mul(vec3(0.6, 0.5, 0.46)), old.mul(bricks.g.mul(1.6).add(0.5)), wear.mul(0.8).add(0.08));
+
     const signTexel = texture(signs, st);
     const signLight = drowned ? vec3(0) : space.lampColor.mul(smoothstep(-0.2, 1, st.y.mul(SHOP_SIGNS.length).fract())).mul(0.18);
 
@@ -100,6 +107,7 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
       door: plain(mix(vec3(0.12, 0.05, 0.035), vec3(0.03, 0.06, 0.055), step(0.5, houseTone)).mul(noise(vec2(st.x.mul(4), st.y.mul(0.35))).g.mul(0.9).add(0.55)), float(0.38), { reflect: 0.05 }),
       cloth: plain(mix(mix(vec3(0.2, 0.04, 0.035), vec3(0.035, 0.09, 0.07), step(0.5, houseTone)), vec3(0.45, 0.42, 0.35), step(0.5, fract(st.x.mul(1.6)))), float(0.9), { double: true }),
       sign: plain(mix(mix(vec3(0.025, 0.04, 0.035), vec3(0.06, 0.02, 0.018), step(0.5, houseTone)), vec3(0.62, 0.45, 0.2), signTexel.r), float(0.35), { extra: signTexel.r.mul(vec3(0.9, 0.62, 0.3)).mul(signLight), snow: 0 }),
+      mural: plain(muralColor, float(0.85), { snow: 0.6 }),
       snow,
       glass: windowGlass(space, far, drowned),
     };
@@ -121,7 +129,8 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
     const tag = attribute('tag', 'vec4');
     const seed = tag.x.toVar();
     const isShop = step(5, tag.y).toVar();
-    const lit = tag.y.sub(isShop.mul(10)).toVar();
+    const called = step(abs(seed.sub(space.guest.x)), 1e-5).mul(space.guest.y).toVar(); // you knocked
+    const lit = mix(tag.y.sub(isShop.mul(10)), float(1.25), called).toVar();
     const size = tag.zw;
     const pane = uv().toVar(); // metres; x from the window centre, y from the sill
     const rnd = (k: number): N => fract(seed.mul(k * 91.7 + 13.1).add(k * 0.37));
@@ -181,9 +190,9 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
     const q = plane(depth.mul(0.42)).toVar();
     const sofa = step(abs(q.x.sub(0.6)), 0.85).mul(step(q.y, smoothstep(0.85, 0.75, abs(q.x.sub(0.6))).mul(0.13).add(-0.02)));
     const plant = step(0.6, rnd(7)).mul(step(length(vec2(q.x.add(0.95), q.y.sub(0.35)).mul(vec2(1, 0.75))), noise(vec2(q.x, q.y).mul(0.55).add(seed)).g.mul(0.62).add(0.02)));
-    const here = step(0.72, rnd(8)).mul(isShop.oneMinus()).toVar();
-    const walk = sin(space.time.mul(0.16).add(seed.mul(60))).mul(0.55).toVar();
-    const person = plane(depth.mul(0.3)).toVar();
+    const here = max(step(0.72, rnd(8)), called).mul(isShop.oneMinus()).toVar();
+    const walk = sin(space.time.mul(0.16).add(seed.mul(60))).mul(0.55).mul(called.oneMinus()).toVar();
+    const person = plane(depth.mul(mix(float(0.3), float(0.1), called))).toVar();
     const px = person.x.sub(walk).toVar();
     const head = length(vec2(px, person.y.sub(0.93)).mul(vec2(1.18, 1)));
     const shoulders = smoothstep(0.02, 0, abs(px).sub(mix(float(0.26), float(0.09), smoothstep(0.55, 0.8, person.y))));
@@ -194,7 +203,7 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
     const drawn = rnd(9).mul(rnd(9)).mul(rnd(9)).mul(1.1).add(0.12).toVar();
     const breeze = sin(space.time.mul(0.6).add(seed.mul(30)).add(pane.y)).mul(0.015);
     const fromEdge = size.x.mul(0.5).sub(abs(pane.x)).add(breeze);
-    const cover = smoothstep(0.012, 0, fromEdge.sub(size.x.mul(0.5).mul(drawn))).mul(isShop.oneMinus()).mul(step(0.25, rnd(10)));
+    const cover = smoothstep(0.012, 0, fromEdge.sub(size.x.mul(0.5).mul(drawn))).mul(isShop.oneMinus()).mul(step(0.25, rnd(10))).mul(called.oneMinus());
     const folds = sin(pane.x.mul(68).add(sin(pane.y.mul(2.3)))).mul(0.22).add(0.72);
     const curtainColor = mix(vec3(0.75, 0.6, 0.42), vec3(0.55, 0.26, 0.18), step(0.5, rnd(11)));
 
@@ -247,6 +256,71 @@ function signAtlas(): THREE.CanvasTexture {
     g.fillText(text, c.width / 2, rowH * (i + 0.5));
   });
   const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 8;
+  return t;
+}
+
+/** Two big painted advertisements, side by side. */
+function muralAtlas(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 600;
+  const g = c.getContext('2d')!;
+  const text = (s: string, x: number, y: number, font: string, color: string, spread = 0): void => {
+    g.font = font;
+    g.fillStyle = color;
+    g.letterSpacing = `${spread}px`;
+    g.fillText(s, x, y);
+  };
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // a hotel
+  g.fillStyle = '#23353c';
+  g.fillRect(0, 0, 512, 600);
+  g.strokeStyle = '#c9b88d';
+  g.lineWidth = 9;
+  g.strokeRect(22, 22, 468, 556);
+  text('SLEEP', 256, 118, '700 104px Didot, Georgia, serif', '#dccfa8', 10);
+  text('above the snow', 256, 208, 'italic 50px Palatino, Georgia, serif', '#d9b98a');
+  g.fillStyle = '#d8c48e';
+  g.beginPath();
+  g.arc(256, 338, 82, 0, 7);
+  g.fill();
+  g.fillStyle = '#23353c';
+  g.beginPath();
+  g.arc(292, 318, 74, 0, 7);
+  g.fill();
+  text('HOTEL MERIDIAN', 256, 474, '600 44px Didot, Georgia, serif', '#dccfa8', 4);
+  text('ROOMS BY THE NIGHT', 256, 530, '500 26px "Gill Sans", sans-serif', '#c9b88d', 5);
+  // a clockmaker
+  g.fillStyle = '#6d2a1d';
+  g.fillRect(512, 0, 512, 600);
+  g.fillStyle = '#d6c49a';
+  g.fillRect(536, 26, 464, 118);
+  text('HOLLOWAY', 768, 88, '700 66px "Gill Sans", "Trebuchet MS", sans-serif', '#5b2016', 6);
+  g.strokeStyle = '#d6c49a';
+  g.lineWidth = 12;
+  g.beginPath();
+  g.arc(768, 300, 122, 0, 7);
+  g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    g.lineWidth = i % 3 ? 5 : 11;
+    g.beginPath();
+    g.moveTo(768 + Math.cos(a) * 94, 300 + Math.sin(a) * 94);
+    g.lineTo(768 + Math.cos(a) * 110, 300 + Math.sin(a) * 110);
+    g.stroke();
+  }
+  g.lineWidth = 10;
+  g.beginPath();
+  g.moveTo(768 + 48, 300 - 40);
+  g.lineTo(768, 300);
+  g.lineTo(768 - 8, 300 - 84);
+  g.stroke();
+  text('CLOCKS & REPAIRS', 768, 476, '600 42px Didot, Georgia, serif', '#d6c49a', 3);
+  text('since the first snow', 768, 532, 'italic 36px Palatino, Georgia, serif', '#d6c49a');
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
 }

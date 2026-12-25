@@ -9,10 +9,11 @@ import { buildGround, DISC } from './street/ground';
 import { streetMaterials } from './street/materials';
 import { AirParticles, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
 import { STREET, StreetSpace } from './street/space';
-import type { FrameInfo, World, WorldContext } from './types';
+import { alarmLights, StreetTouch } from './street/touch';
+import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 
 /** When the street folds, as fractions of this world's track. */
-const FOLD = { start: 0.36, full: 0.52, hold: 0.68, end: 0.8 };
+const FOLD = { start: 0.36, full: 0.52, hold: 0.67, end: 0.79 };
 
 const globeAt = roomGlobe();
 
@@ -27,7 +28,7 @@ export class CityWorld implements World {
   readonly id = 'city' as const;
   readonly scene = new THREE.Scene();
   readonly dome = { centre: new THREE.Vector3(0, 20, 0), radius: 44 };
-  readonly look = { exposure: 1.25, aperture: 0.28, saturation: 1.02, tint: [1, 1, 1] as const };
+  readonly look = { exposure: 1.5, aperture: 0.28, saturation: 1.02, tint: [1, 1, 1] as const };
   readonly gate = { kind: 'globe' as const, stand: globeAt, radius: 0.09, yaw: Math.PI / 2, engraving: 'What the tide kept' };
   readonly probe = new THREE.Vector3(0, 7, 22);
   readonly gateProbe = globeAt.clone().add(new THREE.Vector3(0, 0.12, 0));
@@ -35,12 +36,15 @@ export class CityWorld implements World {
     { t: 0, pos: [0.6, 5.4, 25], look: [0, 4.2, -2], fov: 56 },
     { t: 0.08, pos: [0.1, 2.1, 12], look: [0, 2.9, -16], fov: 52 },
     { t: 0.24, pos: [-1.5, 1.72, -15], look: [0.5, 2.5, -46], fov: 50 },
-    { t: 0.38, pos: [-0.9, 2.3, -40], look: [0, 5, -78], fov: 52 },
-    { t: 0.53, pos: [0, 8, -72], look: [0, 26, -112], fov: 62, roll: 0.05 },
-    { t: 0.66, pos: [0, 11, -104], look: [0, 22, -146], fov: 62, roll: -0.16 },
-    { t: 0.79, pos: [2.6, 9.6, -138], look: [-4, 9.4, -168], fov: 52, roll: 0.05 },
+    { t: 0.37, pos: [-0.9, 2.3, -40], look: [0, 5.5, -76], fov: 52 },
+    // the fold: tip the head back and follow the street over the top
+    { t: 0.46, pos: [-0.2, 5.4, -60], look: [0, 19, -92], fov: 60 },
+    { t: 0.55, pos: [0, 9, -79], look: [0, 50, -112], fov: 74, roll: 0.05 },
+    { t: 0.64, pos: [0, 11.5, -99], look: [0, 60, -124], fov: 76, roll: -0.12 },
+    { t: 0.73, pos: [1.2, 11, -122], look: [-3, 20, -160], fov: 60, roll: -0.07 },
+    { t: 0.81, pos: [2.6, 9.6, -144], look: [-7.5, 9.6, -167], fov: 50, roll: 0.03 },
     { t: 0.89, pos: [0.4, 9.0, -162.5], look: [-9, 8.8, -168], fov: 47 },
-    { t: 0.955, pos: [-8.4, 8.9, -168], look: [-12.2, 8.3, -167.98], fov: 42 },
+    { t: 0.955, pos: [-8.3, 8.95, -168], look: [-12.2, 8.35, -167.98], fov: 44 },
     { t: 1, pos: [globeAt.x + 0.47, globeAt.y + 0.2, globeAt.z + 0.03], look: [globeAt.x, globeAt.y + 0.115, globeAt.z], fov: 36 },
   ]);
 
@@ -51,20 +55,21 @@ export class CityWorld implements World {
   private near = new THREE.Group();
   private room!: Awaited<ReturnType<typeof apartment>>;
   private air!: AirParticles;
-  private readonly steamBoost = { node: null as N, value: 0 };
+  private steamBoost!: N;
   private signalPhase!: N;
   private tramZ = -210;
-  cars: THREE.Vector3[] = [];
+  private touch!: StreetTouch;
+  cue?: SoundCue;
 
   async preload(ctx: WorldContext): Promise<void> {
     const { scene, scope, space } = this;
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
-    scene.environmentIntensity = 0.5;
+    scene.environmentIntensity = 0.85;
 
     const make = await streetMaterials(scope, space, { kind: 'snow' });
     await ctx.breathe();
-    this.plan = planStreet(space, 2025, 0.3);
+    this.plan = planStreet(space, 2025, 0.42);
     const mats = { core: make(false), far: make(true) };
     const casts = new Set<string>([...WALLS, 'trim', 'slate', 'iron', 'cloth', 'snow']);
     for (const { part, chunk } of this.plan.chunks) {
@@ -83,7 +88,6 @@ export class CityWorld implements World {
     await ctx.breathe();
     const lampSets = await lamps(scope, space, false);
     const things = await clutter(scope, space, false);
-    this.cars = things.cars;
     await ctx.breathe();
     const iron = ironwork(space, false);
     this.signalPhase = iron.phase;
@@ -91,9 +95,12 @@ export class CityWorld implements World {
     this.far.add(lampSets.far, things.far, iron.far);
     this.far.add(tram(space, false));
 
-    this.steamBoost.node = uniform(0);
-    scene.add(steamVents(space, [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14)], this.steamBoost.node));
-    this.far.add(steamVents(space, [new THREE.Vector3(-3.0, 0.02, -47), new THREE.Vector3(1.0, 0.02, -88), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)], this.steamBoost.node));
+    this.steamBoost = uniform(0);
+    const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(-3.0, 0.02, -47), new THREE.Vector3(1.0, 0.02, -88), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
+    scene.add(steamVents(space, vents.slice(0, 2), this.steamBoost));
+    this.far.add(steamVents(space, vents.slice(2), this.steamBoost));
+    this.near.add(alarmLights(space));
+    this.touch = new StreetTouch(space, this.plan, things.cars, vents);
 
     // the plate the model city stands on, seen from outside
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(DISC, DISC - 1.5, 5, 96, 1, true), new THREE.MeshStandardNodeMaterial({ color: 0xcfd6de, roughness: 0.8 }));
@@ -115,7 +122,7 @@ export class CityWorld implements World {
     moon.shadow.radius = 3;
     scene.add(moon, moon.target);
 
-    this.sky = skyDome((d) => this.skyColor(d), space.presence);
+    this.sky = skyDome((d) => this.skyColor(d), space.presence.mul(2).min(1));
     this.air = new AirParticles(ctx.gpu.quality.airParticles, space, false, (p) => space.air(p).mul(0.8).add(space.fogColor.mul(2.6)));
     scene.add(this.sky, this.air.mesh, this.far, this.near);
 
@@ -150,7 +157,7 @@ export class CityWorld implements World {
   }
 
   enter(): void {
-    this.tramZ = -205;
+    this.tramZ = -150;
   }
   exit(): void {}
 
@@ -173,6 +180,9 @@ export class CityWorld implements World {
     const t = f.t;
     const fold = p < 1 ? 0 : smoothstep(FOLD.start, FOLD.full, t) * (1 - smoothstep(FOLD.hold, FOLD.end, t));
     s.curl.value = Math.max(1e-5, fold / 37);
+    s.fogDensity.value = lerp(0.0098, 0.0055, fold);
+    // eyes adjust from the dark street to the lit room
+    this.look.exposure = p < 1 ? 1.5 : lerp(1.5, 1.2, smoothstep(0.86, 0.97, t));
     s.lean.value = 0.3 * fold;
     s.curlStart.value = f.pose.pos.z - lerp(26, 7, smoothstep(0, 1, fold));
 
@@ -185,12 +195,19 @@ export class CityWorld implements World {
     // traffic light: green, amber, red
     const cycle = f.time % 17;
     this.signalPhase.value = cycle < 7 ? 2 : cycle < 9 ? 1 : 0;
-    this.steamBoost.value = Math.max(0, this.steamBoost.value - f.dt * 0.35);
-    this.steamBoost.node.value = this.steamBoost.value;
+    this.touch.update(f.simDt);
+    this.steamBoost.value = this.touch.steam;
 
     this.air.update(f.simDt, f.pose.pos);
     this.follow(f.pose, p);
-    this.room.lamp.intensity = 2.1 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
+    this.room.lamp.intensity = 3 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
+  }
+
+  tap(t: Tap): boolean {
+    return this.touch.tap(t, this.cue);
+  }
+  touchable(t: Tap): boolean {
+    return this.touch.find(t) !== null;
   }
 
   private culled = true;

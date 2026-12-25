@@ -19,7 +19,7 @@ export const {
   positionLocal, positionWorld, positionView, positionGeometry, positionViewDirection,
   normalLocal, normalWorld, normalView, normalGeometry, normalMap, tangentLocal,
   cameraPosition, cameraViewMatrix, cameraProjectionMatrix, modelWorldMatrix, modelViewMatrix,
-  screenUV, screenCoordinate, screenSize, uv, texture, cubeTexture, frontFacing, faceDirection,
+  screenUV, viewportSharedTexture, screenCoordinate, screenSize, uv, texture, cubeTexture, frontFacing, faceDirection,
   mix, smoothstep, step, clamp, saturate, sin, cos, tan, abs, floor, fract, mod, pow, exp, log2, max, min,
   dot, cross, normalize, length, distance, reflect, refract, sqrt, atan, acos, sign, oneMinus, round, ceil,
   hash, instanceIndex, instancedArray, vertexColor, vertexIndex, dFdx, dFdy, fwidth, lights,

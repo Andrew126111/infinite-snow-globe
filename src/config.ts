@@ -20,9 +20,9 @@ export interface QualitySettings {
 }
 
 export const QUALITY: Record<QualityLevel, QualitySettings> = {
-  low: { maxPixelRatio: 1, msaa: 0, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 110 },
-  medium: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 28, motionTaps: 7, bloom: true, globeFlakes: 22000, airParticles: 40000, shadowMap: 2048, shards: 170 },
-  high: { maxPixelRatio: 2, msaa: 4, bokehTaps: 44, motionTaps: 10, bloom: true, globeFlakes: 60000, airParticles: 140000, shadowMap: 2048, shards: 230 },
+  low: { maxPixelRatio: 1, msaa: 0, bokehTaps: 16, motionTaps: 5, bloom: true, globeFlakes: 7000, airParticles: 9000, shadowMap: 1024, shards: 170 },
+  medium: { maxPixelRatio: 1.5, msaa: 4, bokehTaps: 28, motionTaps: 7, bloom: true, globeFlakes: 22000, airParticles: 40000, shadowMap: 2048, shards: 320 },
+  high: { maxPixelRatio: 2, msaa: 4, bokehTaps: 44, motionTaps: 10, bloom: true, globeFlakes: 60000, airParticles: 140000, shadowMap: 2048, shards: 460 },
 };
 
 export const CONFIG = {
@@ -88,7 +88,8 @@ export const CONFIG = {
     impactDir: [0.06, 0.3, 1] as const,
     slowTime: 0.13,
     fovPunch: 16,
-    bend: 0.62,
+    /** how much heavier the glass bends light just before the impact */
+    bend: 0.3,
     shardSpeed: 0.62,
   },
 

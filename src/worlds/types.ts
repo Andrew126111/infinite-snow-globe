@@ -79,4 +79,6 @@ export interface World {
   dispose(): void;
   /** something was tapped; returns true when it reacted */
   tap?(tap: Tap): boolean;
+  /** is there something to tap here? */
+  touchable?(tap: Tap): boolean;
 }

@@ -93,7 +93,7 @@ export class GlassOptics {
       width.mulAssign(0.5);
     });
     probe(clamp(t, 0, maxDistance));
-    return texture(this.innerColor, st).level(0);
+    return texture(this.innerColor, st).level(0).min(vec4(1e4, 1e4, 1e4, 1)); // glows add to alpha too, so cap it
   }
 
   /** Full look of the filled globe at a point on its surface (outer world position and normal). */
@@ -154,11 +154,12 @@ export class GlassOptics {
 
   /** What you see where the glass is gone: the inner world, straight on. */
   holeMaterial(): THREE.NodeMaterial {
-    const m = new THREE.MeshBasicNodeMaterial();
+    // drawn after the room but without depth, so shards that fly into the globe are not hidden by it
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     m.colorNode = Fn(() => {
       const clip = this.innerCamera.viewProjection.mul(this.toInner.mul(vec4(positionWorld, 1)));
       const st = vec2(clip.x.div(clip.w).mul(0.5).add(0.5), float(0.5).sub(clip.y.div(clip.w).mul(0.5)));
-      const c = texture(this.innerColor, st).level(0);
+      const c = texture(this.innerColor, st).level(0).min(vec4(1e4, 1e4, 1e4, 1));
       const view = normalize(positionWorld.sub(cameraPosition));
       return vec4(c.rgb.add(cubeTexture(this.outerCube, view).rgb.mul(float(1).sub(c.a))), 1);
     })();

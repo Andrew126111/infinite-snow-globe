@@ -68,6 +68,9 @@ export class Journey {
       this.velocity += (this.heading - this.velocity) * k;
     } else {
       this.velocity *= Math.exp(-CONFIG.journey.friction * dt);
+      // Turned back right after arriving: the glass is still close, so it pulls you in.
+      const start = this.positionOf({ ...place, t: 0 });
+      if (this.heading < 0 && start > 0 && this.position - start < 0.5) this.velocity = Math.min(this.velocity, -0.25);
       if (Math.abs(this.velocity) < 1e-4) this.velocity = 0;
     }
     const next = this.position + this.velocity * dt;

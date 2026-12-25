@@ -121,6 +121,26 @@ export async function clutter(scope: AssetScope, space: StreetSpace, drowned: bo
   const tint = drowned ? 0x8a9a86 : new THREE.Color(1.7, 1.75, 1.9);
   const core = new THREE.Group();
   const far = new THREE.Group();
+  // daylight never gets under a car, and neither does lamp light
+  const shade = (list: THREE.Matrix4[], isFar: boolean): THREE.InstancedMesh => {
+    const geo = new THREE.PlaneGeometry(2.5, 5).rotateX(-Math.PI / 2);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    m.positionNode = space.vertex();
+    m.fog = false;
+    m.colorNode = Fn(() => {
+      if (isFar) space.dissolve();
+      const q = abs(uv().sub(0.5)).mul(2);
+      const inside = smoothstep(1, 0.55, q.x).mul(smoothstep(1, 0.72, q.y));
+      return vec4(vec3(0.008, 0.009, 0.014), inside.mul(0.86));
+    })();
+    const mesh = new THREE.InstancedMesh(geo, m, list.length);
+    list.forEach((t, i) => mesh.setMatrixAt(i, t.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.1, 0))));
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    return mesh;
+  };
+  core.add(shade(carsCore, false));
+  far.add(shade(carsFar, true));
   core.add(await placed(scope, space, 'covered_car', carsCore, { drowned, snow: 1.6, tint }));
   far.add(await placed(scope, space, 'covered_car', carsFar, { drowned, snow: 1.6, tint, far: true }));
   const hydrant = { drowned, pick: (n: string) => n.startsWith('fire_hydrant') && !n.includes('aged'), recentre: new THREE.Vector3(-0.3, 0, 0) };
@@ -412,7 +432,7 @@ export class AirParticles {
     const raw = seed.mul(box).add(this.drift.mul(random.mul(0.5).add(0.75))).add(curl);
     const p = fract(raw.sub(this.centre).div(box).add(0.5)).sub(0.5).mul(box).add(this.centre).toVar();
     const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
-    const size = random.mul(random).mul(drowned ? 0.011 : 0.02).add(drowned ? 0.003 : 0.009);
+    const size = random.mul(random).mul(drowned ? 0.011 : 0.034).add(drowned ? 0.003 : 0.014);
     m.positionNode = Fn(() => space.bendPoint(p))();
     m.scaleNode = vec2(size);
     m.colorNode = Fn(() => {
@@ -436,7 +456,7 @@ export class AirParticles {
     else this.offset.add(new THREE.Vector3(0.25 + s * 3.4, -(0.85 + s * 1.1), 0.35 + s * 4.6).multiplyScalar(dt));
     this.drift.value.copy(this.offset);
     this.centre.value.copy(camera);
-    this.amount.value = this.drowned ? 0.8 : Math.min(1, 0.34 + s * 0.8);
+    this.amount.value = this.drowned ? 0.8 : Math.min(1, 0.52 + s * 0.8);
   }
 }
 

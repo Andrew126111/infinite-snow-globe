@@ -7,6 +7,7 @@ import { Portal } from './core/portal';
 import { DivePath, diveState, type DiveState } from './globe/dive';
 import { GlobeFlakes, heightTexture } from './globe/flakes';
 import { Globe } from './globe/globe';
+import { Shards, ShardUniforms } from './globe/shards';
 import { AssetScope } from './materials/assets';
 import { Lens } from './post/lens';
 import type { GlobeCard } from './share/link';
@@ -30,6 +31,10 @@ interface Link {
   globe: Globe;
   flakes: GlobeFlakes;
   path: DivePath;
+  shardState: ShardUniforms;
+  /** broken glass drawn while the camera is still outside, and once it is inside */
+  outerShards: Shards;
+  innerShards: Shards;
   /** the portal with the globe standing still, used to plan the camera path */
   rest: Portal;
 }
@@ -70,6 +75,8 @@ export class Engine {
   private readonly pitch = new Spring(0, CONFIG.camera.lookStiffness, 9);
   private readonly outerPose = new Pose();
   private readonly innerPose = new Pose();
+  /** where the inner world is photographed from for the glass; see `behindGlass` */
+  private readonly glassPose = new Pose();
   private readonly scratch = new Pose();
   private readonly q = new THREE.Quaternion();
   private readonly e = new THREE.Euler();
@@ -82,6 +89,8 @@ export class Engine {
   private focus = 0.5;
   /** fixed camera for inspecting a scene while building it */
   inspect: { pos: [number, number, number]; look: [number, number, number]; fov: number } | null = null;
+  /** holds the journey still, for screenshots */
+  frozen = false;
   stats = { calls: 0, triangles: 0, frameMs: 0 };
 
   constructor(
@@ -147,14 +156,40 @@ export class Engine {
     const start = rest.poseToInner(outer.world.rail.sample(1, new Pose()), new Pose());
     const end = inner.world.rail.sample(0, new Pose());
     const path = new DivePath(start, end, dome.centre, dome.radius, this.v.set(...CONFIG.dive.impactDir).clone());
-    return { outer, inner, scope, globe, flakes, path, rest };
+
+    const shardState = new ShardUniforms();
+    shardState.impact.value.copy(path.impact);
+    const outerShards = new Shards(shardState, this.gpu.quality.shards, gate.radius, inner.cube.texture, globe.optics);
+    const innerShards = new Shards(shardState, this.gpu.quality.shards, dome.radius, inner.cube.texture, null, outerShards.pieces);
+    globe.group.add(...outerShards.parts);
+    for (const part of innerShards.parts) part.position.copy(dome.centre);
+    inner.world.scene.add(...innerShards.parts);
+    await this.warm(outer, inner, [outerShards, innerShards], globe);
+    return { outer, inner, scope, globe, flakes, path, rest, shardState, outerShards, innerShards };
+  }
+
+  /** Builds the dive's shaders ahead of time; compiling them at the moment of impact would stutter. */
+  private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Globe): Promise<void> {
+    const { renderer } = this.gpu;
+    const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
+    prepareCamera(cam, renderer);
+    for (const s of shards) s.setVisible(true);
+    globe.hole.visible = true;
+    renderer.setRenderTarget(this.main);
+    await renderer.compileAsync(globe.group, cam, outer.world.scene);
+    for (const part of shards[1]!.parts) await renderer.compileAsync(part, cam, inner.world.scene);
+    renderer.setRenderTarget(null);
+    for (const s of shards) s.setVisible(false);
+    globe.hole.visible = false;
   }
 
   private dropLink(): void {
     const l = this.link;
     if (!l) return;
     l.outer.world.scene.remove(l.globe.group);
-    l.inner.world.scene.remove(l.flakes.sprite);
+    l.inner.world.scene.remove(l.flakes.sprite, ...l.innerShards.parts);
+    l.outerShards.dispose();
+    l.innerShards.dispose();
     l.globe.dispose();
     l.flakes.dispose();
     l.scope.dispose();
@@ -240,7 +275,8 @@ export class Engine {
   dragGlobe(dx: number, dy: number): void {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.outerPose.quat);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.outerPose.quat);
-    this.globe?.drag(dx, dy, right, up);
+    const k = clamp(700 / Math.min(this.css.w, this.css.h), 1, 1.9); // a thumb on a phone has less room
+    this.globe?.drag(dx * k, dy * k, right, up);
   }
 
   look(dx: number, dy: number): void {
@@ -274,10 +310,10 @@ export class Engine {
     return (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * widen) * 180) / Math.PI;
   }
 
-  private applyCamera(cam: THREE.PerspectiveCamera, p: Pose, near: number, far: number): void {
+  private applyCamera(cam: THREE.PerspectiveCamera, p: Pose, near: number, far: number, fov = this.fitFov(p.fov)): void {
     cam.position.copy(p.pos);
     cam.quaternion.copy(p.quat);
-    cam.fov = this.fitFov(p.fov);
+    cam.fov = fov;
     cam.aspect = this.size.x / this.size.y;
     cam.near = near;
     cam.far = far;
@@ -308,7 +344,7 @@ export class Engine {
     const ready = this.link !== null && this.link.outer.step === a && this.link.inner.step === b;
     const min = this.journey.positionOf({ step: ready ? a : this.place.step, phase: 'world', t: 0 });
     const max = ready ? this.journey.positionOf({ step: b, phase: 'world', t: 0.999 }) : this.journey.positionOf({ step: this.place.step, phase: 'world', t: 1 }) - 0.01;
-    this.journey.step(dt, { min: Math.max(0, min), max });
+    if (!this.frozen) this.journey.step(dt, { min: Math.max(0, min), max });
     this.place = this.journey.locate();
     void this.stream();
 
@@ -375,12 +411,14 @@ export class Engine {
       this.onChange(mainSlot.world.id, place.phase);
     }
 
+    if (link && !crossed && link.outer.step === mainStep) this.behindGlass(link, smoothstep(CONFIG.dive.crackStart, CONFIG.dive.impact - 0.02, diving ? place.t : 0));
+
     // update worlds
     const mainPose = crossed ? this.innerPose : this.outerPose;
     if (link) {
       const g = link.globe;
       const nested = !crossed && link.outer.step === mainStep;
-      link.inner.world.update({ dt, simDt, time: this.time, pose: link.outer.step === place.step ? this.innerPose : mainPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: this.storm });
+      link.inner.world.update({ dt, simDt, time: this.time, pose: crossed || link.outer.step !== mainStep ? mainPose : this.glassPose, presence: link.inner.step === mainStep ? 1 : d.presence, t: 0, storm: this.storm });
       if (nested || crossed) {
         const f = link.flakes;
         f.spin.value.copy(g.localSpin);
@@ -393,8 +431,15 @@ export class Engine {
         if (f.sprite.visible) f.update(renderer, simDt, this.time);
       } else link.flakes.sprite.visible = false;
       g.group.visible = !crossed;
-      g.hole.visible = nested && d.open > 0;
-      g.glass.visible = !g.hole.visible;
+      // whole glass until the first crack, then separate pieces in front of the open hole
+      const broken = diving && d.crack > 0;
+      g.hole.visible = nested && broken;
+      g.glass.visible = nested && !broken;
+      link.shardState.time.value = d.shardTime;
+      link.shardState.crack.value = d.crack;
+      link.shardState.fade.value = 1 - smoothstep(0.86, 1, place.t);
+      link.outerShards.setVisible(nested && broken);
+      link.innerShards.setVisible(crossed && place.t < 0.999);
     }
     if (!link || link.inner !== mainSlot || !diving) {
       if (!(link && link.inner === mainSlot && place.phase === 'dive'))
@@ -405,8 +450,9 @@ export class Engine {
     const scene = mainSlot.world.scene;
     if (link && link.outer === mainSlot) {
       const R = link.inner.world.dome.radius;
-      const away = this.innerPose.pos.distanceTo(link.inner.world.dome.centre);
-      this.applyCamera(this.innerCamera, this.innerPose, Math.max(0.05, (away - R) * 0.6), away + R * 1.2 + 1500 * d.presence);
+      const away = this.glassPose.pos.distanceTo(link.inner.world.dome.centre);
+      link.globe.optics.ior.value = CONFIG.globe.ior + d.bend;
+      this.applyCamera(this.innerCamera, this.glassPose, Math.max(0.05, (away - R) * 0.6), away + R * 1.2 + 1500 * d.presence, this.glassPose.fov);
       link.globe.optics.open.value = d.open;
       link.globe.optics.update(link.globe.portal, this.innerCamera);
       renderer.setRenderTarget(this.innerTarget);
@@ -423,6 +469,37 @@ export class Engine {
     this.lens.render(this.camera, this.time);
     this.stats.calls = renderer.info.render.drawCalls;
     this.stats.triangles = renderer.info.render.triangles;
+  }
+
+  /**
+   * Chooses where to photograph the inner world from.
+   *
+   * The curved glass bends your view rays, so inside the ball they no longer come from your eye but
+   * from a point further back. Taking the picture from that point means the glass shader finds almost
+   * everything it looks for, instead of gaps behind buildings, and that the globe fills the picture
+   * even when it is small on screen. By the time the glass breaks, the point is your eye again.
+   */
+  private behindGlass(link: Link, toEye: number): void {
+    const { centre, radius } = link.inner.world.dome;
+    const eye = this.innerPose;
+    const n = CONFIG.globe.ior + this.dive.bend;
+    const away = this.v.copy(eye.pos).sub(centre);
+    const gap = Math.max(away.length() / radius - 1, 1e-3);
+    // refraction at a single curved surface: n / virtual = 1 / gap - (n - 1)
+    const curve = 1 / gap - (n - 1);
+    const virtual = curve > n / 5 ? n / curve : 5;
+    const back = lerp(virtual, gap, toEye);
+    const g = this.glassPose;
+    g.pos.copy(centre).addScaledVector(away.normalize(), radius * (1 + back));
+    lookQuat(g.pos, centre, g.quat);
+    const aspect = this.size.x / this.size.y;
+    const half = Math.asin(1 / (1 + back)) * 1.03;
+    const ball = half > 1.35 ? 170 : (Math.atan(Math.tan(half) / Math.min(1, aspect)) * 360) / Math.PI;
+    const own = this.fitFov(eye.fov);
+    // very close up the ball is wider than the view: keep to what the viewer can see
+    const close = Math.max(smoothstep(own * 0.75, own * 1.5, ball), toEye);
+    g.quat.slerp(eye.quat, close);
+    g.fov = lerp(Math.min(ball, own * 1.25), own, close);
   }
 
   /** Exposure, focus and colour, blended from one world to the next like a camera operator would. */
@@ -454,7 +531,20 @@ export class Engine {
       const near = smoothstep(link.globe.portal.outerRadius * 40, link.globe.portal.outerRadius * 14, dist);
       target = lerp(target, Math.max(dist - link.globe.portal.outerRadius * 0.85, 0.0002), near);
     }
-    if (crossed) aperture *= 0.5;
+    if (diving && link) {
+      // Up to the glass, focus sits on the cracks. The city behind has the depth of the glass it is
+      // seen through, so closing the aperture while the glass opens pulls it into focus.
+      const u = this.place.t;
+      const pull = smoothstep(CONFIG.dive.impact - 0.02, CONFIG.dive.impact + 0.03, u);
+      if (crossed) {
+        target = link.inner.world.dome.radius * 0.7;
+        aperture *= 0.55 * smoothstep(CONFIG.dive.cross - 0.01, CONFIG.dive.cross + 0.06, u);
+      } else {
+        const gap = this.outerPose.pos.distanceTo(link.globe.portal.position) - link.globe.portal.outerRadius;
+        target = lerp(target, Math.max(gap, 0.0002), smoothstep(0.1, 0.3, u));
+        aperture *= lerp(1, 0.35, smoothstep(0.1, 0.3, u)) * (1 - pull);
+      }
+    } else if (crossed) aperture *= 0.5;
     this.focus = this.focus === 0 || diving ? target : damp(this.focus, target, 3.2, dt);
     lens.focus.value = this.focus;
     lens.aperture.value = aperture;

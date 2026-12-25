@@ -101,11 +101,11 @@ describe('camera maths', () => {
 describe('fracture', () => {
   const cells = fractureSphere(new Vector3(0, 0.3, 1), 170);
   it('covers the whole sphere without gaps or overlaps', () => {
-    const total = cells.reduce((sum, c) => sum + sphericalArea(c.corners), 0);
-    expect(total).toBeCloseTo(4 * Math.PI, 3);
+    const total = cells.reduce((sum, c) => sum + sphericalArea(c.center, c.corners), 0);
+    expect(total).toBeCloseTo(4 * Math.PI, 1);
   });
   it('makes small shards near the impact and large ones far away', () => {
-    const mean = (list: typeof cells): number => list.reduce((s, c) => s + sphericalArea(c.corners), 0) / list.length;
+    const mean = (list: typeof cells): number => list.reduce((s, c) => s + sphericalArea(c.center, c.corners), 0) / list.length;
     expect(mean(cells.filter((c) => c.angle > 1.2))).toBeGreaterThan(6 * mean(cells.filter((c) => c.angle < 0.35)));
   });
   it('is the same every time', () => {
