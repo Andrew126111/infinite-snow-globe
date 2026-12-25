@@ -1,12 +1,16 @@
 /**
  * Drives the site like a visitor: grabs and shakes the globe, scrolls through the glass, and so on.
  * Fails on wrong behaviour or on anything printed to the console.   npm run e2e [-- --gl] [-- --phone]
+ * Three parts that do not depend on each other; name one to run only that:   npm run e2e -- --part=hands | loop | card
  */
 import { mkdirSync } from 'node:fs';
 import { cardHash, launch, openSite, SIZES, startServer } from './browser.mjs';
 
 const gl = process.argv.includes('--gl');
 const size = process.argv.includes('--phone') ? 'phone' : 'desktop';
+const only = process.argv.find((a) => a.startsWith('--part='))?.slice(7);
+const part = (name) => !only || only === name;
+if (only && !['hands', 'loop', 'card'].includes(only)) throw new Error(`no part called ${only}`);
 mkdirSync('shots', { recursive: true });
 const server = await startServer();
 const browser = await launch();
@@ -23,106 +27,115 @@ const until = (fn, ms = 20000) => page.waitForFunction(fn, null, { timeout: ms }
 
 check('renders with the expected backend', (await read(() => window.__globe.stats().webgpu)) === !gl);
 
-// --- pick up and shake
-await read(() => window.__globe.seek('desk', 1));
-await page.waitForTimeout(400);
-const cx = width / 2;
-const cy = height * 0.5;
-const calm = await read(() => window.__globe.engine.globe.energy);
-await page.mouse.move(cx, cy);
-await page.mouse.down();
-for (let i = 0; i < 26; i++) {
-  await page.mouse.move(cx + Math.sin(i * 1.4) * width * 0.16, cy + Math.cos(i * 1.1) * 40);
-  await page.waitForTimeout(16);
-}
-const held = await read(() => {
-  const g = window.__globe.engine.globe;
-  return { held: g.held, y: g.group.position.y, energy: g.energy, turned: 1 - Math.abs(g.group.quaternion.w) };
-});
-await page.screenshot({ path: `shots/e2e-shake-${size}${gl ? '-gl' : ''}.png` });
-await page.mouse.up();
-check('dragging picks the globe up', held.held && held.y > 0.115, `y=${held.y.toFixed(3)}`);
-check('shaking stirs the snow', held.energy > calm + 0.25, `energy ${calm.toFixed(2)} -> ${held.energy.toFixed(2)}`);
-await page.waitForTimeout(3500);
-const rest = await read(() => {
-  const g = window.__globe.engine.globe;
-  return { y: g.group.position.y, tilt: 1 - Math.abs(g.group.quaternion.w), energy: g.energy };
-});
-check('released globe settles upright on the desk', Math.abs(rest.y - 0.1064) < 0.002 && rest.tilt < 0.01, JSON.stringify(rest));
-
-// --- scroll through the glass and back out
-await page.mouse.move(width * 0.9, height * 0.9);
-for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 120);
-check('scrolling dives into the first world', await until(() => window.__globe.engine.place.step === 1 && window.__globe.engine.place.phase === 'world'), JSON.stringify(await place()));
-await page.waitForTimeout(500);
-for (let i = 0; i < 14; i++) await page.mouse.wheel(0, -120);
-check('scrolling back puts the glass together again', await until(() => window.__globe.engine.place.step === 0 && window.__globe.engine.place.phase === 'world'), JSON.stringify(await place()));
-
-// --- sound: running after the first gesture, neither silent nor clipping, and quiet when muted
-const loudest = async (ms) => {
-  let top = 0;
-  for (let i = 0; i < ms / 60; i++) {
-    top = Math.max(top, await read(() => window.__globe.audio.peak()));
-    await page.waitForTimeout(60);
+if (part('hands')) {
+  // --- pick up and shake
+  await read(() => window.__globe.seek('desk', 1));
+  await page.waitForTimeout(400);
+  const cx = width / 2;
+  const cy = height * 0.5;
+  const calm = await read(() => window.__globe.engine.globe.energy);
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 0; i < 26; i++) {
+    await page.mouse.move(cx + Math.sin(i * 1.4) * width * 0.16, cy + Math.cos(i * 1.1) * 40);
+    await page.waitForTimeout(16);
   }
-  return top;
-};
-await page.waitForTimeout(1500);
-const loud = await loudest(4000);
-check('sound plays without clipping', loud > 0.01 && loud < 0.99, `peak ${loud.toFixed(3)}`);
-await page.keyboard.press('m');
-await page.waitForTimeout(900);
-const quiet = await loudest(400);
-check('M mutes', quiet < 0.002, `peak ${quiet.toFixed(4)}`);
-await page.keyboard.press('m');
+  const held = await read(() => {
+    const g = window.__globe.engine.globe;
+    return { held: g.held, y: g.group.position.y, energy: g.energy, turned: 1 - Math.abs(g.group.quaternion.w) };
+  });
+  await page.screenshot({ path: `shots/e2e-shake-${size}${gl ? '-gl' : ''}.png` });
+  await page.mouse.up();
+  check('dragging picks the globe up', held.held && held.y > 0.115, `y=${held.y.toFixed(3)}`);
+  check('shaking stirs the snow', held.energy > calm + 0.25, `energy ${calm.toFixed(2)} -> ${held.energy.toFixed(2)}`);
+  await page.waitForTimeout(3500);
+  const rest = await read(() => {
+    const g = window.__globe.engine.globe;
+    return { y: g.group.position.y, tilt: 1 - Math.abs(g.group.quaternion.w), energy: g.energy };
+  });
+  check('released globe settles upright on the desk', Math.abs(rest.y - 0.1064) < 0.002 && rest.tilt < 0.01, JSON.stringify(rest));
 
-// --- a shake carries into the world
-await read(() => window.__globe.seek('desk', 1));
-await page.waitForTimeout(300);
-for (let i = 0; i < 3; i++) await page.keyboard.press(' ');
-await page.waitForTimeout(200);
-for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 120);
-await until(() => window.__globe.engine.place.step === 1 && window.__globe.engine.place.phase === 'world');
-const storm = await read(() => window.__globe.engine.storm);
-check('a hard shake is a storm inside', storm > 0.5, `storm ${storm.toFixed(2)}`);
+  // --- scroll through the glass and back out
+  await page.mouse.move(width * 0.9, height * 0.9);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 120);
+  check('scrolling dives into the first world', await until(() => window.__globe.engine.place.step === 1 && window.__globe.engine.place.phase === 'world'), JSON.stringify(await place()));
+  await page.waitForTimeout(500);
+  for (let i = 0; i < 14; i++) await page.mouse.wheel(0, -120);
+  check('scrolling back puts the glass together again', await until(() => window.__globe.engine.place.step === 0 && window.__globe.engine.place.phase === 'world'), JSON.stringify(await place()));
 
-// --- the giant hand
-await read(() => window.__globe.seek('city', 0.12));
-await page.waitForTimeout(300);
-await read(() => (window.__globe.engine.storm = 0.12));
-await page.keyboard.press(' ');
-await page.waitForTimeout(2300);
-const grip = await read(() => window.__globe.engine.world.giant.grip);
-await page.waitForTimeout(4200);
-const after = await read(() => ({ storm: window.__globe.engine.storm, grip: window.__globe.engine.world.giant.grip }));
-check('space calls the giant hand, which starts a storm and lets go', grip > 0.9 && after.storm > 0.6 && after.grip < 0.05, JSON.stringify({ grip, ...after }));
-
-// --- all the way round, by scrolling only, twice; nothing may pile up
-const memory = [];
-const ids = [];
-for (let lap = 0; lap < 2; lap++) {
-  for (const where of ['city', 'drowned', 'desk']) {
-    const step = await read(() => window.__globe.engine.place.step);
-    await read(() => {
-      const e = window.__globe.engine; // skip most of the walk; the last part and the dive are travelled for real
-      return window.__globe.engine.seek({ step: e.place.step, phase: 'world', t: 0.93 });
-    });
-    const arrived = page.waitForFunction((s) => window.__globe.engine.place.step === s + 1 && window.__globe.engine.place.phase === 'world', step, { timeout: 40000 }).then(() => true, () => false);
-    for (let i = 0; i < 60 && (await read(() => window.__globe.engine.place.phase)) === 'world'; i++) {
-      await page.mouse.wheel(0, 160);
-      await page.waitForTimeout(100);
+  // --- sound: running after the first gesture, neither silent nor clipping, and quiet when muted
+  const loudest = async (ms) => {
+    let top = 0;
+    for (let i = 0; i < ms / 60; i++) {
+      top = Math.max(top, await read(() => window.__globe.audio.peak()));
+      await page.waitForTimeout(60);
     }
-    ids.push((await arrived) ? await read(() => window.__globe.engine.world.id) : `stuck before ${where}`);
-  }
-  memory.push(await read(() => ({ t: window.__globe.stats().textures, g: window.__globe.stats().geometries, worlds: window.__globe.engine.loaded.length })));
+    return top;
+  };
+  await page.waitForTimeout(1500);
+  const loud = await loudest(4000);
+  check('sound plays without clipping', loud > 0.01 && loud < 0.99, `peak ${loud.toFixed(3)}`);
+  await page.keyboard.press('m');
+  await page.waitForTimeout(900);
+  const quiet = await loudest(400);
+  check('M mutes', quiet < 0.002, `peak ${quiet.toFixed(4)}`);
+  await page.keyboard.press('m');
+
+  // --- a shake carries into the world
+  await read(() => window.__globe.seek('desk', 1));
+  await page.waitForTimeout(300);
+  for (let i = 0; i < 3; i++) await page.keyboard.press(' ');
+  await page.waitForTimeout(200);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 120);
+  await until(() => window.__globe.engine.place.step === 1 && window.__globe.engine.place.phase === 'world');
+  const storm = await read(() => window.__globe.engine.storm);
+  check('a hard shake is a storm inside', storm > 0.5, `storm ${storm.toFixed(2)}`);
+
+  // --- the giant hand
+  await read(() => window.__globe.seek('city', 0.12));
+  await page.waitForTimeout(300);
+  await read(() => (window.__globe.engine.storm = 0.12));
+  await page.keyboard.press(' ');
+  await page.waitForTimeout(2300);
+  const grip = await read(() => window.__globe.engine.world.giant.grip);
+  await page.waitForTimeout(4200);
+  const after = await read(() => ({ storm: window.__globe.engine.storm, grip: window.__globe.engine.world.giant.grip }));
+  check('space calls the giant hand, which starts a storm and lets go', grip > 0.9 && after.storm > 0.6 && after.grip < 0.05, JSON.stringify({ grip, ...after }));
+
 }
-check('scrolling goes round the whole loop twice', ids.join() === 'drowned,desk,city,drowned,desk,city', ids.join(' > '));
-check('memory stays level between laps', memory[1].t <= memory[0].t + 6 && memory[1].g <= memory[0].g + 6 && memory[1].worlds <= 2, JSON.stringify(memory));
+
+if (part('loop')) {
+  // --- all the way round, by scrolling only, twice; nothing may pile up
+  const names = await read(() => window.__globe.engine.o.worlds.map((w) => w.id));
+  const round = [...names.slice(1), names[0]]; // the order a visitor meets them, starting from the desk
+  const memory = [];
+  const ids = [];
+  await read(() => window.__globe.seek('desk', 0.5));
+  for (let lap = 0; lap < 2; lap++) {
+    for (const where of round) {
+      const step = await read(() => window.__globe.engine.place.step);
+      await read(() => {
+        const e = window.__globe.engine; // skip most of the walk; the last part and the dive are travelled for real
+        return window.__globe.engine.seek({ step: e.place.step, phase: 'world', t: 0.93 });
+      });
+      const arrived = page.waitForFunction((s) => window.__globe.engine.place.step === s + 1 && window.__globe.engine.place.phase === 'world', step, { timeout: 40000 }).then(() => true, () => false);
+      for (let i = 0; i < 60 && (await read(() => window.__globe.engine.place.phase)) === 'world'; i++) {
+        await page.mouse.wheel(0, 160);
+        await page.waitForTimeout(100);
+      }
+      ids.push((await arrived) ? await read(() => window.__globe.engine.world.id) : `stuck before ${where}`);
+    }
+    memory.push(await read(() => ({ t: window.__globe.stats().textures, g: window.__globe.stats().geometries, worlds: window.__globe.engine.loaded.length })));
+  }
+  check('scrolling goes round the whole loop twice', ids.join() === [...round, ...round].join(), ids.join(' > '));
+  check('memory stays level between laps', memory[1].t <= memory[0].t + 6 && memory[1].g <= memory[0].g + 6 && memory[1].worlds <= 2, JSON.stringify(memory));
+
+}
 
 // --- a globe somebody made, with text that tries to be code
 // (headless tabs never sleep, so the first one would fight this one for the graphics chip)
 await page.context().close();
-{
+if (part('card')) {
   const { page: p2, problems: more } = await openSite(browser, server.url, { size, gl, hash: cardHash('<img src=x onerror=alert(1)>|<script>alert(1)</script> hello|drowned') });
   p2.on('dialog', () => more.push('a script in the link ran'));
   await p2.waitForTimeout(1200);

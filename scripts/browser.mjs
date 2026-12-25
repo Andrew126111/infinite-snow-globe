@@ -13,11 +13,12 @@ export async function startServer() {
   return { url: server.resolvedUrls.local[0], close: () => server.close() };
 }
 
+// --disable-audio-output: sound is worked out as usual but goes to a stand-in for the speakers, so tests do not depend on them
 export const launch = () =>
   chromium.launch({
     channel: 'chrome',
     headless: true,
-    args: ['--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--enable-unsafe-webgpu'])],
+    args: ['--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-audio-output', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--enable-unsafe-webgpu'])],
   });
 
 /** Opens a page and collects everything that goes wrong on it. */
@@ -38,5 +39,5 @@ export async function openSite(browser, base, { size = 'desktop', gl = false, qu
 /** Link part for a made-up globe, the same format as src/share/link.ts: "Mia|Some words|city" */
 export function cardHash(text) {
   const [name, message, world = 'city'] = text.split('|');
-  return '#g=' + Buffer.from(JSON.stringify([1, name, message, ['city', 'drowned'].indexOf(world)])).toString('base64url');
+  return '#g=' + Buffer.from(JSON.stringify([1, name, message, ['city', 'drowned', 'egypt'].indexOf(world)])).toString('base64url');
 }
