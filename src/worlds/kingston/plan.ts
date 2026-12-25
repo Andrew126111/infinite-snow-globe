@@ -32,6 +32,9 @@ export const GLOBE = [TOWER.x, TOWER.floor + TOWER.tableTop, TOWER.z + 0.7] as c
 
 type P2 = readonly [number, number];
 
+/** Hot chocolate for New Year's Eve, on the lawn between Ontario and Grant Hall. */
+export const STAND = { x: -195, z: 25.2 } as const;
+
 export interface Lamp {
   x: number;
   y: number;
@@ -60,23 +63,25 @@ export const MASTS: readonly { x: number; z: number; dir: P2 }[] = [
   { x: -27.5, z: 22, dir: [0.8, -0.6] },
 ];
 
-export const FLOODS: readonly (readonly [number, number, number])[] = [[-251, 0.6, 26.5], [-257.5, 0.6, 27.5], [-243, 0.6, 27]];
+export const FLOODS: readonly (readonly [number, number, number])[] = [[-251, 0.6, 26.5], [-257.5, 0.6, 27.5], [-241, 0.6, 28], [-228, 0.6, 28.5], [-152, 0.6, 30.5], [-181, 0.6, 30.5], [-88, 0.6, 32], [-58, 0.6, 0.5], [-75, 0.6, 0.5], [4, 0.6, 7.5], [22, 0.6, 5.5], [-9, 0.6, -14]];
 
 export const LAMPS: readonly Lamp[] = [
-  ...LANTERNS.map((l): Lamp => ({ x: l.x, y: LANTERN.height - 0.35, z: l.z + l.arm * LANTERN.reach, power: 1.5, colour: LANTERN_LIGHT, mode: 0, range: 24 })),
+  ...LANTERNS.map((l): Lamp => ({ x: l.x, y: LANTERN.height - 0.35, z: l.z + l.arm * LANTERN.reach, power: 2.3, colour: LANTERN_LIGHT, mode: 0, range: 24 })),
   ...POSTS.map(([x, z]): Lamp => ({ x, y: POST_HEIGHT, z, power: 0.62, colour: LANTERN_LIGHT, mode: 2, range: 15 })),
   ...MASTS.map((m): Lamp => ({ x: m.x + m.dir[0] * 3.2, y: 8.4, z: m.z + m.dir[1] * 3.2, power: 2.1, colour: [1, 0.74, 0.48], mode: 0, range: 28 })),
-  ...FLOODS.map(([x, y, z]): Lamp => ({ x, y, z, power: 1.4, colour: [1, 0.78, 0.54], mode: 1, range: 34 })),
+  ...FLOODS.map(([x, y, z]): Lamp => ({ x, y, z, power: 2.6, colour: [1, 0.78, 0.54], mode: 1, range: 40 })),
   // the library never quite sleeps: its lobby lights the forecourt and the underside of the canopy
   { x: 5.5, y: 3.2, z: -2.5, power: 1.0, colour: [1, 0.76, 0.5], mode: 2, range: 15 },
   { x: 14, y: 3.2, z: 1.2, power: 0.7, colour: [1, 0.76, 0.5], mode: 2, range: 13 },
   { x: 2.5, y: 3, z: -13, power: 0.7, colour: [1, 0.76, 0.5], mode: 2, range: 13 },
+  // the hot chocolate stand
+  { x: STAND.x, y: 2.1, z: STAND.z - 1.5, power: 0.75, colour: [1, 0.7, 0.4], mode: 2, range: 11 },
   // hall windows on the snow
   { x: -226, y: 3, z: 33.5, power: 0.4, colour: WINDOW, mode: 2, range: 11 },
   { x: -238, y: 3, z: 33.5, power: 0.4, colour: WINDOW, mode: 2, range: 11 },
   { x: -166, y: 3, z: 34, power: 0.5, colour: WINDOW, mode: 2, range: 11 },
   // the bulb in the belfry
-  { x: TOWER.x + 1.2, y: 25.4, z: TOWER.z + 1, power: 0.3, colour: [1, 0.6, 0.3], mode: 2, range: 6 },
+  { x: TOWER.x + 1.2, y: 25.4, z: TOWER.z + 0.1, power: 0.85, colour: [1, 0.6, 0.3], mode: 2, range: 6 },
 ];
 
 export interface Tree {
@@ -90,17 +95,18 @@ export const TREES: readonly Tree[] = (() => {
   const r = rng(77);
   const out: Tree[] = [];
   const maple = (x: number, z: number, size: number): void => void out.push({ x: x + r() - 0.5, z: z + (r() - 0.5) * 0.6, size: size * (0.88 + r() * 0.24), kind: 'maple' });
-  // measured on the map: along the library
-  for (const n of [293.3, 301.9, 310.5, 318.9, 328.5, 339.9]) maple(n - 262, -1.2, 0.85);
-  for (const [e, n] of [[-94, 258], [-86, 260], [-78, 262]] as const) maple(...at(e, n), 0.8);
+  // measured on the map: along the library, by Ontario Hall, in front of Jeffery Hall and round the tower
+  for (const x of [33, 42, 50, 59, 68, 80]) maple(x, -1.5, 0.85);
+  for (const [x, z] of [[4, -28], [2, -36], [0, -44], [-2, -52], [-4, -59], [-6, -67]] as const) maple(x, z, 0.8);
+  for (const x of [-39, -45, -52]) maple(x, 25, 0.95);
+  for (const x of [-221, -225, -238, -243, -250, -254]) maple(x, 0, 0.9);
+  for (const [x, z] of [[-200, 53], [-200, 62], [-209, 53], [-209, 62], [-267, 23], [-274, 23], [-280, 23], [-278, 30], [-178, 23]] as const) maple(x, z, 1);
   // placed from photographs
-  for (const x of [-52, -66, -90]) maple(x, 24.5, 0.95);
-  for (const x of [-46, -62, -79, -96, -113]) maple(x, -1.6, 0.85);
+  for (const x of [-64, -72, -90, -99]) maple(x, 25, 0.95);
+  for (const x of [-46, -62, -79, -90, -106, -113]) maple(x, -1.6, 0.85);
   for (const x of [-122, -131, -139, -150]) maple(x, 25.5, 0.9);
-  for (const x of [-160, -176, -221, -225, -238.5, -243, -250.6, -254.4]) maple(x, -1.5, 0.85);
-  for (const x of [-208, -216]) maple(x, 28, 0.95);
-  maple(-262, 29, 1.05);
-  maple(-230.5, 29.6, 1.0);
+  for (const x of [-160, -176, -190, -207]) maple(x, -1.8, 0.85);
+  for (const [x, z] of [[-213, 29], [-231, 31], [-291, -2], [-303, -2], [-316, -2], [-292, 29], [-305, 30], [-318, 31], [-22.5, 45], [-6, 38], [91, -1.5], [30, 22.5], [44, 22.5], [58, 22]] as const) maple(x, z, 0.95);
   out.push({ x: -199, z: 30, size: 1.15, kind: 'spruce' }, { x: -192.5, z: 33, size: 0.9, kind: 'spruce' }, { x: -114, z: 30.5, size: 0.8, kind: 'spruce' }, { x: -119, z: 34, size: 0.95, kind: 'spruce' }, { x: -160, z: -4, size: 0.85, kind: 'spruce' });
   return out;
 })();
@@ -199,8 +205,8 @@ export function groundAt(x: number, z: number, out: Ground = { y: 0, road: 0, wa
 
 export const RAIL: readonly PoseKey[] = [
   // over the corner of Union Street: the library fills the picture
-  { t: 0, pos: [-10, 9, 40], look: [11, 9.5, -12], fov: 54 },
-  { t: 0.075, pos: [-14, 3.4, 25.5], look: [10.5, 10, -10], fov: 58 },
+  { t: 0, pos: [-13, 9, 31.5], look: [10.5, 8.5, -12], fov: 56 },
+  { t: 0.075, pos: [-15, 3.6, 24], look: [10.5, 10, -10], fov: 58 },
   { t: 0.15, pos: [-17.5, 2.5, 18], look: [6, 9.2, -14], fov: 58 },
   // turning left with the street
   { t: 0.215, pos: [-24, 2.3, 13.6], look: [-37, 5.2, -14], fov: 56 },

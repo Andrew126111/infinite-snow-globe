@@ -1,5 +1,7 @@
 import { SphereGeometry } from 'three/webgpu';
-import { TOWER } from './plan';
+import { clamp, rng } from '../../core/math';
+import { terrain, TOWER } from './plan';
+import { TOWN } from './town';
 import type { Builder, Key, Opening } from './masonry';
 import { row } from './masonry';
 
@@ -54,7 +56,7 @@ export function halls(b: Builder): void {
 function dunning(b: Builder): void {
   const main = { x0: -87, x1: -38, z0: -36, z1: -12 };
   b.begin('dunning', home(main), 1);
-  b.litChance = 0.16;
+  b.litChance = 0.42;
   const rows = [sash(0.35, 1.05, 1.15), sash(3.0), sash(6.35), sash(9.7)];
   const door = 17.6;
   mass(b, main, 'tan', 14, {
@@ -87,7 +89,7 @@ function dunning(b: Builder): void {
 function richardson(b: Builder): void {
   const r = { x0: -152, x1: -119, z0: -44, z1: -9 };
   b.begin('west', home(r), 0.97);
-  b.litChance = 0.2;
+  b.litChance = 0.4;
   const rows = [sash(1.1), sash(4.7), sash(8.2, 1.1, 1.6)];
   const mid = { x0: -142.5, x1: -128.5, z0: -40, z1: -9 };
   mass(b, { ...r, x1: mid.x0, z1: -11 }, 'rock', 11.4, { e: grid(2.5, 1.6, rows), s: grid(3.2, 2, rows) });
@@ -104,7 +106,7 @@ function richardson(b: Builder): void {
 function ellis(b: Builder): void {
   const r = { x0: -217, x1: -166, z0: -65, z1: -16 };
   b.begin('west', home(r), 1.03);
-  b.litChance = 0.22;
+  b.litChance = 0.42;
   const rows = [sash(1.0, 1.5, 1.8), sash(4.8, 1.5, 1.9), sash(8.6, 1.5, 1.9)];
   mass(b, r, 'tan', 12.4, { e: grid(2.6, 1.7, rows, (s) => s > 7 && s < 22), n: grid(3.2, 2, rows), s: grid(3.2, 2, rows) });
   const porch = { x0: -187, x1: -174, z0: -16.4, z1: -9.6 };
@@ -113,7 +115,7 @@ function ellis(b: Builder): void {
 function jeffery(b: Builder): void {
   const r = { x0: -257, x1: -220, z0: -41, z1: -18 };
   b.begin('west', home(r), 0.95);
-  b.litChance = 0.25;
+  b.litChance = 0.42;
   // narrow windows deep between limestone fins
   mass(b, r, 'tan', 13, { e: grid(1.85, 1.4, [1.2, 4.9, 8.7].map((y) => ({ y, w: 0.85, h: 2.5, bars: [1, 2] as const, deep: 0.55, trim: 0 }))), n: grid(1.85, 1.4, [{ y: 1.2, w: 0.85, h: 2.5, bars: [1, 2], deep: 0.55, trim: 0 }, { y: 4.9, w: 0.85, h: 2.5, bars: [1, 2], deep: 0.55, trim: 0 }, { y: 8.7, w: 0.85, h: 2.5, bars: [1, 2], deep: 0.55, trim: 0 }]) });
   side(b, r, 'e');
@@ -175,7 +177,7 @@ function douglas(b: Builder): void {
 function ontario(b: Builder): void {
   const r = { x0: -191, x1: -141, z0: 38.5, z1: 73 };
   b.begin('ontario', home(r), 1);
-  b.litChance = 0.28;
+  b.litChance = 0.45;
   const mid = { ...r, x0: -181, x1: -151 };
   mass(b, mid, 'rock', 10.8, { w: () => [...row(3, 10.6, 4.4, { y: 0.4, w: 3.1, h: 4.4, top: 'round', fill: 'none', trim: 0.45, deep: 1 }), ...[4.4, 10.6, 15, 19.4, 25.6].flatMap((s) => row(3, s - 1.05, 1.05, { y: 6.5, w: 0.72, h: 2.5, top: 'round', trim: 0.16, bars: [1, 3] }))] }, { roof: false });
   // the porch behind the arches: warm light and the front door
@@ -315,7 +317,7 @@ function kingston(b: Builder): void {
 function jduc(b: Builder): void {
   const old = { x0: 0, x1: 46, z0: 33, z1: 90 };
   b.begin('jduc', 56, 0.92);
-  b.litChance = 0.25;
+  b.litChance = 0.42;
   const tall = (y: number, h: number) => ({ y, w: 1.9, h, top: 'pointed' as const, bars: [3, 5] as const, trim: 0.3, deep: 0.45 });
   const wall = (w: number): Opening[] => {
     const n = Math.floor((w - 3) / 4.7);
@@ -379,19 +381,65 @@ function beyond(b: Builder): void {
   b.begin('beyond', 108, 1);
   mass(b, { x0: 94, x1: 184, z0: 54, z1: 150 }, 'pale', 15, { w: band(3, 4.4), s: band(3, 4.4) });
 
-  // the rest of the street down to King Street: plausible, not surveyed (see REFERENCE.md)
-  b.litChance = 0.2;
-  const rest: readonly (readonly [number, number, number, number, number, Key, number])[] = [
-    [-300, -272, -42, -20, 13, 'tan', 0], [-345, -308, -46, -20, 15, 'tan', 0], [-392, -356, -44, -18, 11, 'rock', 17], [-440, -404, -48, -18, 14, 'tan', 0], [-486, -452, -44, -18, 12, 'brick', 0], [-540, -500, -46, -18, 16, 'concrete', 0],
-    [-372, -332, 40, 66, 12, 'rock', 18], [-424, -384, 38, 64, 10, 'rock', 16], [-474, -438, 36, 62, 13, 'tan', 0], [-530, -488, 36, 66, 15, 'brick', 0],
-  ];
-  for (const [x0, x1, z0, z1, h, key, ridge] of rest) {
-    const r = { x0, x1, z0, z1 };
-    b.begin('beyond', home(r), 0.85 + b.random() * 0.3);
-    const rows = Array.from({ length: Math.floor((h - 1) / 3.7) }, (_, i) => sash(1.2 + i * 3.6, 1.3, 1.8));
-    mass(b, r, key, h, { [z0 < 0 ? 'e' : 'w']: grid(3, 2, rows), n: grid(3.4, 2, rows), s: grid(3.4, 2, rows) }, { roof: !ridge, ...(ridge ? { ridge: { n: ridge, s: ridge } } : {}) });
-    if (ridge) b.gableRoof(x0, x1, z0, z1, h, ridge, 'x');
-  }
+  town(b);
 }
 
 const ball = (x: number, y: number, z: number, r: number): SphereGeometry => new SphereGeometry(r, 12, 8).translate(x, y, z);
+
+/**
+ * Everything else within 400 metres, one box per real building: right place, size and turn.
+ * Roofs, colours and windows are chosen by size: small ones are gabled houses, large ones flat blocks.
+ */
+function town(b: Builder): void {
+  const r = rng(1841);
+  for (const [cx, cz, w, d, turn, levels] of TOWN) {
+    const [c, n] = [Math.cos(turn), Math.sin(turn)];
+    const at = (u: number, v: number): readonly [number, number] => [cx + u * c - v * n, cz + u * n + v * c];
+    const far = Math.hypot(cx, cz);
+    const ground = terrain(cx);
+    b.begin('town', far - Math.max(w, d) / 2, 0.75 + r() * 0.45);
+    const house = w * d < 420;
+    const storeys = levels || (house ? (r() < 0.8 ? 2 : 3) : 3 + Math.floor(r() * 2));
+    const tall = house ? 3 : 3.7;
+    const h = ground + storeys * tall + 0.9;
+    b.litChance = far > 330 ? 0.3 : 0.42;
+    const key = (house ? (['brick', 'brick', 'rock', 'tan', 'white'] as const)[Math.floor(r() * 5)] : (['tan', 'concrete', 'rock', 'brick'] as const)[Math.floor(r() * 4)])!;
+    const along = w > d;
+    const top = h + Math.min(w, d) * (0.34 + r() * 0.16);
+    const corners = [at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2)] as const;
+    for (let i = 0; i < 4; i++) {
+      const [p, q] = [corners[i]!, corners[(i + 1) % 4]!];
+      b.face(p[0], p[1], q[0], q[1]);
+      const wide = b.width;
+      // windows only on walls that look towards the avenue
+      const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as const;
+      const out = [(q[1] - p[1]) / wide, -(q[0] - p[0]) / wide] as const;
+      const seen = out[0] * (clamp(mid[0], -260, 0) - mid[0]) + out[1] * (12 - mid[1]) > 0;
+      const gap = house ? 2.7 : 4.2;
+      const count = Math.max(1, Math.floor((wide - 1.6) / gap));
+      const holes: Opening[] = seen
+        ? Array.from({ length: count * storeys }, (_, k): Opening => ({ s: wide / 2 + ((k % count) - (count - 1) / 2) * gap, y: ground + 1 + Math.floor(k / count) * tall, w: house ? 1.05 : 2.4, h: 1.65, trim: 0, bars: [1, 2], ...(house ? {} : { fill: 'curtain' as const, lit: b.random() < b.litChance ? 0.55 : 0.02 }) }))
+        : [];
+      const gable = house && (along ? i % 2 === 1 : i % 2 === 0);
+      b.wall(key, 0, wide, ground - 1.5, h, holes, 0, gable ? { peak: wide / 2, ridge: top } : undefined);
+    }
+    b.facing(cx, cz, -n, c); // s runs against u, o along v
+    if (!house) {
+      b.m('snow').box(-w / 2, w / 2, h - 0.3, h, -d / 2, d / 2, 'b');
+      // plant rooms and vents, so big roofs are not bare
+      if (far < 300) b.m('metal').box(-w * 0.2, w * (0.1 + r() * 0.2), h, h + 2.6, -d * 0.2, d * 0.15, 'b');
+      continue;
+    }
+    const e = 0.4;
+    const [L, B] = along ? [w / 2 + e, d / 2] : [d / 2 + e, w / 2];
+    const P = (l: number, y: number, k: number): readonly [number, number, number] => (along ? [l, y, k] : [k, y, l]);
+    for (const k of [-1, 1]) {
+      const low = h - ((top - h) / B) * e + 0.1;
+      b.poly('slate', P(-L, low, k * (B + e)), P(L, low, k * (B + e)), P(L, top + 0.1, 0), P(-L, top + 0.1, 0), P(0, 1, k * 0.6));
+      b.poly('white', P(-L, low - 0.16, k * (B + e)), P(L, low - 0.16, k * (B + e)), P(L, low, k * (B + e)), P(-L, low, k * (B + e)), P(0, 0, k), 0.8);
+    }
+    const [cu, cv] = [(r() - 0.5) * w * 0.5, (r() - 0.5) * d * 0.4];
+    b.m('brick').box(cu - 0.4, cu + 0.4, h, top + 1, cv - 0.3, cv + 0.3, 'b');
+    b.m('snow').box(cu - 0.42, cu + 0.42, top + 1, top + 1.12, cv - 0.32, cv + 0.32, 'b');
+  }
+}

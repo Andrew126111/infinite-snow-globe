@@ -19,12 +19,12 @@ export interface Belfry {
  * under a bulb, and the next globe on the table, exactly under the mouth of the bell.
  */
 export async function belfry(scope: AssetScope, breathe: () => Promise<void>): Promise<Belfry> {
-  const [wood, boards] = await Promise.all([scope.textures('dark_wood'), scope.textures('wood_floor_worn')]);
+  const [wood, table, boards] = await Promise.all([scope.textures('dark_wood'), scope.textures('wood_table_worn'), scope.textures('wood_floor_worn')]);
   await breathe();
   const g = new THREE.Group();
   g.position.set(TOWER.x, TOWER.floor, TOWER.z);
   const inner = TOWER.half - TOWER.wall;
-  const oak = pbr(wood, { size: 0.9, tint: 0xb59a7c, roughness: 1.1 });
+  const oak = pbr(wood, { size: 0.9, tint: 0x9aa08c, roughness: 1.1 });
   const top = TOWER.belfryTop - TOWER.floor;
 
   const floor = new THREE.Mesh(metricUv(new THREE.PlaneGeometry(inner * 2, inner * 2).rotateX(-Math.PI / 2) as THREE.BufferGeometry), pbr(boards, { size: 1.6, tint: 0x8c7a68 }));
@@ -84,7 +84,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
 
   // the clockkeeper's table
   const t = TOWER.tableTop;
-  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(wood, { size: 1.1, tint: 0xd0b08c, coat: 0.2 }));
+  const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0xc9b094 }));
   plank.position.set(0, t - 0.0225, 0.72);
   g.add(shadowed(plank));
   for (const x of [-0.55, 0.55]) for (const z of [0.38, 1.06]) beam(0.065, t - 0.04, 0.065, x, (t - 0.04) / 2, z);
@@ -119,7 +119,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   glass.colorNode = vec3(1, 0.62, 0.3).mul(7);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), glass);
   bulb.position.copy(lampAt);
-  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.32), 5, 9, 2);
+  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.32), 15, 9, 2);
   lamp.position.copy(lampAt).y -= 0.03;
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(512);
@@ -127,8 +127,8 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   lamp.shadow.camera.far = 7;
   lamp.shadow.bias = -0.002;
   lamp.shadow.radius = 4;
+  // nothing in here throws a moving shadow worth redrawing; kingston.ts asks for one drawing when you come near
   lamp.shadow.autoUpdate = false;
-  lamp.shadow.needsUpdate = true;
   g.add(flex, shade, bulb, lamp);
 
   // snow that blew in through the arches, and a coil of rope

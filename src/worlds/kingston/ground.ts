@@ -120,6 +120,13 @@ function groundMaterial(space: CampusSpace, asphalt: { map: THREE.Texture; norma
     const c = vec2(lane.sub(line).add(sin(p.x.mul(0.19).add(phase * 9)).mul(0.5)).sub(foot.mul(0.115)), fract(s).sub(0.5).mul(0.74));
     prints = max(prints, smoothstep(1, 0.7, length(c.div(vec2(0.055, 0.145)))).mul(step(0.15, hash(step1.add(2000 + phase * 1000)))));
   }
+  // and across the lawns, in single lines through deep snow
+  const u = p.x.add(p.z).mul(0.7071);
+  const across = p.x.sub(p.z).mul(0.7071).add(sin(u.mul(0.11)).mul(2.2)).toVar();
+  const trail = floor(across.div(19));
+  const pace = u.div(0.62).add(hash(trail.add(500)));
+  const which = floor(pace).mod(2).mul(2).sub(1);
+  const deepPrint = smoothstep(1, 0.6, length(vec2(across.sub(trail.add(0.5).mul(19)).sub(which.mul(0.14)), fract(pace).sub(0.5).mul(0.62)).div(vec2(0.1, 0.2)))).mul(max(road, walk).oneMinus());
   const flatWay = max(road, walk);
   const bare = max(tracks.mul(road).mul(0.95), trodden.mul(mix(walk.mul(0.75), float(0.6), road)));
   const cover = float(1).sub(bare.mul(flatWay)).clamp(0, 1).toVar();
@@ -133,7 +140,7 @@ function groundMaterial(space: CampusSpace, asphalt: { map: THREE.Texture; norma
   const rough = mix(mix(float(0.7), float(0.14), wet), float(0.8), cover).sub(slush.mul(0.25)).clamp(0.08, 1);
   const bump = mix(texture(asphalt.normal, st.div(2.6)), texture(snow.normal, st.div(3.1)), cover);
   m.normalNode = normalMap(mix(bump, vec4(0.5, 0.5, 1, 1), wet.mul(0.9)), vec2(0.75));
-  const hollow = float(1).sub(max(tracks.mul(road).mul(0.18), prints.mul(0.4)));
+  const hollow = float(1).sub(max(tracks.mul(road).mul(0.18), max(prints.mul(0.4), deepPrint.mul(0.55))));
 
   m.positionNode = space.groundVertex();
   m.lightsNode = space.lightsNode;

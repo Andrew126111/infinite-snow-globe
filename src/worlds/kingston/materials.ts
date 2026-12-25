@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { type AssetScope, pbrNodes, type TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import {
-  type N, Fn, abs, attribute, clamp, dot, float, floor, fract, fwidth, hash, max, min, mix, normalize, pow, reflect, smoothstep, step, uv, vec2, vec3, vec4,
+  type N, Fn, abs, attribute, clamp, dot, float, floor, fract, fwidth, hash, length, max, min, mix, normalize, pow, reflect, sin, smoothstep, step, uv, vec2, vec3, vec4,
 } from '../../core/tsl';
 import { windowGlass } from '../street/materials';
 import type { Key } from './masonry';
@@ -29,7 +29,7 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
       return { albedo: mix(dirty, SNOW, max(cover, rime)), rough: mix(mix(r, float(0.45), damp.mul(0.5)), float(0.85), cover) };
     };
     /** Cut or split stone. The scan gives joints and relief; its colour is replaced by the local limestone. */
-    const stone = (set: TextureSet, size: number, mean: number, tint: readonly [number, number, number], o: { vary: number; dark: number; normal: number }): THREE.Material => {
+    const stone = (set: TextureSet, size: number, mean: number, tint: readonly [number, number, number], o: { vary: number; dark: number; normal: number; dirt?: number }): THREE.Material => {
       const n = pbrNodes(set, { size, normal: o.normal });
       const m = new THREE.MeshStandardNodeMaterial();
       m.normalNode = n.normal;
@@ -38,7 +38,7 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
       // single blocks and whole patches are darker, as limestone from different beds is
       const patch = noise(st.div(size * 9)).r.sub(0.5).mul(0.5).add(1);
       const odd = smoothstep(0.62, 0.72, noise(st.mul(vec2(0.31, 0.62))).b).mul(o.dark);
-      const w = weather(vec3(...tint).mul(grey).mul(patch).mul(odd.oneMinus()), n.roughness);
+      const w = weather(vec3(...tint).mul(grey).mul(patch).mul(odd.oneMinus()), n.roughness, 1, o.dirt ?? 1);
       return space.finish(m, { albedo: w.albedo, rough: w.rough, ao: ao().mul(n.ao), far, home });
     };
     const plain = (color: N, r: N, o: { reflect?: number; snow?: number; dirt?: number; extra?: N; side?: THREE.Side } = {}): THREE.Material => {
@@ -58,16 +58,19 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
 
     // standing seams every 45 cm
     const seam = smoothstep(0.05, 0, abs(fract(st.x.div(0.45)).sub(0.5)).sub(0.42).abs());
-    const tile = pbrNodes(slates, { size: 1.9, normal: 1 });
+    const tile = pbrNodes(slates, { size: 1.05, normal: 0.9 });
     const slate = new THREE.MeshStandardNodeMaterial();
     slate.normalNode = tile.normal;
-    const roof = weather(tile.albedo.mul(vec3(0.42, 0.47, 0.5)), tile.roughness.mul(0.8), 0.9, 0.5);
-    space.finish(slate, { albedo: roof.albedo, rough: roof.rough, ao: ao().mul(tile.ao), far, home });
+    // steep roofs shed: smooth fields of snow, broken by long slides that show the slates
+    const slid = noise(vec2(p.x.add(p.z).mul(0.11), p.y.mul(0.045))).r.add(noise(p.xz.mul(0.35)).g.mul(0.22));
+    const lying = smoothstep(0.68, 0.58, slid).mul(smoothstep(0.2, 0.45, space.normal().y));
+    const tiles = tile.albedo.mul(vec3(0.42, 0.47, 0.5));
+    space.finish(slate, { albedo: mix(tiles, SNOW, lying), rough: mix(tile.roughness.mul(0.8), float(0.85), lying), ao: ao().mul(tile.ao), far, home });
 
     return {
-      pale: stone(rough, 1.35, 0.05, [0.4, 0.37, 0.315], { vary: 0.42, dark: 0.12, normal: 0.8 }),
-      rock: stone(rough, 2.3, 0.05, [0.32, 0.325, 0.32], { vary: 0.62, dark: 0.45, normal: 1.5 }),
-      tan: stone(smooth, 2.4, 0.34, [0.34, 0.31, 0.26], { vary: 0.9, dark: 0.25, normal: 1 }),
+      pale: stone(rough, 1.35, 0.05, [0.56, 0.51, 0.42], { vary: 0.62, dark: 0.2, normal: 1.25, dirt: 0.35 }),
+      rock: stone(rough, 2.3, 0.05, [0.43, 0.425, 0.405], { vary: 0.62, dark: 0.42, normal: 1.4, dirt: 0.6 }),
+      tan: stone(smooth, 2.4, 0.34, [0.43, 0.39, 0.325], { vary: 0.9, dark: 0.22, normal: 1, dirt: 0.6 }),
       brick: stone(brick, 1.7, 0.1, [0.26, 0.11, 0.075], { vary: 0.8, dark: 0.3, normal: 1 }),
       dressed: plain(vec3(0.42, 0.41, 0.385).mul(grain.mul(0.35).add(0.8)), float(0.8)),
       concrete: plain(vec3(0.3, 0.29, 0.27).mul(noise(st.mul(0.2)).g.mul(0.5).add(0.72)).mul(smoothstep(0, 0.012, abs(fract(st.y.div(1.2)).sub(0.5)).sub(0.49).abs()).mul(0.25).add(0.75)), float(0.85)),
@@ -77,14 +80,39 @@ export async function campusMaterials(scope: AssetScope, space: CampusSpace): Pr
       iron: plain(mix(vec3(0.02, 0.022, 0.025), vec3(0.1, 0.05, 0.028), smoothstep(0.6, 0.8, noise(p.xy.add(p.zz).mul(0.9)).g)), float(0.42), { reflect: 0.07 }),
       white: plain(vec3(0.58, 0.58, 0.55).mul(grain.mul(0.3).add(0.8)), float(0.5), { snow: 0.7 }),
       door: plain(vec3(0.2, 0.085, 0.035).mul(noise(vec2(st.x.mul(5), st.y.mul(0.4))).g.mul(0.9).add(0.55)).mul(smoothstep(0.015, 0.03, abs(fract(st.x.div(0.3)).sub(0.5))).mul(0.5).add(0.5)), float(0.45), { reflect: 0.05, snow: 0.3 }),
-      banner: plain(mix(mix(vec3(0.16, 0.022, 0.03), vec3(0.025, 0.05, 0.15), step(0.34, st.y.fract())), vec3(0.45, 0.32, 0.06), step(0.67, st.y.fract())).mul(grain.mul(0.4).add(0.75)), float(0.9), { snow: 0.3, side: THREE.DoubleSide }),
+      banner: flag(space, far, mix(mix(vec3(0.16, 0.022, 0.03), vec3(0.025, 0.05, 0.15), step(0.34, st.y.fract())), vec3(0.45, 0.32, 0.06), step(0.67, st.y.fract())).mul(grain.mul(0.4).add(0.75))),
       yellow: plain(vec3(0.42, 0.24, 0.02).mul(grain.mul(0.3).add(0.8)), float(0.5)),
+      paint: painted(space, far),
       bulb: plain(vec3(0.6), float(0.4), { snow: 0.2, extra: vec3(1, 0.7, 0.42).mul(5).mul(space.lampPower) }),
       snow,
       curtain: curtainWall(space, far),
       glass: windowGlass(space, far, false),
     };
   };
+}
+
+/** Small things in plain colours: carts, scarves, cups, a bus. The colour is stored on the corners. */
+export function painted(space: CampusSpace, far: boolean, move?: (p: N) => N): THREE.Material {
+  const m = new THREE.MeshStandardNodeMaterial();
+  const tag = attribute('tag', 'vec4');
+  const cover = space.snowCover(float(0.55)).mul(step(tag.w, 0.01));
+  const albedo = mix(tag.rgb.mul(noise(uv().mul(0.9)).g.mul(0.35).add(0.8)), SNOW, cover);
+  return space.finish(m, { albedo, rough: mix(float(0.42), float(0.85), cover), ao: attribute('ao', 'float'), far, home: far ? attribute('home', 'float') : undefined, reflectivity: float(0.05), extra: tag.rgb.mul(tag.w), ...(move ? { move } : {}) });
+}
+
+/** Cloth on two rods, bellying and flapping in the wind. u runs from the post outwards. */
+function flag(space: CampusSpace, far: boolean, colour: N): THREE.Material {
+  const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
+  const loose = smoothstep(0, 0.6, uv().x);
+  return space.finish(m, {
+    albedo: colour, rough: float(0.9), ao: attribute('ao', 'float'), far, home: far ? attribute('home', 'float') : undefined,
+    move: (p) => {
+      const t = space.time;
+      const gust = noise(vec2(t.mul(0.021).add(p.x.mul(0.013)), p.z.mul(0.02))).r;
+      const flap = sin(t.mul(3.1).add(p.y.mul(2.6)).add(p.x)).mul(0.5).add(sin(t.mul(5.3).sub(p.y.mul(4.1)).add(p.x.mul(2))).mul(0.25));
+      return p.add(vec3(gust.mul(0.3).add(flap.mul(gust.mul(0.16).add(0.03))).mul(loose), 0, 0));
+    },
+  });
 }
 
 /**
@@ -114,13 +142,20 @@ function curtainWall(space: CampusSpace, far: boolean): THREE.Material {
     const board = step(0.08, fract(y.mul(2.6)));
     const tone = hash(floor(s.x.mul(17)).add(floor(y.mul(2.6)).mul(31)).add(400));
     const books = mix(vec3(0.24, 0.09, 0.05), mix(vec3(0.35, 0.28, 0.18), vec3(0.09, 0.14, 0.18), step(0.6, tone)), step(0.3, tone)).mul(tone.mul(0.5).add(0.5)).mul(board);
-    const shelf = step(y, 2.3).mul(step(0.1, fract(s.x.div(2.7)))).mul(step(open, 0.62));
+    const shelf = step(tag.z, 0.5).mul(step(y, 2.3)).mul(step(0.1, fract(s.x.div(2.7)))).mul(step(open, 0.62));
     const wall = vec3(0.55, 0.47, 0.36).mul(smoothstep(0, 0.6, y).mul(0.5).add(0.5));
     const scene = mix(wall, books, shelf).toVar();
     // desks and chairs nearer the glass, as dark shapes
     const q = st.add(slide.mul(1.1));
     const desk = step(fract(q.y.div(floorH)).mul(floorH), noise(vec2(q.x.mul(0.35), tag.x)).g.mul(1.1).add(0.35));
     scene.mulAssign(desk.mul(0.72).oneMinus());
+    // someone at every second or third desk, a dark shape against the lamps, moving a little
+    const seat = floor(q.x.div(1.75));
+    const who = hash(seat.add(floor(q.y.div(floorH)).mul(19)).add(tag.x.mul(50)).add(300));
+    const px = fract(q.x.div(1.75)).sub(0.5).mul(1.75).add(who.sub(0.5).mul(0.7)).add(sin(space.time.mul(who.mul(0.5).add(0.2)).add(who.mul(40))).mul(0.05)).toVar();
+    const py = fract(q.y.div(floorH)).mul(floorH).sub(step(0.75, who).mul(0.38)).toVar(); // some stand
+    const body = max(smoothstep(0.13, 0.115, length(vec2(px.mul(1.15), py.sub(1.28)))), step(abs(px), smoothstep(1.16, 0.98, py).mul(0.13).add(0.09)).mul(step(py, 1.14)));
+    scene.mulAssign(body.mul(step(0.45, who)).mul(0.9).oneMinus());
     // lights along the ceiling
     const c = st.add(slide.mul(1.9));
     const cy = fract(c.y.div(floorH)).mul(floorH);

@@ -38,7 +38,7 @@ export class CampusSpace extends StreetSpace {
     this.lampTree = uniformArray(this.trees);
     this.lampColor.value.setRGB(1, 0.68, 0.4);
     this.fogColor.value.setRGB(0.024, 0.032, 0.054);
-    this.fogDensity.value = 0.0012;
+    this.fogDensity.value = 0.0021;
     this.curlStart.value = -9999;
     this.tram.value.set(0, 0, 9999, 0);
     const dark = LAMPS.length;

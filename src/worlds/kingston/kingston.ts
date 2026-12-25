@@ -1,13 +1,13 @@
 import * as THREE from 'three/webgpu';
 import { clamp, lerp, Rail, smoothstep, type Pose } from '../../core/math';
-import { type N, abs, atan, exp, float, max, mix, normalize, pow, smoothstep as sstep, uniform, vec2, vec3 } from '../../core/tsl';
+import { type N, Fn, abs, atan, exp, float, max, mix, normalize, pow, smoothstep as sstep, uniform, vec2, vec3 } from '../../core/tsl';
 import { AssetScope, disposeTree } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { nightAmbience } from '../city';
 import { Crowd } from '../crowd/crowd';
 import { Fireworks } from '../fireworks';
 import { Giant } from '../giant';
-import { skyDome } from '../street/props';
+import { skyDome, steamVents } from '../street/props';
 import { Signs } from '../street/sign';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { type Belfry, belfry } from './belfry';
@@ -18,10 +18,11 @@ import { buildGround } from './ground';
 import { halls } from './halls';
 import { Builder, type Key } from './masonry';
 import { campusMaterials } from './materials';
-import { DISC, DOME, GLOBE, groundAt, RAIL, TOWER } from './plan';
+import { DISC, DOME, GLOBE, groundAt, RAIL, STAND, TOWER } from './plan';
 import { Breath, Flakes, Powder, squall } from './snow';
 import { CampusSpace } from './space';
 import { stauffer } from './stauffer';
+import { life, Plough, smallLights } from './life';
 import { CampusTouch } from './touch';
 import { Umbrella } from './umbrella';
 
@@ -63,10 +64,11 @@ export class KingstonWorld implements World {
   private clock!: WorldClock;
   private readonly core = new THREE.Group();
   private readonly far = new THREE.Group();
-  private crowd!: Crowd;
+  private crowds: Crowd[] = [];
   private flakes!: Flakes;
   private breath!: Breath;
   private squall!: THREE.Mesh;
+  private plough!: Plough;
   private faces!: ClockFaces;
   private room!: Belfry;
   private umbrella!: Umbrella;
@@ -84,8 +86,9 @@ export class KingstonWorld implements World {
     const { scene, scope } = this;
     const { level, quality } = ctx.gpu;
     // the show's own "away from you" is -z; here you walk towards -x
-    this.fireworks = new Fireworks('kingston', level, { origin: [-178, 0, 12], yaw: Math.PI / 2, seed: 12 });
+    this.fireworks = new Fireworks('kingston', level, { origin: [-178, 4, 9], yaw: Math.PI / 2, seed: 12 });
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
+    this.fireworks.lightPower.value *= 2.2; // snow and limestone take the colour of every burst
     this.clock = new WorldClock(this.fireworks.show.freezeAt);
     const space = (this.space = new CampusSpace(this.fireworks));
     scene.fogNode = space.fogNode();
@@ -93,10 +96,13 @@ export class KingstonWorld implements World {
     scene.environmentIntensity = 0.8;
 
     const b = new Builder();
-    for (const build of [stauffer, halls, furniture]) {
+    for (const build of [stauffer, halls, furniture, life]) {
       build(b);
       await ctx.breathe();
     }
+    const wood = trees(space);
+    await ctx.breathe();
+    const bulbs = smallLights(space, b, wood.crown);
     const materials = await campusMaterials(scope, space);
     const sets = { core: materials(false), far: materials(true) };
     for (const [name, part] of b.parts)
@@ -105,21 +111,23 @@ export class KingstonWorld implements World {
         const inside = name === 'core';
         const mesh = new THREE.Mesh(mesher.build(), sets[inside ? 'core' : 'far'][key]);
         mesh.name = `${name} ${key}`;
-        mesh.castShadow = SOLID.has(key);
+        mesh.castShadow = SOLID.has(key) && name !== 'town' && name !== 'beyond';
         mesh.receiveShadow = true;
         (inside ? this.core : this.far).add(mesh);
         await ctx.breathe();
       }
 
     const ground = await buildGround(scope, space, ctx.breathe);
-    const wood = trees(space);
     space.setTrunks(wood.trunks);
     await ctx.breathe();
     const lens = lenses(space);
     this.signal = lens.phase;
     this.faces = new ClockFaces(space);
     this.umbrella = new Umbrella(space);
-    this.core.add(ground.core, wood.core, lens.mesh, halos(space));
+    this.plough = new Plough(space);
+    const vents = [[-1, 12.6, -26], [27, 18.8, -25], [-66, 14.2, -24], [-98, 9.4, -25], [-192, 12.6, -30], [-236, 13.2, -28], [-30.5, 0.1, 9.5], [-128, 0.1, 15], [STAND.x + 0.3, 1.9, STAND.z - 0.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    this.core.add(ground.core, wood.core, lens.mesh, halos(space), bulbs);
+    this.far.add(this.plough.group, steamVents(space, vents, uniform(0)));
     this.far.add(ground.far, wood.far, this.faces.group, this.umbrella.group);
     await ctx.breathe();
 
@@ -128,9 +136,9 @@ export class KingstonWorld implements World {
     this.far.add(powder.mesh);
     this.room = await belfry(scope, ctx.breathe);
     this.far.add(this.room.group);
-    this.crowd = await this.people(ctx);
+    this.crowds = await this.people(ctx);
     this.breath = new Breath(space);
-    this.core.add(this.crowd.group, this.breath.mesh);
+    this.core.add(...this.crowds.map((c) => c.group), this.breath.mesh);
     await ctx.breathe();
 
     if (ctx.card?.world === this.id) {
@@ -157,37 +165,56 @@ export class KingstonWorld implements World {
     moon.shadow.normalBias = 0.07;
     moon.shadow.radius = 3;
 
-    this.sky = skyDome((d) => this.skyColour(d), space.presence.mul(2).min(1));
+    this.sky = skyDome((d) => Fn(() => this.skyColour(d))(), space.presence.mul(2).min(1));
     this.flakes = new Flakes(quality.airParticles, space);
     this.squall = squall(space);
     this.giant = new Giant(level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     scene.add(this.sky, this.giant.mesh, plate, moon, moon.target, this.core, this.far, this.fireworks.group, this.flakes.mesh, this.squall);
   }
 
-  /** Students in twos and threes on the pavements, more of them towards the tower, everyone out for midnight. */
-  private people(ctx: WorldContext): Promise<Crowd> {
+  /**
+   * Two crowds that are never in the picture together at full size: students in front of the library,
+   * and everyone else streaming along the avenue to the square of snow under the clock.
+   */
+  private async people(ctx: WorldContext): Promise<Crowd[]> {
     const { space } = this;
     const loop = (x0: number, x1: number, z0: number, z1: number, weight: number): { points: [number, number][]; width: number; closed: true; weight: number } => ({ points: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], width: 0.8, closed: true, weight });
-    return Crowd.create({
-      seed: 1841, count: 170, outfit: 'winter', level: ctx.gpu.level, phones: 0.14, sparklers: 0.12, snow: 0.55,
-      paths: [loop(-36, -150, 2.6, 4.4, 1), loop(-150, -240, 2.2, 4.2, 1), loop(-34, -150, 19.9, 21.6, 1), loop(-150, -205, 19.8, 21.6, 0.8), loop(4, 60, 3.2, 5.2, 0.35)],
-      areas: [
-        { centre: [-222, 23], size: [20, 7], facing: [TOWER.x, TOWER.z - 8], weight: 3 },
-        { centre: [-245, 25], size: [15, 6], facing: [-215, 14], weight: 2 },
-        { centre: [-277, 12], size: [22, 13], facing: [-225, 14], weight: 3 },
-        { centre: [-186, 24], size: [16, 4.5], facing: [-205, 14], weight: 1.4 },
-        { centre: [-196, 2.6], size: [16, 4], facing: [-215, 20], weight: 1 },
-        { centre: [-12, 1.6], size: [6, 4], facing: [-18, 30], weight: 0.5 },
-        { centre: [1.5, 4.5], size: [7, 3.5], facing: [-14, 20], weight: 0.5 },
-      ],
-      ground: (x, z) => groundAt(x, z).y,
-      lighting: {
-        light: ({ albedo }) => space.matt(albedo),
-        lightsNode: space.lightsNode,
-        bend: { position: (p) => space.risen(p), point: (p) => p },
-      },
+    const clock: [number, number] = [TOWER.x + 6, TOWER.z - 16];
+    const common = {
+      outfit: 'winter' as const, level: ctx.gpu.level, snow: 0.5,
+      ground: (x: number, z: number) => groundAt(x, z).y,
+      lighting: { light: ({ albedo }: { albedo: N }) => space.matt(albedo), lightsNode: space.lightsNode, bend: { position: (p: N) => space.risen(p), point: (p: THREE.Vector3) => p } },
       breathe: ctx.breathe,
+    };
+    const library = await Crowd.create({
+      ...common, seed: 1994, count: 130, phones: 0.2, sparklers: 0.14,
+      paths: [loop(-7, 70, 2.6, 4.4, 2.2), loop(-6, 60, 19.6, 21.2, 1), loop(-8.6, -7, -60, -1, 1.2), loop(-30, -95, 2.6, 4.4, 1.5), loop(-32, -95, 19.8, 21.6, 1.5)],
+      areas: [
+        { centre: [3.5, 1], size: [9, 5], round: true, facing: [-10, 12], weight: 3 },
+        { centre: [15, 1.5], size: [9, 5], facing: [14, -8], weight: 2 },
+        { centre: [-3.5, -10], size: [6, 9], facing: [6, -6], weight: 2 },
+        { centre: [31, 4.6], size: [12, 2.6], facing: [27, 10], weight: 1.6 }, // waiting for the bus
+        { centre: [-34, 21], size: [8, 3.5], facing: [-40, 12], weight: 1.4 },
+        { centre: [-33.5, 2.5], size: [7, 4], facing: [-60, 10], weight: 1.4 },
+        { centre: [-82, 2.2], size: [8, 4], facing: [-80, -10], weight: 1 },
+        { centre: [-58, 21], size: [9, 3], facing: [-57, 28], weight: 1 }, // admiring the snowman
+      ],
     });
+    const square = await Crowd.create({
+      ...common, seed: 1841, count: 300, phones: 0.16, sparklers: 0.22,
+      paths: [loop(-96, -232, 2.4, 4.2, 3), loop(-96, -190, 19.8, 21.6, 2.6)],
+      areas: [
+        { centre: [-226, 23], size: [24, 8], facing: clock, weight: 7 },
+        { centre: [-246, 25], size: [16, 8], facing: [-225, 14], weight: 5 },
+        { centre: [-272, 14], size: [20, 16], facing: [-235, 16], weight: 7 },
+        { centre: [STAND.x, 21.6], size: [8, 3.4], facing: [STAND.x, STAND.z], weight: 2.4 },
+        { centre: [-181, 21.4], size: [12, 4], facing: clock, weight: 2 },
+        { centre: [-212, 2], size: [22, 5], facing: clock, weight: 4 },
+        { centre: [-168, 2.4], size: [14, 4], facing: clock, weight: 2 },
+        { centre: [-134, 21.6], size: [14, 3.6], facing: [-200, 12], weight: 1.5 },
+      ],
+    });
+    return [library, square];
   }
 
   /** Low cloud with the moon behind it, and along the southern horizon the island and its turbines. */
@@ -224,7 +251,9 @@ export class KingstonWorld implements World {
     return vec3(1, 0.8, 0.6).mul(this.space.deskLight).mul(0.42).add(this.space.air(p).mul(0.7)).add(vec3(0.05, 0.06, 0.085));
   }
 
-  enter(): void {}
+  enter(): void {
+    this.plough.reset();
+  }
   exit(): void {}
 
   update(f: FrameInfo): void {
@@ -266,26 +295,37 @@ export class KingstonWorld implements World {
     const a = handAngles(minutesAt(t));
     const shiver = 0.16 * Math.exp(-this.touch.clockAge * 1.3) * Math.sin(this.touch.clockAge * (calm ? 4 : 11));
     this.faces.set(a.hour, a.minute + shiver);
+    this.plough.update(p < 1 ? 0 : dt, time, f.pose.pos.x, calm);
     this.room.ring(Math.min(this.clock.ringing, this.touch.clockAge));
-    this.room.group.visible = p >= 1 && t > 0.72;
+    const here = p >= 1 && t > 0.72;
+    if (here && !this.room.group.visible) this.room.lamp.shadow.needsUpdate = true;
+    this.room.group.visible = here;
     this.umbrella.update(this.real);
     this.beacon.value = calm ? 0.45 : 0.08 + smoothstep(0.55, 0.9, Math.sin(time * 2.1));
     const cycle = time % 38;
     this.signal.value = cycle < 17 ? 0 : cycle < 20 ? 1 : 2;
 
-    this.crowd.calm = calm;
-    this.crowd.cheerFrom.set(TOWER.x + 20, 0, 20);
-    this.crowd.cheer = this.clock.phase === 'after' ? 1 : this.clock.phase === 'fuse' ? 0.75 : t > MIDNIGHT.first ? 0.25 : 0;
-    this.crowd.update(dt, time, f.pose.pos);
+    const joy = this.clock.phase === 'after' ? 1 : this.clock.phase === 'fuse' ? 0.75 : t > MIDNIGHT.first ? 0.25 : 0;
+    const [library, square] = this.crowds as [Crowd, Crowd];
+    // the first crowd is left behind when you are well down the street
+    library.group.visible = p < 1 || f.pose.pos.x > -118;
+    square.group.visible = p >= 1;
+    for (const c of this.crowds) {
+      if (!c.group.visible) continue;
+      c.calm = calm;
+      c.cheerFrom.set(TOWER.x + 20, 0, 20);
+      c.cheer = joy;
+      c.update(dt, time, f.pose.pos);
+    }
     this.breath.mesh.visible = p >= 1 && indoors < 1;
-    this.breath.update(dt, this.crowd.people, f.pose.pos);
+    this.breath.update(dt, f.pose.pos.x > -100 ? library.people : square.people, f.pose.pos);
     this.signs?.update(f.simDt, p >= 1 ? this.signs.group.worldToLocal(f.pose.pos.clone()) : null);
     this.follow(f.pose, p);
   }
 
   tap(tap: Tap): boolean {
     if (this.touch.tap(tap, this.cue)) return true;
-    if (this.crowd.tap(tap, this.cue)) return true;
+    for (const c of this.crowds) if (c.group.visible && c.tap(tap, this.cue)) return true;
     // once the show has begun the sky answers with a shell of your own; before that it is your giant hand
     if (this.clock.phase === 'before') return false;
     const at = Fireworks.aim(tap, 150);
@@ -294,7 +334,7 @@ export class KingstonWorld implements World {
     return true;
   }
   touchable(tap: Tap): boolean {
-    return this.touch.find(tap) !== null || this.crowd.find(tap) !== null;
+    return this.touch.find(tap) !== null || this.crowds.some((c) => c.group.visible && c.find(tap) !== null);
   }
 
   private readonly ahead = new THREE.Vector3();
@@ -311,7 +351,7 @@ export class KingstonWorld implements World {
   }
 
   dispose(): void {
-    this.crowd.dispose();
+    for (const c of this.crowds) c.dispose();
     this.fireworks.dispose();
     this.signs?.dispose();
     disposeTree(this.scene);

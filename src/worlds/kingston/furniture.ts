@@ -5,7 +5,8 @@ import { type N, Fn, attribute, float, length, normalLocal, positionLocal, smoot
 import { noise } from '../../materials/noise';
 import type { Builder } from './masonry';
 import { Mesher } from '../street/mesher';
-import { AVENUE, groundAt, LAMPS, LANTERN, LANTERNS, LOOSE_TREE, MASTS, POST_HEIGHT, POSTS, TREES, UNION } from './plan';
+import { AVENUE, groundAt, LAMPS, LANTERN, LANTERNS, LOOSE_TREE, MASTS, POST_HEIGHT, POSTS, terrain, TREES, UNION } from './plan';
+import { TOWN } from './town';
 import type { CampusSpace } from './space';
 
 /** Everything that stands on the pavement: posts, signals, seat walls, bins, bicycles, fences, a hydrant. */
@@ -77,14 +78,14 @@ export function furniture(b: Builder): void {
     b.m('snow').snow(x - 0.95, x + 0.95, y + 0.46, z - 0.22, z + 0.24, 0.13, r, 5);
   }
   // ribbed litter bins
-  for (const [x, z] of [[-39, 19.4], [-103, 4.6], [-131, 19.6], [-187, 4.5], [-219, 19.5], [1, 3]] as const) {
+  for (const [x, z] of [[-48, 4.2], [-118, 21.8], [-126, 3], [-205, 2], [-260, 2], [-2, -30], [9, -21], [-2, 30], [0.5, 4.5]] as const) {
     const y = here(x, z);
     b.drum('iron', x, z, 0.25, 0.29, y - 0.1, y + 0.86, 12);
     for (let i = 0; i < 12; i++) b.rod([x + Math.cos(i * 0.5236) * 0.27, y, z + Math.sin(i * 0.5236) * 0.27], [x + Math.cos(i * 0.5236) * 0.31, y + 0.88, z + Math.sin(i * 0.5236) * 0.31], 0.015, 'iron', 3);
     b.drum('snow', x, z, 0.28, 0.03, y + 0.85, y + 1.03, 12);
   }
   // bicycles nobody came back for
-  for (const [x, z, n] of [[-60.5, 0.4, 6], [-97.5, 0.4, 7], [-147.5, -0.2, 4], [-55, 27, 6]] as const)
+  for (const [x, z, n] of [[-55, -2.4, 7], [-63.5, -2.2, 6], [-90, -2.4, 6], [-96, -2.2, 6], [-143.5, -2.4, 8], [-169.5, 27, 7], [27, -3.4, 6]] as const)
     for (let i = 0; i < n; i++) {
       const bx = x - i * 0.85 + r() * 0.2;
       const y = here(bx, z);
@@ -175,6 +176,8 @@ export interface Trees {
   trunks: { x: number; z: number; r: number }[];
   /** 0..1: how much snow the loose maple has lost */
   bare: { value: number };
+  /** one bare crown, to hang lights in */
+  crown: THREE.BufferGeometry;
 }
 
 /** Bare maples and dark spruces with snow lying on every branch. */
@@ -186,7 +189,8 @@ export function trees(space: CampusSpace): Trees {
   const make = (far: boolean): { bark: THREE.Material; needles: THREE.Material } => {
     const p = space.flat;
     const near = smoothstep(4.6, 4.2, length(p.xz.sub(vec2(loose.x, loose.z))));
-    const cover = space.snowCover(float(1)).mul(float(1).sub(near.mul(bare)));
+    // only the upper side of a branch is white; underneath the bark stays dark
+    const cover = smoothstep(0.38, 0.8, space.normal().y.add(noise(p.xz.mul(0.7).add(p.yy.mul(0.4))).g.sub(0.5).mul(0.7))).mul(0.92).mul(float(1).sub(near.mul(bare)));
     const base = (c: N, r: number, lift: number): THREE.Material => {
       const m = new THREE.MeshStandardNodeMaterial();
       return space.finish(m, {
@@ -224,10 +228,29 @@ export function trees(space: CampusSpace): Trees {
     place(spruceShape, m.needles, mine.filter((t) => t.kind === 'spruce'), group, !inside);
   }
   for (const t of TREES) trunks.push({ x: t.x, z: t.z, r: t.kind === 'maple' ? 0.13 * t.size : 0.3 });
-  return { core, far, trunks, bare };
+  // the trees of the town: simpler, smaller in number of twigs, no shadows
+  const r = rng(12);
+  const plain = [maple(31, 4), maple(47, 4)].map((g) => ({ g, spots: [] as THREE.Matrix4[] }));
+  for (const [x, z, w, d] of TOWN) {
+    if (r() < 0.35) continue;
+    const a = r() * 7;
+    const reach = Math.max(w, d) / 2 + 4 + r() * 4;
+    const [tx, tz] = [x + Math.cos(a) * reach, z + Math.sin(a) * reach];
+    // not in the road, and not inside another house
+    if (Math.abs(tz - AVENUE.z) < 14 || Math.abs(tx - UNION.x) < 11 || Math.hypot(tx, tz) < 60 || TOWN.some((h) => Math.hypot(h[0] - tx, h[1] - tz) < Math.min(h[2], h[3]) / 2 + 1)) continue;
+    plain[Math.floor(r() * 2)]!.spots.push(new THREE.Matrix4().compose(new THREE.Vector3(tx, terrain(tx), tz), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r() * 7), new THREE.Vector3().setScalar(1.1 + r() * 0.8)));
+  }
+  const bark = make(true).bark;
+  for (const { g, spots } of plain) {
+    const inst = new THREE.InstancedMesh(g, bark, spots.length);
+    spots.forEach((m, i) => inst.setMatrixAt(i, m));
+    inst.frustumCulled = false;
+    far.add(inst);
+  }
+  return { core, far, trunks, bare, crown: maples[0]! };
 }
 
-function maple(seed: number): THREE.BufferGeometry {
+function maple(seed: number, twigs = 6): THREE.BufferGeometry {
   const r = rng(seed);
   const m = new Mesher();
   m.sDir = [1, 0, 0];
@@ -244,7 +267,7 @@ function maple(seed: number): THREE.BufferGeometry {
       m.rod([a.x, a.y, a.z], [b.x, b.y, b.z], radius * (1 - 0.2 * i), depth < 2 ? 7 : depth < 4 ? 4 : 3);
       a = b;
     }
-    if (depth >= 6) return;
+    if (depth >= twigs) return;
     const n = depth === 0 ? 5 : depth < 3 ? 3 : 2;
     const turn = r() * 7;
     for (let i = 0; i < n; i++) {
@@ -267,22 +290,30 @@ function spruce(seed: number): THREE.BufferGeometry {
   m.sDir = [1, 0, 0];
   m.oDir = [0, 0, 1];
   m.rod([0, 0, 0], [0, 11, 0], 0.16, 7);
-  for (let y = 1.1; y < 11; y += 0.27) {
-    const reach = (1 - y / 11.4) * 3.1 + 0.15;
-    const n = Math.round(6 + reach * 3);
-    const turn = r() * 6;
-    for (let i = 0; i < n; i++) {
-      const t = turn + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.4;
-      const len = reach * (0.72 + r() * 0.4);
-      const [c, s] = [Math.cos(t), Math.sin(t)];
-      // a fan of drooping needles, turned up at its tip
-      const w = 0.1 + len * 0.17;
-      const mid = [c * len * 0.62, y - len * 0.2, s * len * 0.62] as const;
-      const tip = [c * len, y - len * 0.2, s * len] as const;
-      const nrm = [c * 0.25, 0.95, s * 0.25] as const;
-      m.shade = 0.55 + r() * 0.5;
-      m.quad([0, y, 0], [mid[0] - s * w, mid[1] - 0.06, mid[2] + c * w], tip, [mid[0] + s * w, mid[1] - 0.06, mid[2] - c * w], nrm, [0, 0, 1, 0, 1, 1, 0, 1], [0.4, 0.9, 1, 0.9]);
-      m.quad([0, y - 0.03, 0], [mid[0] - s * w, mid[1] - 0.1, mid[2] + c * w], [tip[0], tip[1] - 0.03, tip[2]], [mid[0] + s * w, mid[1] - 0.1, mid[2] - c * w], [-c * 0.4, -0.9, -s * 0.4], [0, 0, 1, 0, 1, 1, 0, 1], [0.2, 0.4, 0.5, 0.4]);
+  // boughs leave the trunk at every height and hang; each carries a few overlapping sprays of twigs
+  const boughs = 330;
+  for (let i = 0; i < boughs; i++) {
+    const k = i / boughs;
+    const y = 0.7 + 10.4 * k ** 0.9;
+    const t = i * 2.39996 + r() * 0.5;
+    const len = ((1 - y / 11.5) * 3.0 + 0.16) * (0.75 + r() * 0.35);
+    const [c, s] = [Math.cos(t), Math.sin(t)];
+    const line = (q: number): readonly [number, number, number] => [c * len * q, y - len * (0.62 * q - 0.24 * q * q), s * len * q];
+    m.shade = 0.6 + r() * 0.5;
+    for (const [a, b, turn, w] of [[0.05, 0.62, 0, 0.2], [0.35, 1, 0.12, 0.16], [0.3, 0.8, 0.55, 0.14], [0.3, 0.8, -0.55, 0.14]] as const) {
+      const p = line(a);
+      const e = line(b);
+      const [ex, ez] = [e[0] - p[0], e[2] - p[2]];
+      const tip = [p[0] + ex * Math.cos(turn) - ez * Math.sin(turn), e[1] - 0.05, p[2] + ex * Math.sin(turn) + ez * Math.cos(turn)] as const;
+      const half = (len * w + 0.05) * (0.8 + r() * 0.4);
+      const q = [(p[0] + tip[0]) / 2, (p[1] + tip[1]) / 2, (p[2] + tip[2]) / 2] as const;
+      // two leaves of a bent spray, so it has a ridge that catches snow and sides that stay dark
+      for (const side of [-1, 1]) {
+        const edge = [q[0] - s * half * side, q[1] - half * 0.75, q[2] + c * half * side] as const;
+        const n = [-s * side * 0.6 + c * 0.2, 0.62, c * side * 0.6 + s * 0.2] as const;
+        m.quad(p, edge, tip, [q[0], q[1] + 0.03, q[2]], n, [0, 0, 1, 0, 1, 1, 0, 1], [0.45, 0.8, 1, 1]);
+        m.quad(p, edge, tip, [q[0], q[1] + 0.03, q[2]], [-n[0], -n[1], -n[2]], [0, 0, 1, 0, 1, 1, 0, 1], [0.2, 0.4, 0.5, 0.4]);
+      }
     }
   }
   return m.build();

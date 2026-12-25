@@ -35,7 +35,7 @@ export class ClockFaces {
     }
     const face = new THREE.MeshStandardNodeMaterial();
     const paint = texture(map, uv()).rgb;
-    space.finish(face, { albedo: paint, rough: float(0.45), far: true, home: attribute('home', 'float'), extra: paint.mul(0.12) });
+    space.finish(face, { albedo: paint, rough: float(0.45), far: true, home: attribute('home', 'float'), extra: paint.mul(0.42) });
     this.group.add(new THREE.Mesh(g.build(), face));
 
     const hand = (length: number, width: number, lift: number): THREE.InstancedMesh => {
@@ -52,7 +52,7 @@ export class ClockFaces {
       }
       const m = new THREE.MeshStandardNodeMaterial();
       const pale = float(0.62).toVec3();
-      space.finish(m, { albedo: pale, rough: float(0.5), far: true, home: attribute('home', 'float'), extra: pale.mul(0.1) });
+      space.finish(m, { albedo: pale, rough: float(0.5), far: true, home: attribute('home', 'float'), extra: pale.mul(0.5) });
       const mesh = new THREE.InstancedMesh(h.build(), m, 4);
       mesh.frustumCulled = false;
       this.group.add(mesh);

@@ -20,6 +20,7 @@ export type Key =
   | 'banner' // cloth on the lamp posts
   | 'yellow' // traffic signals
   | 'bulb' // lamp glass
+  | 'paint' // anything small: its colour, and how much it glows, are in the tag
   | 'snow';
 
 type V3 = readonly [number, number, number];
