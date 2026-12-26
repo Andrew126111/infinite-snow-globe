@@ -143,7 +143,8 @@ export class Shards {
     })();
 
     const mesh = (part: 'whole' | 'flying' | 'both', order: number, keep: (p: N, n: N) => N): THREE.Mesh => {
-      const m = new THREE.MeshBasicNodeMaterial({ transparent: true, side: part === 'whole' ? THREE.FrontSide : THREE.DoubleSide });
+      // front faces only: every piece is a closed plate, so its front always covers its back
+      const m = new THREE.MeshBasicNodeMaterial({ transparent: true });
       m.fog = false;
       m.positionNode = flight(keep);
       m.colorNode = look(part);
@@ -222,7 +223,7 @@ function splinterMesh(u: ShardUniforms, count: number, radius: number, innerCube
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.4, 0, 0.6, -0.2, 0, -0.1, 0.7, 0]), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   m.fog = false;
   const i = instanceIndex;
   const a = hash(i.add(31)).mul(6.2832);
@@ -327,7 +328,8 @@ function shardGeometry(count: number): THREE.BufferGeometry {
       const n = c.clone().sub(a).addScaledVector(along, -c.clone().sub(a).dot(along)).negate().normalize();
       const a1 = a.clone().multiplyScalar(thick);
       const b1 = b.clone().multiplyScalar(thick);
-      for (const x of [a, b, b1, a, b1, a1]) put(x, n, 0, 1);
+      const faces = b.clone().sub(a).cross(b1.clone().sub(a)).dot(n) > 0;
+      for (const x of faces ? [a, b, b1, a, b1, a1] : [a, b1, b, a, a1, b1]) put(x, n, 0, 1);
     }
   }
   const g = new THREE.BufferGeometry();

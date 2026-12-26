@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { Pose } from '../../core/math';
 import { type AssetScope, pbr } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { type N, float, mix, positionLocal, smoothstep, uv, vec2, vec3, abs } from '../../core/tsl';
@@ -14,6 +15,24 @@ export const ROOM = { depth: 4.7, half: 2.45, height: 2.85, deskX: -3.35, deskTo
 export const roomOrigin = (): THREE.Vector3 => new THREE.Vector3(-STREET.front - ROOM.wall, HERO.floor, HERO.z);
 /** where the globe stands, in street metres */
 export const roomGlobe = (): THREE.Vector3 => roomOrigin().add(new THREE.Vector3(ROOM.deskX, ROOM.deskTop, 0.05));
+
+const SILL = 0.62;
+
+/** Can someone in the room see any of the street? From outside the answer is always yes. */
+export function windowInView(p: Pose): boolean {
+  const at = p.pos.clone().sub(roomOrigin());
+  // closer to the wall than this, the opening can fill the view from any angle
+  if (at.x > -0.6 || at.x < -ROOM.depth || Math.abs(at.z) > ROOM.half || at.y < 0 || at.y > ROOM.height) return true;
+  const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(p.quat);
+  // half the diagonal of a wide picture, with room for tall ones, which get a wider lens
+  const half = Math.atan(Math.tan((Math.min(p.fov, 110) * Math.PI) / 360) * 2.3) + 0.12;
+  for (const y of [0, 0.5, 1])
+    for (const z of [-0.5, 0, 0.5]) {
+      const to = new THREE.Vector3(ROOM.wall, SILL + y * HERO.h, z * HERO.w).sub(at);
+      if (ahead.angleTo(to) < half) return true;
+    }
+  return false;
+}
 
 /**
  * Someone's room at midnight: lamp on, book open, window up despite the snow, and a globe on the desk.
@@ -55,7 +74,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   plane(D, H, [-D / 2, H / 2, -Z], 0);
   plane(D, H, [-D / 2, H / 2, Z], Math.PI);
   // the street wall, around the opening
-  const sill = 0.62;
+  const sill = SILL;
   const w = HERO.w / 2;
   plane(Z - w, H, [0, H / 2, (Z + w) / 2], -Math.PI / 2);
   plane(Z - w, H, [0, H / 2, -(Z + w) / 2], -Math.PI / 2);
