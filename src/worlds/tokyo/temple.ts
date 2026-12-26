@@ -152,8 +152,9 @@ function pine(b: Batch, x: number, y: number, z: number, r: number, n: number, r
 }
 
 /** Hozomon: two storeys, five bays, a hipped gable roof, three hanging lanterns, straw sandals on the back. */
-export function innerGate(b: Batch, p: Prints, art: Art): void {
-  b.place(0, 0.22, HOZOMON.z, 0, () => {
+export async function innerGate(b: Batch, p: Prints, art: Art, breathe: () => Promise<void>): Promise<void> {
+  b.enter(0, 0.22, HOZOMON.z);
+  {
     b.box({ ...STONE, snow: 0 }, 23.6, 0.22, 10.4, 0, -0.22, 0);
     const xs = [-10, -6.3, -2.3, 2.3, 6.3, 10];
     const h = 7.2;
@@ -161,8 +162,10 @@ export function innerGate(b: Batch, p: Prints, art: Art): void {
     for (const x of [-8.15, 8.15]) niche(b, x, 3, 4, 1, 5.7, 1.62, 0xa04a30);
     for (const s of [-1, 1]) b.box(DEEP, 0.16, 6, 7.6, s * 6.3, 0.2, 0);
     b.box({ c: 0xa8432a, rough: 0.85 }, 20, 0.12, 8, 0, h - 0.4, 0);
+    await breathe();
     // lower roof: a skirt round the building
     roof(b, { w: 14.3, d: 8.2, y: 8.1, rise: 4.4, ridge: 8.2, hip: 1, lift: 0.95, tile: TILE, board: BOARD, edge: RED, gap: 0.42, wall: [10.5, 4.4], rafters: 0.42, tip: WHITE, steps: 5 });
+    await breathe();
     // upper storey, balcony and roof
     b.box(BOARD, 19.4, 5.2, 7.2, 0, 9, 0);
     for (const s of [-1, 1]) {
@@ -181,8 +184,10 @@ export function innerGate(b: Batch, p: Prints, art: Art): void {
     }
     for (const z of [-3.4, 0, 3.4]) for (const s of [-1, 1]) bracket(b, RED, WHITE, s * 9.6, 13.3, z, s, 0, 1.25);
     b.box(RED, 20, 0.4, 7.6, 0, 13.1, 0);
+    await breathe();
     roof(b, { w: 13.6, d: 8, y: 14.7, rise: 6.7, ridge: 8.9, hip: 0.42, lift: 1.05, tile: TILE, board: BOARD, edge: RED, gap: 0.42, wall: [9.8, 3.8], rafters: 0.42, tip: WHITE, steps: 9 });
     p.sign(art.plaqueHozo, 1.15, 2.3, 0, 13.0 + 0.22, HOZOMON.z + 4.95, 0, 0.5, 0.16);
+    await breathe();
     // straw sandals on the back, 4.5 m tall
     for (const x of [-8.2, 8.2]) {
       const straw: Paint = { c: 0xa98849, rough: 0.95 };
@@ -190,7 +195,8 @@ export function innerGate(b: Batch, p: Prints, art: Art): void {
       b.bar({ c: 0x8c6d34, rough: 0.95 }, [x - 0.6, 3.4, -4.8], [x, 5.4, -4.8], 0.14);
       b.bar({ c: 0x8c6d34, rough: 0.95 }, [x + 0.6, 3.4, -4.8], [x, 5.4, -4.8], 0.14);
     }
-  });
+  }
+  b.leave();
   bigLantern(b, p, art.kobuna, 1.35, 3.6, 0, 5.05, HOZOMON.z + 0.4, 1.05);
   for (const x of [-4.3, 4.3]) {
     p.lantern(art.side, 1.0, 1.85, x, 4.9, HOZOMON.z + 1.2, 0, 1.6, { ribs: 6, sides: 20, round: 0.35, swing: 0.1 });
@@ -199,8 +205,9 @@ export function innerGate(b: Batch, p: Prints, art: Art): void {
 }
 
 /** Five storeys on a tall base, golden light under every roof, and a bronze mast of rings on top. */
-export function pagoda(b: Batch): void {
-  b.place(PAGODA.x, 0, PAGODA.z, 0, () => {
+export async function pagoda(b: Batch, breathe: () => Promise<void>): Promise<void> {
+  b.enter(PAGODA.x, 0, PAGODA.z);
+  {
     b.box({ c: 0x8c8375, rough: 0.9 }, 24, PAGODA.podium - 0.5, 20, 0, 0, 0);
     b.box(RED, 24.6, 0.24, 20.6, 0, PAGODA.podium - 0.5, 0);
     for (const y of [0.5, 0.95]) for (const s of [-1, 1]) {
@@ -209,6 +216,7 @@ export function pagoda(b: Batch): void {
     }
     let y: number = PAGODA.podium;
     for (let i = 0; i < 5; i++) {
+      await breathe();
       const wall = PAGODA.side / 2 - i * 0.42;
       const out = 8.3 - i * 0.62;
       const h = i === 0 ? 4.1 : 2.5;
@@ -240,6 +248,7 @@ export function pagoda(b: Batch): void {
         b.quad([-m, e - 0.1, s * m], [s > 0 ? -n : m, s > 0 ? e : e - 0.1, s > 0 ? s * n : s * m], [n, e, s * n], [s > 0 ? m : -n, s > 0 ? e - 0.1 : e, s > 0 ? s * m : s * n]);
         b.quad([s * m, e - 0.1, m], [s * (s > 0 ? n : m), s > 0 ? e : e - 0.1, s > 0 ? n : -m], [s * n, e, -n], [s * (s > 0 ? m : n), s > 0 ? e - 0.1 : e, s > 0 ? -m : n]);
       }
+      await breathe();
       const last = i === 4;
       roof(b, { w: out, d: out, y: y + h + 0.75, rise: last ? 4.4 : 2.7, ridge: last ? 0.35 : wall - 0.7, hip: 1, lift: 0.85, tile: { ...TILE, c: 0x4a4b48 }, board: BOARD, edge: { ...RED, c: 0xb0502a }, gap: 0.46, wall: [wall, wall], rafters: 0.5, tip: WHITE, steps: 4 });
       y += h + 3.0;
@@ -257,19 +266,22 @@ export function pagoda(b: Batch): void {
       b.quad([0.7, 0, 0], [-0.7, 0, 0], [-0.12, 1.4, 0], [0.12, 1.4, 0]);
     });
     b.lathe(GOLD, [[0, 0], [0.24, 0.2], [0.1, 0.5], [0, 0.7]], 0, top - 0.6, 0, 10);
-  });
+  }
+  b.leave();
 }
 
 /** The main hall: a wide stair, seven open bays, a deep porch and a roof as tall as everything below it. */
-export function mainHall(b: Batch, p: Prints, art: Art): void {
-  b.place(0, 0, HALL.z, 0, () => {
+export async function mainHall(b: Batch, p: Prints, art: Art, breathe: () => Promise<void>): Promise<void> {
+  b.enter(0, 0, HALL.z);
+  {
     const front = HALL.depth / 2;
     b.box(STONE, HALL.width + 6, 2.4, HALL.depth + 6, 0, 0, 0);
     for (let i = 0; i < 12; i++) b.box({ ...STONE, c: i % 2 ? 0x7d7a73 : 0x6f6c66, snow: 0.1 }, 18, 2.4 - i * 0.2, 0.42, 0, 0, front + 3.2 + i * 0.417);
     for (const x of [-9, -3, 3, 9]) for (let i = 0; i < 5; i++) b.bar(GOLD, [x, 3.3 - i * 0.48, front + 3.2 + i], [x, 2.82 - i * 0.48, front + 4.2 + i], 0.08);
     const h = 8.6;
     const xs = [-17, -12.2, -7.4, -2.6, 2.6, 7.4, 12.2, 17];
-    b.place(0, 2.4, 0, 0, () => {
+    b.enter(0, 2.4, 0);
+    {
       b.box(DEEP, 34, h, HALL.depth - 5, 0, 0, -2.4);
       // warm light from inside, behind the open doors
       b.box({ c: 0xffc88a, rough: 0.9, glow: 0xff9a40, power: 0.5 }, 14, 4.6, 0.1, 0, 0.4, front - 4.86);
@@ -281,6 +293,7 @@ export function mainHall(b: Batch, p: Prints, art: Art): void {
       frame(b, xs, [-front + 1, front - 1], h, 0.45, () => true, 1.35);
       for (const s of [-1, 1]) for (const y of [0.5, 1.0]) b.box(RED, 9.5, 0.1, 0.1, s * 13, y, front + 2.6);
       p.sign(art.plaqueHall, 4, 1.62, 0, 2.4 + h - 0.1, HALL.z + front + 0.35, 0, 0.32, 0.1);
+      await breathe();
       // porch: a lower roof reaching over the stair
       for (const x of [-7.6, -2.6, 2.6, 7.6]) {
         b.post(RED, 0.42, h - 1.2, x, -1.2, front + 6.4, 14);
@@ -289,12 +302,15 @@ export function mainHall(b: Batch, p: Prints, art: Art): void {
       }
       b.box(RED, 17.4, 0.6, 0.5, 0, h - 2.9, front + 6.4);
       b.place(0, 0, front + 3.2, 0, () => roof(b, { w: 10.4, d: 6.2, y: h - 1.5, rise: 2.3, ridge: 10.4, hip: 0, lift: 0.7, tile: TILE, board: BOARD, edge: RED, gap: 0.5, wall: [8, 3.4], rafters: 0.5, tip: WHITE, steps: 4 }));
+      await breathe();
       roof(b, { w: 23.5, d: 21.5, y: h + 1.6, rise: 16.4, ridge: 13.4, hip: 0.44, lift: 1.5, tile: TILE, board: BOARD, edge: RED, gap: 0.6, wall: [17.2, front - 0.6], rafters: 0.56, tip: WHITE, steps: 10 });
-    });
+    }
+    b.leave();
     p.lantern(art.hall, 1.75, 4.2, 0, 7.1, HALL.z + front + 4.4, 0, 1.1, { ribs: 17, sides: 32, round: 0.4, swing: 0.14, cord: 0.6 });
     b.lathe(GOLD, [[0.7, 0], [1, 0.08], [1, 0.4], [0.8, 0.5]], 0, 4.6, front + 4.4, 20);
     b.lathe(GOLD, [[1.1, 0], [1, 0.16], [0.5, 0.3], [0.1, 0.36]], 0, 9.15, front + 4.4, 20);
-  });
+  }
+  b.leave();
 }
 
 /** The great incense burner under its own roof, and the water pavilion with its basin. */

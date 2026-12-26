@@ -9,6 +9,9 @@ const n = new THREE.Vector3();
 const e1 = new THREE.Vector3();
 const e2 = new THREE.Vector3();
 const nm = new THREE.Matrix3();
+const va = new THREE.Vector3();
+const vb = new THREE.Vector3();
+const vc = new THREE.Vector3();
 
 /**
  * Collects painted solids and turns them into one mesh. Writes straight into growing arrays: a temple
@@ -33,9 +36,17 @@ export class Batch {
 
   /** Runs `f` with everything moved, turned about the vertical axis and scaled. */
   place(x: number, y: number, z: number, turn: number, f: () => void, scale = 1): this {
+    this.enter(x, y, z, turn, scale);
+    f();
+    return this.leave();
+  }
+  /** The same in two halves, for parts that pause while they are built. */
+  enter(x: number, y: number, z: number, turn = 0, scale = 1): this {
     this.stack.push(this.at.clone());
     this.at.multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(scale, scale, scale)));
-    f();
+    return this;
+  }
+  leave(): this {
     this.at.copy(this.stack.pop()!);
     return this;
   }
@@ -56,16 +67,20 @@ export class Batch {
     [this.pos, this.nor, this.tint, this.shine] = [more(this.pos), more(this.nor), more(this.tint), more(this.shine)];
   }
   private put(p: THREE.Vector3, q: THREE.Vector3): void {
+    const { pos, nor, tint, shine } = this;
     const i = this.count++;
-    this.pos.set([p.x, p.y, p.z], i * 3);
-    this.nor.set([q.x, q.y, q.z], i * 3);
-    this.tint.set([this.r, this.g, this.b, this.rough], i * 4);
-    this.shine.set([this.er, this.eg, this.eb, this.snow], i * 4);
+    const [j, k] = [i * 3, i * 4];
+    pos[j] = p.x; pos[j + 1] = p.y; pos[j + 2] = p.z;
+    nor[j] = q.x; nor[j + 1] = q.y; nor[j + 2] = q.z;
+    tint[k] = this.r; tint[k + 1] = this.g; tint[k + 2] = this.b; tint[k + 3] = this.rough;
+    shine[k] = this.er; shine[k + 1] = this.eg; shine[k + 2] = this.eb; shine[k + 3] = this.snow;
   }
   /** One flat triangle, counter-clockwise seen from outside. */
   tri(a: P3, b: P3, c: P3): this {
     this.grow(3);
-    const [A, B, C] = [a, b, c].map((p) => new THREE.Vector3(...p).applyMatrix4(this.at)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    const A = va.set(a[0], a[1], a[2]).applyMatrix4(this.at);
+    const B = vb.set(b[0], b[1], b[2]).applyMatrix4(this.at);
+    const C = vc.set(c[0], c[1], c[2]).applyMatrix4(this.at);
     n.crossVectors(e1.subVectors(B, A), e2.subVectors(C, A)).normalize();
     this.put(A, n); this.put(B, n); this.put(C, n);
     return this;

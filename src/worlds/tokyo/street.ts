@@ -28,7 +28,7 @@ export interface Touchables {
  * One building of small shops: goods up to the edge of the street, a white lit band of signs, a green
  * copper roof with a big box sign on it.
  */
-function row(b: Batch, p: Prints, art: Art, r: Row, index: number, t: Touchables): void {
+async function row(b: Batch, p: Prints, art: Art, r: Row, index: number, t: Touchables, breathe: () => Promise<void>): Promise<void> {
   const random = rng(400 + index);
   const long = r.from - r.to;
   const n = Math.round(long / 3.1);
@@ -78,6 +78,7 @@ function row(b: Batch, p: Prints, art: Art, r: Row, index: number, t: Touchables
     p.sign(s < 0 ? art.nakaL : art.nakaR, 1.7, 0.76, x(1.6), 2.95, z + d * (d > 0 ? -0.12 : 0.12) + d * 0.2, d > 0 ? 0 : Math.PI, 0.9);
   }
   for (let i = 0; i < n; i++) {
+    await breathe();
     const z = r.from - (i + 0.5) * bay;
     const kind = Math.floor(random() * 4);
     const closed = random() < 0.12;
@@ -261,9 +262,10 @@ function wishes(b: Batch, p: Prints, art: Art, x: number, z: number, turn: numbe
 }
 
 /** Everything between the outer gate and the hall that is not a temple building. */
-export function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]): Touchables {
+export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[], breathe: () => Promise<void>): Promise<Touchables> {
   const t: Touchables = { lanterns: [], chimes: [] };
-  ROWS.forEach((r, i) => row(b, p, art, r, i, t));
+  for (const [i, r] of ROWS.entries()) await row(b, p, art, r, i, t, breathe);
+  await breathe();
 
   // left, past the last shops: the garden wall with three rows of white lanterns
   const w = LANTERN_WALL;
@@ -274,6 +276,7 @@ export function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]): Tou
   rack(p, b, art.wish, w.x + 0.05, w.from - 0.6, w.to + 0.6, Math.PI / 2, 3, 2.05, t);
   for (let i = 0; i < 9; i++) bareTree(b, w.x - 3.6 - (i % 3) * 2.4, w.from - 3 - i * 6.2, 7 + (i % 4), 40 + i, false);
 
+  await breathe();
   // red posts with a cross beam where the lane crosses the street
   for (const z of [-111.4, -116.6]) {
     for (const x of [-3.9, 3.9]) { b.box(RED, 0.3, 4.6, 0.3, x, 0, z); b.box(DARK, 0.4, 0.5, 0.4, x, 0, z); }
@@ -290,14 +293,20 @@ export function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]): Tou
     b.bar(DARK, [s * 8.8, 4.1, z], [s * 24, 4.1, z], 0.02);
   }
 
+  await breathe();
   // beside both gates
   for (const x of [-12.6, 12.6]) {
     rack(p, b, art.wish, HOZOMON.z + 6.5, x - 1.9, x + 1.9, 0, 4, 1.4, t);
     greenery(b, x * 0.98, HOZOMON.z + 9.4, 1.35);
   }
   for (const x of [-10.5, 10.5]) rack(p, b, art.wish, 4.6, x - 1.9, x + 1.9, 0, 3, 1.5, t);
-  for (const [x, z, h, i, weep] of [[-11, -200, 8, 1, true], [11.8, -201, 7, 2, true], [-24, -218, 10, 3, false], [23, -214, 11, 4, false], [30, -232, 9, 5, false], [-33, -246, 9, 6, true], [27, -262, 10, 7, false], [-24, -268, 8, 8, true], [38, -250, 12, 9, false], [-13.5, 13, 6, 10, false], [14, 12, 6.5, 11, false], [-40, -206, 10, 12, false], [44, -222, 11, 13, false]] as const) bareTree(b, x, z, h, i, weep);
+  for (const [x, z, h, i, weep] of [[-11, -200, 8, 1, true], [11.8, -201, 7, 2, true], [-24, -218, 10, 3, false], [23, -214, 11, 4, false], [30, -232, 9, 5, false], [-33, -246, 9, 6, true], [27, -262, 10, 7, false], [-24, -268, 8, 8, true], [38, -250, 12, 9, false], [-13.5, 13, 6, 10, false], [14, 12, 6.5, 11, false], [-40, -206, 10, 12, false], [44, -222, 11, 13, false]] as const) {
+    bareTree(b, x, z, h, i, weep);
+    await breathe();
+  }
+  await breathe();
   fair(b, p, art, steam, t);
+  await breathe();
   wishes(b, p, art, -8.6, -246, 1.2, false);
   wishes(b, p, art, -8.2, -251, 1.3, false);
   wishes(b, p, art, -9.4, -266, 0.5, true);
