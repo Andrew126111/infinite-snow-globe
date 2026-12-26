@@ -39,5 +39,5 @@ export async function openSite(browser, base, { size = 'desktop', gl = false, qu
 /** Link part for a made-up globe, the same format as src/share/link.ts: "Mia|Some words|city" */
 export function cardHash(text) {
   const [name, message, world = 'city'] = text.split('|');
-  return '#g=' + Buffer.from(JSON.stringify([1, name, message, ['city', 'drowned', 'egypt', 'chongqing'].indexOf(world)])).toString('base64url');
+  return '#g=' + Buffer.from(JSON.stringify([1, name, message, ['city', 'drowned', 'egypt', 'chongqing', 'kingston'].indexOf(world)])).toString('base64url');
 }

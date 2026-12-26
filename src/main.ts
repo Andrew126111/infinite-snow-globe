@@ -12,6 +12,7 @@ import { ChongqingWorld } from './worlds/chongqing';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
+import { KingstonWorld } from './worlds/kingston/kingston';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -31,9 +32,10 @@ function route(first: string | undefined): WorldSpec[] {
   const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
   const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: CITY_SECONDS, engraving: 'New York, one second to midnight' };
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
+  const kingston: WorldSpec = { id: 'kingston', make: () => new KingstonWorld(), seconds: 56, engraving: 'The minute that would not pass' };
   const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
-  const places = [city, drowned, chongqing, egypt];
+  const places = [city, kingston, drowned, chongqing, egypt];
   const chosen = places.find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];
 }
