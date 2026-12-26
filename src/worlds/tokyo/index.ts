@@ -209,6 +209,7 @@ export class TokyoWorld implements World {
     (s.eye.value as THREE.Vector3).copy(photo ? this.probe : f.pose.pos);
     this.look.aperture = 0.004 + 0.13 * smoothstep(0.93, 0.99, f.t);
     this.near.visible = inside;
+    this.town.beyond.visible = f.t < 0.975; // bent over the stall you no longer see the far city
     this.sky.group.visible = p > 0.01;
     this.sky.follow(photo ? this.probe : f.pose.pos, photo ? SKY_NEAR : SKY);
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.04, 0.16, f.t));
@@ -221,7 +222,7 @@ export class TokyoWorld implements World {
     if (inside) {
       const d = this.dragon;
       const awe = d.time < 0 ? 0 : smoothstep(0.8, 5, d.time) * (1 - 0.45 * smoothstep(30, 45, d.time));
-      this.people.update(f.simDt, f.time, f.pose.pos, clamp(0.06 + awe * 0.72), d.time < 0 ? new THREE.Vector3(POSTER.x, 0, POSTER.z) : d.head, f.calm, photo);
+      this.people.update(f.simDt, f.time, f.pose, clamp(0.06 + awe * 0.72), d.time < 0 ? new THREE.Vector3(POSTER.x, 0, POSTER.z) : d.head, f.calm, photo);
     }
   }
 

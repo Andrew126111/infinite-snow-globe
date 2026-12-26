@@ -99,17 +99,19 @@ export class TokyoSpace {
       // people and posts are lit from both sides of the street, floors from above
       const wrap = max(n.y, 0).mul(0.5).add(abs(n.x).mul(0.32)).add(0.42).sub(max(n.y.negate(), 0).mul(0.16));
       const total = this.lamps(p).mul(wrap).toVar();
-      FLOODS.forEach((f) => {
+      const flood = (f: (typeof FLOODS)[number]): void => {
         const to = vec3(...f.at).sub(p).toVar();
         const d2 = dot(to, to).toVar();
         If(d2.lessThan(4200), () => {
           const facing = clamp(dot(n, to.div(d2.sqrt())).mul(0.85).add(0.15), 0, 1);
           total.addAssign(vec3(...f.colour).mul(f.power).mul(facing).div(d2.add(30)).mul(smoothstep(4200, 1900, d2)).mul(smoothstep(-0.5, 3, p.y).mul(0.8).add(0.2)));
         });
-      });
+      };
+      // most of the street lies too far from all of them
+      If(p.z.greaterThan(-54), () => FLOODS.slice(0, 2).forEach(flood)).ElseIf(p.z.lessThan(-134), () => FLOODS.slice(2).forEach(flood));
       const v = normalize(cameraPosition.sub(p)).toVar();
       const shine = vec3(0).toVar();
-      for (let i = 0; i < DRAGON_LAMPS; i++) {
+      If(this.dragon.element(0).w.greaterThan(0.001), () => { for (let i = 0; i < DRAGON_LAMPS; i++) {
         const l = this.dragon.element(i);
         const to = l.xyz.sub(p).toVar();
         const d2 = dot(to, to).toVar();
@@ -118,7 +120,7 @@ export class TokyoSpace {
           total.addAssign(this.dragonColour.mul(l.w).mul(clamp(dot(n, dir).mul(0.75).add(0.25), 0, 1)).div(d2.add(2.5)));
           shine.addAssign(this.dragonColour.mul(l.w).mul(pow(clamp(dot(reflect(v.negate(), n), dir), 0, 1), 26)).mul(gloss).div(d2.sqrt().add(3)).mul(0.5));
         });
-      }
+      } });
       // the lamp that hangs over the stall
       const s = vec3(STALL.x - 0.35, 2.25, STALL.z + 0.1).sub(p).toVar();
       const s2 = dot(s, s).toVar();

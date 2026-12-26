@@ -1,6 +1,7 @@
-import type * as THREE from 'three/webgpu';
+import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
 import { Crowd, type CrowdOptions } from '../crowd/crowd';
+import type { Pose } from '../../core/math';
 import type { WorldContext } from '../types';
 import type { Vapour } from './air';
 import { groundAt } from './plan';
@@ -74,7 +75,11 @@ const PARTS: readonly Part[] = [
 ];
 
 export class People {
-  readonly crowds: { crowd: Crowd; from: number; to: number }[] = [];
+  readonly crowds: { crowd: Crowd; from: number; to: number; box: THREE.Box3 }[] = [];
+  /** wider than any screen, so nobody is missing when you turn your head a little */
+  private readonly wide = new THREE.PerspectiveCamera(96, 2, 0.1, 400);
+  private readonly view = new THREE.Frustum();
+  private readonly m = new THREE.Matrix4();
 
   async build(ctx: WorldContext, space: TokyoSpace, into: THREE.Group): Promise<Vapour[]> {
     const breath: Vapour[] = [];
@@ -102,16 +107,25 @@ export class People {
       for (const p of crowd.people) if (!p.lane && random() < 0.28) breath.push({ x: p.x + Math.sin(p.yaw) * 0.16, y: p.ground + 1.52 * p.scale, z: p.z + Math.cos(p.yaw) * 0.16, kind: 0 });
       crowd.group.visible = false;
       into.add(crowd.group);
-      this.crowds.push({ crowd, from: part.from, to: part.to });
+      const box = new THREE.Box3();
+      for (const p of crowd.people) box.expandByPoint(new THREE.Vector3(p.x, p.ground, p.z)).expandByPoint(new THREE.Vector3(p.x, p.ground + 2.2, p.z));
+      this.crowds.push({ crowd, from: part.from, to: part.to, box: box.expandByScalar(4) });
       await ctx.breathe();
     }
     return breath;
   }
   /** Moves and draws the stretches you can see: the one you are in, those ahead, and the next one behind. */
-  update(dt: number, time: number, eye: THREE.Vector3, cheer: number, from: THREE.Vector3, calm: boolean, all: boolean): void {
-    for (const { crowd, from: a, to: b } of this.crowds) {
+  update(dt: number, time: number, pose: Pose, cheer: number, from: THREE.Vector3, calm: boolean, all: boolean): void {
+    const eye = pose.pos;
+    this.wide.position.copy(eye);
+    this.wide.quaternion.copy(pose.quat);
+    this.wide.fov = Math.min(96, pose.fov + 30);
+    this.wide.updateProjectionMatrix();
+    this.wide.updateMatrixWorld();
+    this.view.setFromProjectionMatrix(this.m.multiplyMatrices(this.wide.projectionMatrix, this.wide.matrixWorldInverse));
+    for (const { crowd, from: a, to: b, box } of this.crowds) {
       const gap = eye.z > a ? eye.z - a : eye.z < b ? b - eye.z : 0;
-      const seen = all || gap < (eye.z > a ? 64 + Math.max(0, eye.y - 6) * 5 : 18);
+      const seen = all || (gap < (eye.z > a ? 64 + Math.max(0, eye.y - 6) * 5 : 18) && this.view.intersectsBox(box));
       crowd.group.visible = seen;
       if (!seen) continue;
       crowd.calm = calm;
