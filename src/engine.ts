@@ -374,7 +374,11 @@ export class Engine {
     if (this.link && this.link.outer.step === a && this.link.inner.step === b) return;
     this.loading = a;
     try {
-      for (const step of [...this.slots.keys()]) if (step !== a && step !== b) this.dropSlot(step);
+      for (const step of [...this.slots.keys()])
+        if (step !== a && step !== b) {
+          this.dropSlot(step);
+          await nextFrame(); // freeing a world and starting the next one in the same frame would show
+        }
       const first = this.place.step === b ? [b, a] : [a, b];
       for (const step of first) if (!this.slots.has(step)) this.slots.set(step, await this.loadSlot(step));
       this.dropLink();
