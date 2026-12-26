@@ -8,6 +8,7 @@ import { cardFromHash } from './share/link';
 import { Guide } from './ui/guide';
 import { loadSettings, Ui } from './ui/ui';
 import { CITY_SECONDS, CityWorld } from './worlds/city';
+import { ChongqingWorld } from './worlds/chongqing';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
@@ -31,9 +32,10 @@ function route(first: string | undefined): WorldSpec[] {
   const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
   const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: CITY_SECONDS, engraving: 'New York, one second to midnight' };
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
+  const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
   const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 60, engraving: 'Where paper learns to fly' };
-  const places = [city, tokyo, drowned, egypt];
+  const places = [city, tokyo, drowned, chongqing, egypt];
   const chosen = places.find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];
 }

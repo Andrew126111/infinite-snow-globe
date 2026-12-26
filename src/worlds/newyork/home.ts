@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import { type N, Discard, Fn, abs, attribute, float, floor, fract, hash, instanceIndex, length, mix, positionLocal, sin, smoothstep, step, texture, uv, vec2, vec3, vec4 } from '../../core/tsl';
 import { type AssetScope, pbr, type TextureSet } from '../../materials/assets';
 import { GLOW } from '../../materials/glow';
@@ -13,13 +14,16 @@ interface Room { depth: number; half: number; height: number; deskX: number; des
  * with two glasses. Everything stands where the camera looks on its way from the window to the desk.
  * Seen from the window, +z is on the left.
  */
-export function furnish(scope: AssetScope, wood: TextureSet, room: Room, time: N, year: number): THREE.Group {
+export async function furnish(scope: AssetScope, wood: TextureSet, room: Room, time: N, year: number): Promise<THREE.Group> {
   const g = new THREE.Group();
-  g.add(bookcase(wood, room), tree(room, time), banner(scope, room, year), ...pictures(wood, room), toast(room), scraps(room));
+  for (const make of [async () => [await bookcase(wood, room)], () => [tree(room, time)], () => [banner(scope, room, year)], () => pictures(wood, room), () => [toast(room), scraps(room)]]) {
+    g.add(...(await make()));
+    await breathe();
+  }
   return g;
 }
 
-function bookcase(wood: TextureSet, r: Room): THREE.Group {
+async function bookcase(wood: TextureSet, r: Room): Promise<THREE.Group> {
   const g = new THREE.Group();
   const random = rng(12);
   const board = pbr(wood, { size: 0.7, tint: 0x7a5a41, roughness: 0.8, coat: 0.2 });
@@ -34,6 +38,7 @@ function bookcase(wood: TextureSet, r: Room): THREE.Group {
   const shelves = [0.09, 0.47, 0.82, 1.17, 1.52, H - T / 2];
   for (const y of shelves) part(D, T, W, 0, y, 0);
 
+  await breathe();
   // books: upright, some leaning, some lying on their side, and gaps where one was taken out
   const spots: THREE.Matrix4[] = [];
   const e = new THREE.Euler();

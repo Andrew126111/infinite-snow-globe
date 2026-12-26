@@ -5,6 +5,9 @@
  */
 let started = 0;
 let budget = 40;
+let pace = 16;
+/** Milliseconds between two frames that count as slow: under 36 per second. */
+const SLOW = 28;
 
 /** Milliseconds of building per frame: plenty before the first picture, little while someone is flying. */
 export function setSlice(ms: number): void {
@@ -12,9 +15,12 @@ export function setSlice(ms: number): void {
 }
 
 export async function breathe(): Promise<void> {
-  if (performance.now() - started < budget) return;
+  const now = performance.now();
+  // Where frames stay slow, tiny slices would make loading take minutes, so work as long as the drawing does.
+  if (now - started < (pace > SLOW ? Math.max(budget, Math.min(pace, 40)) : budget)) return;
   await nextFrame();
   started = performance.now();
+  pace += (Math.min(started - now, 200) - pace) * 0.1; // one late frame changes little
 }
 
 /** After the next frame has been drawn. Hidden tabs draw nothing, so a timer keeps them loading. */

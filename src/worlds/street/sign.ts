@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { clamp } from '../../core/math';
+import { breathe } from '../../core/slices';
 import { type N, Discard, Fn, abs, attribute, cos, float, length, max, mix, positionLocal, pow, sin, smoothstep, step, texture, uniform, uniformArray, uv, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { STREET, type StreetSpace } from './space';
@@ -50,18 +51,30 @@ export class Signs {
 
   /** @param slope metres each line hangs lower than the one before, so they read from top to bottom when seen from above */
   constructor(private readonly space: StreetSpace, message: string, height: number, slope = 0) {
-    const lines = breakLines(message);
     const bulbs: number[] = [];
-    lines.forEach((text, i) => {
-      const at = new THREE.Vector3(i % 2 ? 0.25 : -0.25, Math.max(3.4, height - i * slope) + (i % 3) * 0.12, FIRST_Z - i * GAP);
-      this.progress.push(0);
-      this.spots.push(at);
-      const drawn = this.draw(text);
-      const scale = Math.min(1, (STREET.front * 2 - 2.6) / (drawn.width * METRE)) * METRE;
-      for (const [x, y] of drawn.bulbs) bulbs.push(at.x + (x - drawn.width / 2) * scale, at.y + (drawn.height / 2 - y) * scale, at.z + 0.1, i);
-      this.group.add(this.board(drawn, at, scale, i), this.cables(at, drawn.height * scale));
-    });
+    breakLines(message).forEach((text, i) => this.hang(text, i, height - i * slope, bulbs));
     if (bulbs.length) this.group.add(this.lamps(new Float32Array(bulbs)));
+  }
+  /** The same, with a pause after every line. */
+  static async create(space: StreetSpace, message: string, height: number, slope = 0): Promise<Signs> {
+    const signs = new Signs(space, '', height);
+    const bulbs: number[] = [];
+    for (const [i, text] of breakLines(message).entries()) {
+      signs.hang(text, i, height - i * slope, bulbs);
+      await breathe();
+    }
+    if (bulbs.length) signs.group.add(signs.lamps(new Float32Array(bulbs)));
+    return signs;
+  }
+
+  private hang(text: string, i: number, height: number, bulbs: number[]): void {
+    const at = new THREE.Vector3(i % 2 ? 0.25 : -0.25, Math.max(3.4, height) + (i % 3) * 0.12, FIRST_Z - i * GAP);
+    this.progress.push(0);
+    this.spots.push(at);
+    const drawn = this.draw(text);
+    const scale = Math.min(1, (STREET.front * 2 - 2.6) / (drawn.width * METRE)) * METRE;
+    for (const [x, y] of drawn.bulbs) bulbs.push(at.x + (x - drawn.width / 2) * scale, at.y + (drawn.height / 2 - y) * scale, at.z + 0.1, i);
+    this.group.add(this.board(drawn, at, scale, i), this.cables(at, drawn.height * scale));
   }
 
   private draw(text: string): { canvas: HTMLCanvasElement; width: number; height: number; bulbs: [number, number][] } {

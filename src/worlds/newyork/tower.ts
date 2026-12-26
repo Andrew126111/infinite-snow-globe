@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import {
   type N, Fn, attribute, cameraPosition, clamp, exp, float, floor, fract, fwidth, hash, length, mix, pow, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4,
 } from '../../core/tsl';
@@ -28,7 +29,7 @@ const YEAR = { w: lampWidth('2027'), lamp: 0.305, y: H.crown + 0.35 } as const;
  * with a ball. About half as high as the real one, or it would hit the ground when the street folds.
  * It is made of the same materials as the houses, so it folds, snows in and lights up with them.
  */
-export function buildTower(get: (k: MaterialKey) => Mesher): void {
+export async function buildTower(get: (k: MaterialKey) => Mesher): Promise<void> {
   const random = rng(1904);
   const cz = TOWER.z;
   const faces = (w: number, d: number): { origin: V3; s: V3; o: V3; long: number }[] => [
@@ -73,7 +74,7 @@ export function buildTower(get: (k: MaterialKey) => Mesher): void {
     iron.box(a, b, (lo + hi) / 2 - 0.03, (lo + hi) / 2 + 0.03, -D, -D + 0.07, 'klr', 0.8);
     snow.snow(a, b, lo, -D + 0.05, -0.02, 0.07, random, 3);
   };
-  const block = (w: number, d: number, y0: number, y1: number, storeys: number, cornice: number, blind = false): void => {
+  const block = async (w: number, d: number, y0: number, y1: number, storeys: number, cornice: number, blind = false): Promise<void> => {
     for (const [k, f] of faces(w, d).entries()) {
       aim(f);
       if (blind && k === 0) {
@@ -89,6 +90,7 @@ export function buildTower(get: (k: MaterialKey) => Mesher): void {
       stone.moulding(-cornice, f.long + cornice, y1 - 0.9, 0, [[0, 0], [0.12, 0.1], [0.14, 0.35], [cornice, 0.6], [cornice, 0.85], [0, 0.9]]);
       snow.snow(-cornice + 0.02, f.long + cornice - 0.02, y1, 0, cornice - 0.02, 0.14, random, 3);
       for (let i = 0; i <= bays; i++) stone.box(i * bw - 0.16, i * bw + 0.16, y1, y1 + 0.75, -0.34, 0.02, 'b');
+      await breathe();
     }
     aim({ origin: [-w / 2, 0, cz + d / 2], s: [1, 0, 0], o: [0, 0, 1] });
     snow.snow(0.1, w - 0.1, y1 - 0.02, -d + 0.1, -0.1, 0.3, random, 4);
@@ -103,9 +105,10 @@ export function buildTower(get: (k: MaterialKey) => Mesher): void {
     // dark iron box that carries the news band
     iron.box(-0.42, f.long + 0.42, H.base, H.band, -0.1, 0.42, 'k', 0.9);
     snow.snow(-0.42, f.long + 0.42, H.band, -0.05, 0.42, 0.12, random, 3);
+    await breathe();
   }
-  block(TOWER.w, TOWER.d, H.band, H.shaft, 10, 0.3, true);
-  block(TOWER.w * 0.84, TOWER.d * 0.6, H.shaft, H.crown, 1, 0.2);
+  await block(TOWER.w, TOWER.d, H.band, H.shaft, 10, 0.3, true);
+  await block(TOWER.w * 0.84, TOWER.d * 0.6, H.shaft, H.crown, 1, 0.2);
 
   // frame of the countdown board, on the front
   aim(faces(TOWER.w, TOWER.d)[0]!);

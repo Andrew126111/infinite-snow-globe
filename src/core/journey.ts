@@ -65,7 +65,9 @@ export class Journey {
     const place = this.locate();
     if (place.phase === 'dive') {
       // Hand the speed over to the shot.
-      const k = 1 - Math.exp(-CONFIG.journey.diveGrip * dt);
+      const c = CONFIG.journey;
+      this.velocity = clamp(this.velocity, -c.diveRush, c.diveRush);
+      const k = 1 - Math.exp(-(this.velocity * this.heading > 1 ? c.rushGrip : c.diveGrip) * dt);
       this.velocity += (this.heading - this.velocity) * k;
     } else {
       this.velocity *= Math.exp(-CONFIG.journey.friction * dt);
@@ -75,6 +77,9 @@ export class Journey {
       // Turned back right after arriving: the glass is still close, so it pulls you in.
       const start = this.positionOf({ ...place, t: 0 });
       if (this.heading < 0 && start > 0 && this.position - start < 0.5) this.velocity = Math.min(this.velocity, -0.25);
+      // Moving, and close in front of the next globe: it draws you in. Standing still you can stay and play with it.
+      const end = this.positionOf({ ...place, t: 1 });
+      if (this.velocity > 0.12 && end - this.position < CONFIG.journey.pull) this.velocity = Math.max(this.velocity, Math.min(this.velocity + 3 * dt, CONFIG.journey.pullSpeed));
       if (Math.abs(this.velocity) < 1e-4) this.velocity = 0;
     }
     const next = this.position + this.velocity * dt;

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { breathe } from '../../core/slices';
 import { type N, Fn, abs, attribute, length, mix, positionLocal, smoothstep, uv, vec3, vec4 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import type { StreetSpace } from '../street/space';
@@ -21,7 +22,11 @@ export class Kit {
     const n = flat.attributes.position!.count;
     const c = new THREE.Color(paint.color);
     const e = new THREE.Color(paint.glow ?? 0).multiplyScalar(paint.power ?? 1);
-    const fill = (name: string, v: readonly number[]): void => void flat.setAttribute(name, new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => v[i % 4]!), 4));
+    const fill = (name: string, v: readonly number[]): void => {
+      const all = new Float32Array(n * 4);
+      for (let i = 0; i < all.length; i++) all[i] = v[i % 4]!;
+      flat.setAttribute(name, new THREE.BufferAttribute(all, 4));
+    };
     fill('tint', [c.r, c.g, c.b, paint.rough ?? 0.6]);
     fill('shine', [e.r, e.g, e.b, paint.snow ?? 0]);
     for (const k of Object.keys(flat.attributes)) if (!['position', 'normal', 'tint', 'shine'].includes(k)) flat.deleteAttribute(k);
@@ -71,7 +76,7 @@ export class Kit {
   }
 
   /** @param move for things that drive: shifts every point before the street folds */
-  build(space: StreetSpace, far: boolean, move: (p: N) => N = (p) => p): THREE.Group {
+  async build(space: StreetSpace, far: boolean, move: (p: N) => N = (p) => p): Promise<THREE.Group> {
     const group = new THREE.Group();
     if (this.parts.length) {
       const tint = attribute('tint', 'vec4');
@@ -84,6 +89,7 @@ export class Kit {
       const mesh = new THREE.Mesh(mergeGeometries(this.parts), m);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
+      await breathe();
     }
     if (this.shades.length) {
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { lerp, rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import { pbr, type AssetScope, type TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import {
@@ -154,7 +155,7 @@ export function steam(height: number, width: number, strength = 0.12, time: N = 
 }
 
 /** Open notebook: two curved stacks of pages with handwriting and a little drawing of a globe. */
-export function notebook(scope: AssetScope): THREE.Group {
+export async function notebook(scope: AssetScope): Promise<THREE.Group> {
   const g = new THREE.Group();
   const W = 0.138;
   const D = 0.2;
@@ -193,6 +194,7 @@ export function notebook(scope: AssetScope): THREE.Group {
     (block.material as THREE.MeshStandardNodeMaterial).colorNode = vec3(0.62, 0.55, 0.43).mul(noise(vec2(positionLocal.x.mul(0.5), positionLocal.y.mul(260))).g.mul(0.5).add(0.62));
     block.position.set((side * W) / 2, 0.0022, 0);
     g.add(block);
+    await breathe();
   }
   const cover = new THREE.MeshStandardNodeMaterial();
   const grain = noise(uv().mul(14)).a;

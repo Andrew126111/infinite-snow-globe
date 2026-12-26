@@ -115,28 +115,30 @@ export class CityWorld implements World {
     for (const c of [...ground.children]) (c.name === 'core' ? scene : c.name === 'near' ? this.near : this.far).add(c);
     await ctx.breathe();
     const lampSets = await lamps(scope, space, false);
-    const cars = traffic(space);
+    const cars = await traffic(space);
     const things = await clutter(scope, space, false, (side, z) => parkingAllowed(side, z) && !cars.busy(side, z));
     await ctx.breathe();
-    const iron = ironwork(space, false);
+    const iron = await ironwork(space, false);
     this.signalPhase = iron.phase;
     scene.add(lampSets.core, things.core, iron.core, cars.core);
     this.far.add(lampSets.far, things.far, iron.far, cars.far);
-    this.far.add(bus(space));
+    this.far.add(await bus(space));
 
     await ctx.breathe();
     this.lights = new TowerLights(space, newYear(new Date()));
-    this.billboards = new Billboards(scope, space, newYear(new Date()), planScreens(this.plan));
-    this.far.add(this.lights.group, skyline(space), this.billboards.group);
+    await ctx.breathe();
+    this.billboards = await Billboards.create(scope, space, newYear(new Date()), planScreens(this.plan));
+    this.far.add(this.lights.group, await skyline(space), this.billboards.group);
     await ctx.breathe();
     this.fireworks = new Fireworks('new-york', ctx.gpu.level, { origin: [0, 0, -430], scale: 1.4 });
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.far.add(this.fireworks.group);
     await ctx.breathe();
     this.people = await People.create(space, ctx.gpu.level, this.plan, scene, () => ctx.breathe());
-    const fence = barriers(scope, space);
+    const fence = await barriers(scope, space);
     scene.add(fence.core);
     this.far.add(fence.far);
+    await ctx.breathe();
 
     this.steamBoost = uniform(0);
     const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(STACKS[0]!.x, 2.45, STACKS[0]!.z), new THREE.Vector3(STACKS[1]!.x, 2.45, STACKS[1]!.z), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
@@ -147,9 +149,10 @@ export class CityWorld implements World {
     this.blizzard = blizzard(space, (p) => space.air(p).mul(0.6).add(space.fogColor.mul(2.2)));
     this.near.add(this.blizzard);
     this.touch = new StreetTouch(space, this.plan, things.cars, vents);
+    await ctx.breathe();
 
     if (ctx.card?.world === this.id) {
-      this.signs = new Signs(space, ctx.card.message || ctx.card.name, 6.3);
+      this.signs = await Signs.create(space, ctx.card.message || ctx.card.name, 6.3);
       this.signs.onCrumble = (at) => this.cue?.('letters', at, 1);
       scene.add(this.signs.group);
     }
@@ -180,6 +183,7 @@ export class CityWorld implements World {
     this.near.add(this.confetti.mesh);
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
     scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
+    await ctx.breathe();
 
     this.room = await apartment(ctx, scope, space.time, newYear(new Date()));
     this.far.add(this.room.group);

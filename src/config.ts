@@ -42,9 +42,16 @@ export const CONFIG = {
     /** speed limit while something worth watching happens, like the whale passing */
     awe: 1.6,
     /** seconds a dive takes when it runs by itself */
-    diveSeconds: 5.6,
+    diveSeconds: 3.8,
+    /** how much faster than that you can scroll through it */
+    diveRush: 2,
+    /** the last seconds of track in front of a globe, where it draws you in once you are moving, and how fast */
+    pull: 1.6,
+    pullSpeed: 1.1,
     /** how firmly the dive takes over the speed (1/s) */
     diveGrip: 2.4,
+    /** the same while you scroll faster than the shot, so that your scrolling counts */
+    rushGrip: 0.9,
     /** worlds move to the next pair of loaded worlds after this fraction of their track */
     handover: 0.1,
   },
@@ -91,6 +98,8 @@ export const CONFIG = {
     /** direction from the dome centre to the point of impact, in the inner world */
     impactDir: [0.06, 0.3, 1] as const,
     slowTime: 0.13,
+    /** length of the dive on the shards' own clock: how far they fly, however fast you pass through */
+    shardSeconds: 5.6,
     fovPunch: 16,
     /** how much heavier the glass bends light just before the impact */
     bend: 0.3,

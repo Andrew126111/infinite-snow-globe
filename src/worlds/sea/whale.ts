@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { breathe } from '../../core/slices';
 import { clamp, damp, lookQuat, smoothstep } from '../../core/math';
 import {
   type N, Fn, abs, acos, atan, clamp as sclamp, dot, float, length, max, mix, normalLocal, normalize, positionLocal, pow, sin, smoothstep as sstep, step, uniform, varyingProperty, vec2, vec3, vec4,
@@ -24,14 +25,17 @@ const OFF_CENTRE = 0.034;
  *
  * Result: nose towards +z, y up, metres, centre of the body near the origin.
  */
-export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4): THREE.BufferGeometry {
+export async function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4): Promise<THREE.BufferGeometry> {
   const src = statue.clone().applyMatrix4(world);
+  await breathe();
   const p = src.attributes.position!;
   const index = src.index!;
   // weld vertices that share a place
   const ids = new Map<string, number>();
   const points: THREE.Vector3[] = [];
-  const weld = Int32Array.from({ length: p.count }, (_, i) => {
+  const weld = new Int32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    if (i % 500 === 499) await breathe();
     const v = new THREE.Vector3().fromBufferAttribute(p, i);
     const key = `${Math.round(v.x * 4000)},${Math.round(v.y * 4000)},${Math.round(v.z * 4000)}`;
     let id = ids.get(key);
@@ -39,8 +43,9 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
       ids.set(key, (id = points.length));
       points.push(v);
     }
-    return id;
-  });
+    weld[i] = id;
+  }
+  await breathe();
   let faces: number[][] = [];
   for (let i = 0; i < index.count; i += 3) {
     const f = [weld[index.getX(i)]!, weld[index.getX(i + 1)]!, weld[index.getX(i + 2)]!];
@@ -59,14 +64,16 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
   }
   const tail = root(points.reduce((best, v, i) => (v.y > points[best]!.y ? i : best), 0));
   faces = faces.filter((f) => root(f[0]!) === tail);
+  await breathe();
   closeHoles(points, faces);
+  await breathe();
 
   // straighten
   const curve = new THREE.SplineCurve(SPINE.map(([z, y]) => new THREE.Vector2(z, y)));
   const samples = curve.getSpacedPoints(400);
   const total = curve.getLength();
   const k = LENGTH / total;
-  const straight = points.map((v) => {
+  const straighten = (v: THREE.Vector3): THREE.Vector3 => {
     let best = 0;
     let bd = 9;
     samples.forEach((s, i) => {
@@ -80,15 +87,47 @@ export function whaleGeometry(statue: THREE.BufferGeometry, world: THREE.Matrix4
     const s = (best / 400) * total + rel.dot(t);
     const up = rel.x * t.y - rel.y * t.x;
     return new THREE.Vector3((v.x + OFF_CENTRE) * k, up * k, LENGTH * 0.42 - s * k);
-  });
-  const out = smooth(smooth({ points: straight, faces }));
+  };
+  const straight: THREE.Vector3[] = [];
+  for (const [i, v] of points.entries()) {
+    straight.push(straighten(v));
+    if (i % 200 === 199) await breathe();
+  }
+  const once = await smooth({ points: straight, faces });
+  await breathe();
+  const out = await smooth(once);
+  await breathe();
   const used = new Float32Array(out.points.length * 3);
   out.points.forEach((v, i) => v.toArray(used, i * 3));
+  await breathe();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(used, 3));
   g.setIndex(out.faces.flat());
-  g.computeVertexNormals();
+  await breathe();
+  await vertexNormals(g);
   return g;
+}
+
+/** The same sums as `computeVertexNormals`, in slices: a whale takes longer than a frame. */
+async function vertexNormals(g: THREE.BufferGeometry): Promise<void> {
+  const p = g.attributes.position!;
+  const index = g.index!;
+  const n = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
+  const [a, b, c, sum] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < index.count; i += 3) {
+    if (i % 12000 === 11997) await breathe();
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)] as const;
+    a.fromBufferAttribute(p, corners[0]);
+    b.fromBufferAttribute(p, corners[1]);
+    c.fromBufferAttribute(p, corners[2]).sub(b).cross(a.sub(b));
+    for (const k of corners) {
+      sum.fromBufferAttribute(n, k).add(c);
+      n.setXYZ(k, sum.x, sum.y, sum.z);
+    }
+  }
+  g.setAttribute('normal', n);
+  await breathe();
+  g.normalizeNormals();
 }
 
 /** Edges used by only one triangle form rings around holes. Each ring gets a middle point and a fan. */
@@ -123,7 +162,7 @@ interface Net {
 }
 
 /** Splits every triangle in four and pulls the new points onto the curved surface the normals suggest. */
-function smooth({ points, faces }: Net): Net {
+async function smooth({ points, faces }: Net): Promise<Net> {
   const normals = points.map(() => new THREE.Vector3());
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
@@ -134,6 +173,7 @@ function smooth({ points, faces }: Net): Net {
     for (const i of f) normals[i]!.add(a);
   }
   for (const n of normals) n.normalize();
+  await breathe();
   const next = points.map((p) => p.clone());
   const mids = new Map<string, number>();
   const mid = (i: number, j: number): number => {
@@ -149,7 +189,8 @@ function smooth({ points, faces }: Net): Net {
     return id;
   };
   const split: number[][] = [];
-  for (const [i, j, k] of faces as [number, number, number][]) {
+  for (const [n, [i, j, k]] of (faces as [number, number, number][]).entries()) {
+    if (n % 500 === 499) await breathe();
     const ij = mid(i, j);
     const jk = mid(j, k);
     const ki = mid(k, i);
@@ -235,7 +276,8 @@ export class Whale {
       if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh;
     });
     const source = mesh! as THREE.Mesh;
-    const geo = whaleGeometry(source.geometry, source.matrixWorld);
+    const geo = await whaleGeometry(source.geometry, source.matrixWorld);
+    await breathe();
     this.findEye(geo);
 
     const { space } = this;
@@ -271,6 +313,7 @@ export class Whale {
       local.assign(positionLocal);
       return this.place();
     })();
+    await breathe();
     const bodyMesh = new THREE.Mesh(geo, skin);
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;

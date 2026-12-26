@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import { STREET, type StreetSpace, TOWER } from '../street/space';
 import { lampWidth } from './font';
 import { groundAt } from './kerbside';
@@ -9,7 +10,7 @@ import { Kit, type Paint, words } from './kit';
 type Ring = [number, number, number][];
 
 /** An ordinary yellow cab, nobody's brand. The front points along +z; it stands on y = 0. */
-function taxi(kit: Kit): void {
+async function taxi(kit: Kit): Promise<void> {
   const yellow: Paint = { color: 0xe0a200, rough: 0.28, snow: 0.45 };
   const black: Paint = { color: 0x08090a, rough: 0.5 };
   const rubber: Paint = { color: 0x0c0c0d, rough: 0.9 };
@@ -26,12 +27,14 @@ function taxi(kit: Kit): void {
   kit.skin(glass, [cabin(1.0, 0.8, 0.9, 0.93), cabin(0.32, 0.66, 0.92, 1.4), cabin(0.05, 0.64, 0.93, 1.45), cabin(-0.8, 0.64, 0.95, 1.46), cabin(-1.2, 0.66, 0.96, 1.41), cabin(-1.85, 0.8, 0.95, 0.99)]);
   kit.add(new RoundedBoxGeometry(1.32, 0.07, 1.72, 2, 0.034), { ...yellow, snow: 1.3 }, 0, 1.45, -0.42);
   for (const s of [-1, 1]) {
+    await breathe();
     for (const [a, b] of [[[0.86, 0.93, 0.98], [0.655, 1.43, 0.3]], [[0.865, 0.95, -0.36], [0.665, 1.44, -0.38]], [[0.86, 0.97, -1.8], [0.66, 1.43, -1.18]]] as const) kit.bar(yellow, [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], 0.036);
     for (const z of [1.52, -1.5]) {
       kit.add(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 26), black, s * 0.932, 0.36, z, [0, 0, Math.PI / 2]);
       kit.add(new THREE.CylinderGeometry(0.33, 0.33, 0.21, 26), rubber, s * 0.85, 0.33, z, [0, 0, Math.PI / 2]);
       kit.add(new THREE.CylinderGeometry(0.19, 0.2, 0.02, 18), chrome, s * 0.96, 0.33, z, [0, 0, Math.PI / 2]);
     }
+    await breathe();
     // checkers along the doors, and the lines between them
     for (let i = 0; i < 44; i++) kit.box(black, 0.004, 0.045, 0.045, s * 0.945, 0.72 + (i % 2) * 0.045, 0.98 - i * 0.045);
     for (const z of [0.86, -0.36, -1.28]) kit.box(black, 0.006, 0.52, 0.008, s * 0.944, 0.58, z);
@@ -41,6 +44,7 @@ function taxi(kit: Kit): void {
     kit.add(new RoundedBoxGeometry(0.34, 0.13, 0.12, 2, 0.04), { color: 0xffffff, rough: 0.1, glow: 0xffe2b8, power: 3.4 }, s * 0.62, 0.63, 2.4);
     kit.add(new RoundedBoxGeometry(0.3, 0.14, 0.1, 2, 0.03), { color: 0x400404, rough: 0.2, glow: 0xff1a08, power: 1.5 }, s * 0.62, 0.75, -2.42);
   }
+  await breathe();
   kit.box(black, 0.8, 0.12, 0.04, 0, 0.6, 2.485);
   kit.add(new RoundedBoxGeometry(1.7, 0.16, 0.16, 2, 0.06), black, 0, 0.38, 2.44).add(new RoundedBoxGeometry(1.66, 0.17, 0.16, 2, 0.06), black, 0, 0.42, -2.42);
   kit.box({ color: 0xc9a94a, rough: 0.5 }, 0.32, 0.15, 0.01, 0, 0.58, -2.515);
@@ -112,7 +116,7 @@ const CARTS: readonly [side: -1 | 1, z: number, name: string, cloth: readonly [n
 ];
 
 /** Everything that stands in the parking lane or works at the tower. */
-export function traffic(space: StreetSpace): { core: THREE.Group; far: THREE.Group; steam: THREE.Vector3[]; busy: (side: number, z: number) => boolean } {
+export async function traffic(space: StreetSpace): Promise<{ core: THREE.Group; far: THREE.Group; steam: THREE.Vector3[]; busy: (side: number, z: number) => boolean }> {
   const kits = { core: new Kit(), far: new Kit() };
   const random = rng(90);
   const place = (x: number, z: number, turn: number): Kit => {
@@ -122,16 +126,21 @@ export function traffic(space: StreetSpace): { core: THREE.Group; far: THREE.Gro
   };
   const steam: THREE.Vector3[] = [];
   // the right lane drives towards the tower, the left lane comes back
-  for (const [side, z] of TAXIS) taxi(place(side * (3.92 + random() * 0.1), z, (side < 0 ? 0 : Math.PI) + (random() - 0.5) * 0.07));
+  for (const [side, z] of TAXIS) {
+    await taxi(place(side * (3.92 + random() * 0.1), z, (side < 0 ? 0 : Math.PI) + (random() - 0.5) * 0.07));
+    await breathe();
+  }
   for (const [side, z, name, cloth] of CARTS) {
     const x = side * 4.35;
     cart(place(x, z, -side * Math.PI / 2 + (random() - 0.5) * 0.2), name, cloth);
     steam.push(new THREE.Vector3(x + side * 0.26, groundAt(x, z) + 1.3, z - side * 0.6));
+    await breathe();
   }
   for (const s of STACKS) stack(place(s.x, s.z, 0.3));
   stage(place(0, STAGE.z, 0));
+  await breathe();
   return {
-    core: kits.core.build(space, false), far: kits.far.build(space, true), steam,
+    core: await kits.core.build(space, false), far: await kits.far.build(space, true), steam,
     busy: (side, z) => TAXIS.some(([s, at]) => s === side && Math.abs(at - z) < 5.6) || CARTS.some(([s, at]) => s === side && Math.abs(at - z) < 4),
   };
 }

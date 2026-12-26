@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import {
   type N, Fn, attribute, dFdx, dFdy, dot, float, floor, fract, fwidth, length, mix, sin, smoothstep, step, texture, uniform, uv, vec3, vec4,
 } from '../../core/tsl';
@@ -109,7 +110,15 @@ export class Billboards {
   /** 0 = adverts, 1 = most screens show the new year */
   private readonly fresh = uniform(0);
 
-  constructor(scope: AssetScope, space: StreetSpace, year: number, readonly screens: readonly Screen[]) {
+  private constructor(readonly screens: readonly Screen[]) {}
+
+  static async create(scope: AssetScope, space: StreetSpace, year: number, screens: readonly Screen[]): Promise<Billboards> {
+    const all = new Billboards(screens);
+    await all.build(scope, space, year);
+    return all;
+  }
+
+  private async build(scope: AssetScope, space: StreetSpace, year: number): Promise<void> {
     const kit = new Kit();
     const pos: number[] = [];
     const nor: number[] = [];
@@ -118,7 +127,7 @@ export class Billboards {
     const b: number[] = [];
     const info: number[] = [];
     const party: number[] = [];
-    screens.forEach((s, i) => {
+    for (const [i, s] of this.screens.entries()) {
       const [c, n] = [Math.cos(s.turn), Math.sin(s.turn)];
       const [ra, rb] = [crop(s.shows[0], s.w, s.h), crop(s.shows[1], s.w, s.h)];
       const rp = crop(atMidnight(s, i), s.w, s.h);
@@ -141,12 +150,14 @@ export class Billboards {
       if (s.on === 'blade') face(-1);
       this.mount(kit, s);
       if (s.on === 'wall') space.addGlow(Math.sign(s.at[0]), s.at[2] - s.w / 2, s.at[2] + s.w / 2, s.at[1] - s.h / 2, Math.min(s.at[1] + s.h / 2, 27), 0.75, 0.74, 0.8);
-    });
+      await breathe();
+    }
     space.finishGlow();
 
     const g = new THREE.BufferGeometry();
     for (const [name, list, size] of [['position', pos, 3], ['normal', nor, 3], ['uv', st, 2], ['first', a, 4], ['second', b, 4], ['party', party, 4], ['info', info, 4]] as const) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(list), size));
-    const sheet = scope.own(advertSheet(year));
+    await breathe();
+    const sheet = scope.own(await advertSheet(year));
     const m = new THREE.MeshBasicNodeMaterial();
     m.positionNode = space.vertex(undefined, false, true);
     m.colorNode = Fn(() => {
@@ -175,7 +186,7 @@ export class Billboards {
       return vec4(show.mul(lamp).mul(i.w).mul(rim).mul(1.9).add(0.004), 1);
     })();
     const mesh = new THREE.Mesh(g, m);
-    this.group.add(mesh, kit.build(space, true));
+    this.group.add(mesh, await kit.build(space, true));
   }
 
   /** Box, lights and steel behind one screen. */

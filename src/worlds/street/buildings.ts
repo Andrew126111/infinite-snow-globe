@@ -99,14 +99,14 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       if (isHero) w = HERO.width;
       const floors = isHero ? 5 : part === 'core' ? 3 + Math.floor(random() * 3) : 4 + Math.floor(random() * 3);
       const style: Style = isHero ? { wall: 'brickB', kind: 'brick', bay: 2.4, windowW: 1.2, windowH: 1.95 } : styles(serial);
-      house(side, z - w, z, floors, style, part, isHero);
+      await house(side, z - w, z, floors, style, part, isHero);
       z -= w;
       serial++;
       await breathe();
     }
   };
 
-  function house(side: -1 | 1, z0: number, z1: number, floors: number, style: Style, part: Part, hero: boolean): void {
+  async function house(side: -1 | 1, z0: number, z1: number, floors: number, style: Style, part: Part, hero: boolean): Promise<void> {
     const chunk = chunkAt(part, (z0 + z1) / 2);
     const get = meshers(chunk, Math.hypot(14, (z0 + z1) / 2));
     const W = z1 - z0;
@@ -180,7 +180,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       }
     };
 
-    const facade = (front: boolean, gable?: 'sideA' | 'sideB'): void => {
+    const facade = async (front: boolean, gable?: 'sideA' | 'sideB'): Promise<void> => {
       face(gable ?? (front ? 'front' : 'back'));
       const W = gable ? depth : z1 - z0;
       const bays = Math.max(2, Math.round(W / style.bay));
@@ -246,6 +246,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
           trim.moulding(0, W, base - 0.02, 0, [[0, -0.1], [0.05, -0.08], [0.09, 0], [0.09, 0.06], [0, 0.09]], false);
           addSnow(0, W, base + 0.05, 0, 0.09, 0.03, random, 4);
         }
+        await breathe();
       }
     };
 
@@ -518,8 +519,9 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       }
     };
 
-    facade(true);
+    await facade(true);
     groundFloor();
+    await breathe();
     if (style.kind === 'brick' && floors > 3 && !hero && random() < 0.45) {
       face('front');
       const c = W * (0.35 + random() * 0.3);
@@ -528,11 +530,12 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
       plan.landings.push({ side, z: side < 0 ? z1 - free : z0 + free, y: STREET.groundFloor + STREET.storey + 0.43 });
     }
     roof();
-    if (part === 'core') facade(false);
+    await breathe();
+    if (part === 'core') await facade(false);
     for (const s of ['sideA', 'sideB'] as const) {
       face(s);
       // the ends of the model are seen from outside the globe, so they get windows; inside a row they are plain
-      if (part === 'core' && Math.abs((s === 'sideA' ? z1 : z0) * 1) > STREET.core - 0.2) facade(false, s);
+      if (part === 'core' && Math.abs((s === 'sideA' ? z1 : z0) * 1) > STREET.core - 0.2) await facade(false, s);
       else if (part === 'far' && Math.abs(Math.abs((s === 'sideA' ? z1 : z0) - CROSSING.z) - CROSSING.half) < 0.2) corner(s);
       else wall.wall(0, depth, 0, H, 0, 0.6, 0.85);
     }
@@ -586,7 +589,7 @@ export async function planStreet(space: StreetSpace, seed: number, litChance: nu
         await breathe();
       }
     }
-  if (snow) buildTower(meshers(chunkAt('far', TOWER.z), -TOWER.z));
+  if (snow) await buildTower(meshers(chunkAt('far', TOWER.z), -TOWER.z));
   space.finishGlow();
   return plan;
 }

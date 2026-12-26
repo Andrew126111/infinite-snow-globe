@@ -74,5 +74,5 @@ describe('the folded dragon', () => {
 });
 
 it('the new place stands at the end of the list in links', () => {
-  expect(SHARE_WORLDS[3]).toBe('tokyo');
+  expect(SHARE_WORLDS[4]).toBe('tokyo');
 });

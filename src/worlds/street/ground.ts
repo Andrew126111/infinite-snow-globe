@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { breathe } from '../../core/slices';
 import { type AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { type N, Discard, Fn, abs, cameraPosition, cos, float, floor, fract, hash, length, max, mix, normalMap, positionWorld, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
@@ -114,7 +115,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
   // the dent depth is needed in the vertex stage too, from the raw position there
   const layers2 = (q: N): N => groundLayers(q, drowned).dent;
 
-  const strip = (z0: number, z1: number, mat: THREE.Material, dense: boolean): THREE.Mesh => {
+  const strip = async (z0: number, z1: number, mat: THREE.Material, dense: boolean): Promise<THREE.Mesh> => {
     const xs: number[] = [];
     for (let x = -60; x < -STREET.front; x += 7) xs.push(x);
     const n = dense ? 116 : 60;
@@ -126,7 +127,8 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     const st = new Float32Array(xs.length * (rows + 1) * 2);
     const idx = new Uint32Array((xs.length - 1) * rows * 6);
     let k = 0;
-    for (let j = 0; j <= rows; j++)
+    for (let j = 0; j <= rows; j++) {
+      if (j % 20 === 19) await breathe();
       xs.forEach((x, i) => {
         const v = j * xs.length + i;
         const z = z1 + ((z0 - z1) * j) / rows;
@@ -139,6 +141,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
           k += 6;
         }
       });
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
@@ -149,16 +152,18 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     return mesh;
   };
   const coreMat = make(false);
+  await breathe();
   const farMat = make(true);
-  const core = strip(-46, 46, coreMat, true);
+  await breathe();
+  const core = await strip(-46, 46, coreMat, true);
   core.name = 'core';
   group.add(core);
   for (let z = -46; z > STREET.zFar; z -= 48) {
-    const s = strip(Math.max(STREET.zFar, z - 48), z, farMat, z > -200);
+    const s = await strip(Math.max(STREET.zFar, z - 48), z, farMat, z > -200);
     s.name = 'far';
     group.add(s);
   }
-  const near = strip(46, STREET.zNear, farMat, false);
+  const near = await strip(46, STREET.zNear, farMat, false);
   near.name = 'near';
   group.add(near);
   return group;
