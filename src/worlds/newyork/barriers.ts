@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import { type N, float, mix, smoothstep, step, texture, uv, vec3 } from '../../core/tsl';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
@@ -42,7 +43,7 @@ function paintedSigns(): THREE.CanvasTexture {
 }
 
 /** Blue police sawhorses along both kerbs, and the two green signs at the corner. */
-export function barriers(scope: AssetScope, space: StreetSpace): { core: THREE.Mesh; far: THREE.Mesh } {
+export async function barriers(scope: AssetScope, space: StreetSpace): Promise<{ core: THREE.Mesh; far: THREE.Mesh }> {
   const random = rng(44);
   const parts = { core: new Mesher(), far: new Mesher() };
   const plank = (m: Mesher, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, v0: number, v1: number, u0 = 0, u1 = 1): void => {
@@ -91,7 +92,9 @@ export function barriers(scope: AssetScope, space: StreetSpace): { core: THREE.M
   m.oDir = [1, 0, 0];
   plank(m, -0.62, 0.62, 3.62, 3.9, -0.012, 0.012, 0.03, 0.47, 0.512, 0.988);
 
+  await breathe();
   const map = scope.own(paintedSigns());
+  await breathe();
   const material = (far: boolean): THREE.Material => {
     const paint = texture(map, uv()).rgb;
     const p = space.flat;
@@ -100,10 +103,10 @@ export function barriers(scope: AssetScope, space: StreetSpace): { core: THREE.M
     const wood = mix(paint, vec3(0.2, 0.15, 0.1), worn.mul(0.6).mul(step(p.y, 2)));
     return space.finish(new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), { albedo: mix(wood, vec3(0.76, 0.82, 0.9), cover), rough: float(0.6), far });
   };
-  const build = (key: 'core' | 'far'): THREE.Mesh => {
-    const mesh = new THREE.Mesh(parts[key].build(), material(key === 'far'));
+  const build = async (key: 'core' | 'far'): Promise<THREE.Mesh> => {
+    const mesh = new THREE.Mesh(await parts[key].build(), material(key === 'far'));
     mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   };
-  return { core: build('core'), far: build('far') };
+  return { core: await build('core'), far: await build('far') };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { breathe } from '../../core/slices';
 import { type N, vec3 } from '../../core/tsl';
 import { windowGlass } from '../street/materials';
 import { Mesher } from '../street/mesher';
@@ -11,7 +12,7 @@ import { Kit, type Paint, words } from './kit';
  * belt. The front is at z = 0 and it drives towards +z; the vertex shader moves it, so lamp and screen
  * light slides over the bodywork as it passes.
  */
-export function bus(space: StreetSpace): THREE.Group {
+export async function bus(space: StreetSpace): Promise<THREE.Group> {
   const L = 12.2;
   const W = 2.55;
   const half = W / 2;
@@ -28,6 +29,7 @@ export function bus(space: StreetSpace): THREE.Group {
   kit.add(new RoundedBoxGeometry(W + 0.012, 0.3, L + 0.012, 2, 0.05), blue, 0, 1.2, -L / 2);
   kit.add(new RoundedBoxGeometry(W, 0.56, L, 4, 0.2), white, 0, 2.86, -L / 2);
   kit.add(new RoundedBoxGeometry(1.7, 0.3, 2.6, 2, 0.08), white, 0, 3.2, -L + 2.2).add(new RoundedBoxGeometry(1.5, 0.22, 2, 2, 0.08), white, 0, 3.17, -3.4);
+  await breathe();
   // posts between the windows
   const panes = 8;
   for (const s of [-1, 1]) for (let i = 0; i <= panes; i++) kit.box(black, 0.05, 1.3, i === 0 || i === panes ? 0.16 : 0.07, s * (half - 0.035), 1.95, -0.06 - (i / panes) * (L - 0.14));
@@ -37,12 +39,14 @@ export function bus(space: StreetSpace): THREE.Group {
     kit.add(new THREE.CylinderGeometry(0.47, 0.47, 0.28, 28), { color: 0x0d0d0e, rough: 0.9 }, s * (half - 0.13), 0.47, z, [0, 0, Math.PI / 2]);
     kit.add(new THREE.CylinderGeometry(0.27, 0.29, 0.03, 20), { color: 0x8a8d90, rough: 0.3 }, s * (half + 0.012), 0.47, z, [0, 0, Math.PI / 2]);
   }
+  await breathe();
   // doors on the kerb side
   for (const z of [-1.15, -6.4]) for (const d of [-0.33, 0.33]) kit.add(new RoundedBoxGeometry(0.03, 2.05, 0.6, 1, 0.012), glass, -half - 0.004, 1.42, z + d);
   // face: a big windscreen, where it is going, wipers, bumper, a rack for bicycles
   kit.add(new RoundedBoxGeometry(W - 0.2, 1.24, 0.05, 2, 0.02), glass, 0, 1.86, -0.012);
   kit.box(black, 0.04, 1.2, 0.03, 0, 1.86, 0.012);
   kit.add(new RoundedBoxGeometry(W - 0.3, 0.36, 0.05, 2, 0.02), black, 0, 2.74, 0.004);
+  await breathe();
   words(kit, 'HAPPY NEW YEAR', 0.0245, lamp(0xffb040, 5), 0, 2.74, 0.034);
   kit.bar(black, [-0.95, 1.26, 0.05], [-0.25, 1.5, 0.04], 0.013).bar(black, [0.95, 1.26, 0.05], [0.25, 1.5, 0.04], 0.013);
   kit.add(new RoundedBoxGeometry(W, 0.24, 0.2, 2, 0.06), black, 0, 0.42, 0.02);
@@ -61,6 +65,7 @@ export function bus(space: StreetSpace): THREE.Group {
   kit.at.setPosition(0, 0, -L / 2);
   kit.shade(W + 0.5, L + 0.6);
 
+  await breathe();
   const panesMesh = new Mesher();
   for (const s of [-1, 1] as const) {
     panesMesh.origin = [s * (half - 0.05), 0, 0];
@@ -73,8 +78,8 @@ export function bus(space: StreetSpace): THREE.Group {
       panesMesh.quad([a, 1.32, 0], [a + w, 1.32, 0], [a + w, 2.6, 0], [a, 2.6, 0], [0, 0, 1], [-w / 2, 0, w / 2, 0, w / 2, 1.28, -w / 2, 1.28]);
     }
   }
-  const group = kit.build(space, true, shift);
-  group.add(new THREE.Mesh(panesMesh.build(), windowGlass(space, true, false, shift)));
+  const group = await kit.build(space, true, shift);
+  group.add(new THREE.Mesh(await panesMesh.build(), windowGlass(space, true, false, shift)));
   group.traverse((o) => (o.frustumCulled = false));
   return group;
 }

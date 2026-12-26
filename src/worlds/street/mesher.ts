@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { breathe } from '../../core/slices';
 
 type V3 = readonly [number, number, number];
 
@@ -181,15 +182,18 @@ export class Mesher {
     else for (let i = 0; i < p.count; i++) this.idx.push(base + i);
   }
 
-  build(): THREE.BufferGeometry {
+  async build(): Promise<THREE.BufferGeometry> {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pos), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.nor), 3));
+    await breathe();
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.st), 2));
     g.setAttribute('ao', new THREE.BufferAttribute(new Float32Array(this.ao), 1));
     if (this.homes.some((h) => h > 0)) g.setAttribute('home', new THREE.BufferAttribute(new Float32Array(this.homes), 1));
     if (this.extra.length) g.setAttribute('tag', new THREE.BufferAttribute(new Float32Array(this.extra), 4));
+    await breathe();
     g.setIndex(this.pos.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.idx), 1) : new THREE.BufferAttribute(new Uint16Array(this.idx), 1));
+    await breathe();
     g.computeBoundingSphere();
     return g;
   }
