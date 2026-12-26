@@ -9,7 +9,7 @@ import { Giant } from '../giant';
 import { skyDome, steamVents } from '../street/props';
 import { Signs } from '../street/sign';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
-import { type Belfry, belfry } from './belfry';
+import { type Belfry, belfry, LAMP } from './belfry';
 import { FUSE, handAngles, MIDNIGHT, minutesAt, WorldClock } from './clock';
 import { ClockFaces } from './clockface';
 import { furniture, halos, lenses, trees } from './furniture';
@@ -147,6 +147,10 @@ export class KingstonWorld implements World {
     this.far.add(powder.mesh);
     this.room = await belfry(scope, ctx.breathe);
     this.far.add(this.room.group);
+    // The lamp stays in the scene for good and is only turned down: a light that comes or goes makes every
+    // material compile again. The group stands still, so its place is worked out once.
+    this.room.group.updateWorldMatrix(true, true);
+    scene.attach(this.room.lamp);
     this.people = await People.create(space, level, ctx.breathe);
     this.breath = new Breath(space);
     this.core.add(...this.people.groups, this.breath.mesh);
@@ -284,6 +288,7 @@ export class KingstonWorld implements World {
     if (p >= 1) this.warm = true;
     if (here && !this.room.group.visible) this.room.lamp.shadow.needsUpdate = true;
     this.room.group.visible = here;
+    this.room.lamp.intensity = here ? LAMP : 0;
     this.umbrella.update(this.real);
     this.beacon.value = calm ? 0.45 : 0.08 + smoothstep(0.55, 0.9, Math.sin(time * 2.1));
     const cycle = time % 38;

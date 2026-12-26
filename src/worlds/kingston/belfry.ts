@@ -7,6 +7,9 @@ import { metricBox, metricUv, mug, notebook, shadowed } from '../room/props';
 import { Mesher } from '../street/mesher';
 import { TOWER } from './plan';
 
+/** strength of the bulb */
+export const LAMP = 22;
+
 export interface Belfry {
   group: THREE.Group;
   lamp: THREE.PointLight;
@@ -157,7 +160,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   glass.colorNode = vec3(1, 0.62, 0.3).mul(7);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), glass);
   bulb.position.copy(lampAt);
-  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.36), 22, 9, 2);
+  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.36), LAMP, 9, 2);
   lamp.position.copy(lampAt).y -= 0.03;
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(512);
