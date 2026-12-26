@@ -43,7 +43,7 @@ export function figure(m: Mass, x: number, y: number, z: number, turn: number, s
   if (!lean && random() < 0.5) put({ color: pick([0x2a2f38, 0x6a4a22, 0x3a1a1a]) }, new THREE.BoxGeometry(0.3, 0.42, 0.16, 2, 2, 2), p(0, 1.18, -0.23), [1, 1, 1]);
 }
 
-const COUNT = 11;
+const COUNT = 15;
 /** Nobody comes nearer to the visitor than this, metres. */
 const AHEAD = 5.8;
 /** Metres from the foot of the stairs to the turn at their head. */
@@ -98,7 +98,7 @@ export class Climbers {
     this.mesh.name = 'climbers';
   }
   private home(i: number): number {
-    return 3 + i * 1.75;
+    return 3 + i * 1.35;
   }
   private lane(i: number): number {
     return [35.95, 37.75, 36.8, 38.05, 35.8][i % 5]!;
@@ -106,7 +106,7 @@ export class Climbers {
 
   update(dt: number, time: number, visitor: number, reset: boolean): void {
     for (let i = 0; i < COUNT; i++) {
-      const goal = Math.max(this.home(i), visitor + AHEAD + i * 1.1);
+      const goal = Math.max(this.home(i), visitor + AHEAD + i * 0.95);
       const was = reset ? goal : this.gone[i]!;
       // a calm pace, and never slower than whoever comes up behind
       let now = Math.min(goal, was + dt * 1.15);
