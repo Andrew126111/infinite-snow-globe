@@ -29,6 +29,9 @@ const spin = (v: V, k: V, angle: number): V => {
 /** Turns point p by `angle` around the line from a to b. */
 const hinge = (p: V, a: V, b: V, angle: number): V => add(a, spin(sub(p, a), unit(sub(b, a)), angle));
 
+/** Presses a point down onto the plane through `a` that faces along s: 0 = lies in it, 1 = free. */
+const press = (p: V, a: V, s: V, free: number): V => add(p, s, -dot(sub(p, a), s) * (1 - free) * 0.97);
+
 const deg = Math.PI / 180;
 /** The runs of the flat strip from tail to head: direction in the poster, and length in body heights. */
 export const RUNS: readonly (readonly [number, number])[] = [
@@ -292,7 +295,7 @@ export class PaperDragon {
       const high = (0.34 + 0.2 * Math.sin(u * Math.PI)) * size * (i % 2 ? 0.78 : 1);
       const up = snap(time, TIMES.flaps + (1 - u) * 1.3, 0.42);
       const tip0 = add(add(add(a, sub(b, a), 0.1), f.u, high), f.t, -0.3 * size * SIZE[i]!);
-      const tip = hinge(tip0, a, b, (1 - up) * 168 * deg + 0.1 * Math.sin(wave * 3 - i * 0.6) * up);
+      const tip = press(hinge(tip0, a, b, (1 - up) * 168 * deg + 0.1 * Math.sin(wave * 3 - i * 0.6) * up), a, f.s, up);
       const w = Math.hypot(...sub(b, a)) / size;
       this.tri(a, b, tip, [[0, 0], [w, 0], [-0.2, high / size]]);
     }
@@ -316,17 +319,17 @@ export class PaperDragon {
     let knee = back(mid, -0.42 + swim * 0.3, -0.5, 0.1);
     let in1 = back(mid, 0.12 + swim * 0.2, -0.36, 0.1);
     const out = (1 - o1) * -165 * deg * side + 34 * deg * side * o1;
-    knee = hinge(knee, a, b, out);
-    in1 = hinge(in1, a, b, out);
+    knee = press(hinge(knee, a, b, out), a, f.s, o1);
+    in1 = press(hinge(in1, a, b, out), a, f.s, o1);
     const w = Math.hypot(...sub(b, a)) / size;
     this.tri(a, b, in1, [[0, 0], [w, 0], [w * 0.7, 0.4]]);
     this.tri(a, in1, knee, [[0, 0], [w * 0.7, 0.4], [0, 0.65]]);
     // shin
     const down = unit(add(sub(knee, mid), f.t, 0.9 * size));
     let ankle = add(knee, down, 0.62 * size);
-    ankle = hinge(ankle, in1, knee, (1 - o2) * 170 * deg * side);
+    ankle = press(hinge(ankle, in1, knee, (1 - o2) * 170 * deg * side), knee, f.s, o2);
     let heel = add(add(knee, down, 0.5 * size), f.t, -0.13 * size);
-    heel = hinge(heel, in1, knee, (1 - o2) * 170 * deg * side);
+    heel = press(hinge(heel, in1, knee, (1 - o2) * 170 * deg * side), knee, f.s, o2);
     this.tri(in1, ankle, knee, [[0.4, 0], [0, 0.7], [0, 0]]);
     this.tri(knee, ankle, heel, [[0, 0], [0.7, 0], [0.55, 0.13]]);
     // claws: a small fan that spreads
@@ -338,7 +341,7 @@ export class PaperDragon {
       const spread = (c - 1.5) * 0.55 * o3;
       const d = unit(add(add(fwd, wide, spread), across, -0.25 * o3));
       const root = add(ankle, wide, (c - 1.5) * 0.05 * size);
-      this.tri(add(root, wide, -0.05 * size), add(root, wide, 0.05 * size), add(root, d, 0.36 * size), [[0, 0], [0.1, 0], [0.05, 0.36]]);
+      this.tri(add(root, wide, -0.05 * size), add(root, wide, 0.05 * size), press(add(root, d, 0.36 * size), root, f.s, o3), [[0, 0], [0.1, 0], [0.05, 0.36]]);
     }
   }
 
@@ -429,7 +432,7 @@ export class PaperDragon {
       const o = snap(time, TIMES.flaps + at, 0.4);
       const [a, b] = [P(root[0][0], root[0][1], root[0][2] * q), P(root[1][0], root[1][1], root[1][2] * q)];
       const t0 = P(tip[0], tip[1], tip[2] * q);
-      const t = hinge(t0, a, b, (1 - o) * 150 * deg * q);
+      const t = press(hinge(t0, a, b, (1 - o) * 150 * deg * q), a, f.s, o);
       if (q > 0) this.flap(a, b, t, up, rise * k * o, k);
       else this.flap(b, a, t, up, rise * k * o, k);
     };
@@ -457,8 +460,8 @@ export class PaperDragon {
       const y = 0.06 + (Math.sin(u * 4.2 + wave * 2) * 0.16 * u - 0.1 * u) * o;
       const z = 0.17 + (0.62 * Math.sin(u * 1.9) + (i % 2 ? 0.05 : -0.02)) * o + u * 0.03;
       const w = 0.028 * (1 - u * 0.8);
-      const c = P(x, y + w, z * q);
-      const d = P(x, y - w, z * q);
+      const c = press(P(x, y + w, z * q), f.at, f.s, Math.max(o, 0.05));
+      const d = press(P(x, y - w, z * q), f.at, f.s, Math.max(o, 0.05));
       this.tri(a, b, d, [[i, 0], [i, 0.05], [i + 0.2, 0.05]]);
       this.tri(a, d, c, [[i, 0], [i + 0.2, 0.05], [i + 0.2, 0]]);
       [a, b] = [c, d];
