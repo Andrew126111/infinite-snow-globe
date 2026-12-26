@@ -171,7 +171,7 @@ export class Street {
       }
     });
     // the restaurants have put their tables out on the pavement
-    ([12.5, 17, 21.5, 26, 45.4, 49.8, 54.2, 58.6, 63, 67.4] as const).forEach((x, n) => {
+    ([8, 12.5, 17, 21.5, 50.2, 54.2, 58.6, 63, 67.4] as const).forEach((x, n) => {
       const z = 1.9 + (n % 3) * 0.25;
       this.table(m, x, z, n % 2 === 0, 30 + n, y);
       [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([i, k], c) => {
@@ -179,7 +179,7 @@ export class Street {
       });
       if (n % 3 === 1) this.umbrella(m, x + 0.6, y, z + 0.6, [0x9a2415, 0x8d5a1c, 0x27494a][n % 3]!);
     });
-    for (const x of [4, 19, 40, 54]) {
+    for (const x of [40, 54]) {
       m.box(WOOD, x - 0.9, y + 0.4, 27.3, x + 0.9, y + 0.47, 27.75);
       for (const i of [-0.7, 0.7]) m.box(DARK, x + i - 0.05, y, 27.35, x + i + 0.05, y + 0.4, 27.7);
     }

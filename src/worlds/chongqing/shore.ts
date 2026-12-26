@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, Discard, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, length, max, mix, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture, varying, vec2, vec3 } from '../../core/tsl';
+import { type N, Discard, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, length, max, mix, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture, uv, varying, vec2, vec3 } from '../../core/tsl';
 import type { AssetScope, TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { Mass, type Paint, type V3 } from './mass';
@@ -110,7 +110,7 @@ export async function ground(space: RiverSpace, scope: AssetScope, breathe: () =
   for (const [from, to, base] of [[STAIR.foot, a, 0], [b, STAIR.head, STAIR.y / 2]] as const)
     for (let i = 0; i < STEPS; i++) {
       const z0 = from + ((to - from) * i) / STEPS, z1 = from + ((to - from) * (i + 1)) / STEPS;
-      const h0 = base + ((STAIR.y / 2) * i) / STEPS + 0.14 * (base ? 0 : 1), h1 = base + ((STAIR.y / 2) * (i + 1)) / STEPS + (base ? 0 : 0.14 * (1 - (i + 1) / STEPS));
+      const h0 = base + ((STAIR.y / 2) * i) / STEPS + (base ? 0 : 0.14 * (1 - i / STEPS)), h1 = base + ((STAIR.y / 2) * (i + 1)) / STEPS + (base ? 0 : 0.14 * (1 - (i + 1) / STEPS));
       stairs.quad([STAIR.x0, h0, z0], [STAIR.x1, h0, z0], [STAIR.x1, h1, z0], [STAIR.x0, h1, z0], [[0, 0], [6, 0], [6, 0.16], [0, 0.16]], tag, [0, 0, 1]);
       stairs.quad([STAIR.x0, h1, z0 + 0.03], [STAIR.x1, h1, z0 + 0.03], [STAIR.x1, h1, z1], [STAIR.x0, h1, z1], [[0, 0], [6, 0], [6, 0.3], [0, 0.3]], tag, [0, 1, 0]);
     }
@@ -305,7 +305,7 @@ function trees(space: RiverSpace): THREE.Mesh {
   m.positionNode = a.xyz.add(vec3(sin(space.time.mul(0.6).add(a.x)).mul(0.05), 0, 0));
   m.scaleNode = vec2(a.w.mul(space.grown(a.xyz)));
   m.colorNode = Fn(() => {
-    const c = varying(positionLocal.xy);
+    const c = uv().sub(0.5);
     const leaf = noise(c.mul(0.85).add(varying(own).mul(7))).r;
     Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.92));
     const p = varying(a.xyz);
