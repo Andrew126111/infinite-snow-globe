@@ -10,7 +10,7 @@ import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { Snowfall, type Vapour, Vapours } from './air';
 import { paintSheet } from './art';
 import { Batch } from './batch';
-import { Dragon, noticeBoard, posterPrint } from './dragon';
+import { Dragon, noticeBoard, poster, posterPrint } from './dragon';
 import { People } from './people';
 import { BELL, BURNER, DISC, DOME, GATE, HALL, HOZOMON, PAGODA, POSTER, STALL } from './plan';
 import { makeTouches, Prints, Sheet, TOUCHES, write } from './prints';
@@ -91,6 +91,7 @@ export class TokyoWorld implements World {
     scope.own(space.lampMap);
 
     const sheet = new Sheet();
+    const blank = poster(sheet, (g, w, h) => posterPrint(g, w, h, (text, x, y, size, ink, down) => write(g, text, x, y, { ink, size, ...(down ? { down } : {}), bold: 2 })));
     const art = await paintSheet(sheet, breathe);
     const prints = new Prints();
     const temple = new Batch();
@@ -108,7 +109,7 @@ export class TokyoWorld implements World {
     this.things = dressStreet(street, prints, art, steam);
     await breathe();
     nightSigns(street, prints, art);
-    noticeBoard(street, prints, sheet, (g, w, h) => posterPrint(g, w, h, (text, x, y, size, ink, down) => write(g, text, x, y, { ink, size, ...(down ? { down } : {}), bold: 2 })));
+    noticeBoard(street, prints, blank);
     near.add(stall(street, prints, art, space));
     await breathe();
 

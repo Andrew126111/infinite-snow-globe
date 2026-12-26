@@ -10,10 +10,11 @@ const BRUSH = '"Toppan Bunkyu Midashi Mincho","Hiragino Mincho ProN W6","Hiragin
 const PLAIN = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
 type Ctx = CanvasRenderingContext2D;
 
-const SIZE = 2048;
+const SIZE = 4096;
+const TALL = 2560;
 /** One big picture with everything that is written or painted here, filled from top to bottom. */
 export class Sheet {
-  readonly canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+  readonly canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: TALL });
   private readonly g = this.canvas.getContext('2d')!;
   private x = 0;
   private y = 0;
@@ -21,7 +22,7 @@ export class Sheet {
 
   add(w: number, h: number, draw: (g: Ctx, w: number, h: number) => void): Spot {
     if (this.x + w > SIZE) [this.x, this.y, this.row] = [0, this.y + this.row + 4, 0];
-    if (this.y + h > SIZE) throw new Error('the sheet of signs is full');
+    if (this.y + h > TALL) throw new Error('the sheet of signs is full');
     const { g, x, y } = this;
     g.save();
     g.beginPath();
@@ -33,7 +34,7 @@ export class Sheet {
     this.x += w + 4;
     this.row = Math.max(this.row, h);
     // half a pixel inside, so neighbours never shine through
-    return [(x + 1) / SIZE, 1 - (y + h - 1) / SIZE, (x + w - 1) / SIZE, 1 - (y + 1) / SIZE];
+    return [(x + 1) / SIZE, 1 - (y + h - 1) / TALL, (x + w - 1) / SIZE, 1 - (y + 1) / TALL];
   }
 }
 interface Write { ink: string; size: number; line?: string; wide?: number; font?: 'brush' | 'plain'; bold?: number }

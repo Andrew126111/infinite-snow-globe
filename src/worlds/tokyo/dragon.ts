@@ -6,7 +6,7 @@ import type { SoundCue } from '../types';
 import type { Batch, Paint } from './batch';
 import { foldStart, FOLDS, KIND, PaperDragon, RINGS, TIMES } from './paper';
 import { dragonSize, dragonWay, flown, POSTER } from './plan';
-import type { Prints, Sheet } from './prints';
+import type { Prints, Sheet, Spot } from './prints';
 import { DRAGON_LAMPS, type TokyoSpace } from './space';
 
 /** Lies on the paper: a hair in front of it. */
@@ -155,8 +155,8 @@ export class Dragon {
   }
 }
 
-/** The notice board under its little roof, and the poster with the blank the dragon leaves behind. */
-export function noticeBoard(b: Batch, p: Prints, sheet: Sheet, write: (g: CanvasRenderingContext2D, w: number, h: number) => void): void {
+/** The notice board under its little roof. */
+export function noticeBoard(b: Batch, p: Prints, spot: Spot): void {
   const { x, y, z, width, height } = POSTER;
   const wood: Paint = { c: 0x4a3122, rough: 0.8 };
   for (const s of [-1, 1]) b.box(wood, 0.12, 3.75, 0.12, x + s * (width / 2 + 0.13), 0, z - 0.06);
@@ -166,10 +166,15 @@ export function noticeBoard(b: Batch, p: Prints, sheet: Sheet, write: (g: Canvas
   b.box(wood, width + 0.9, 0.08, 0.12, x, 3.95, z - 0.06);
   // a small lamp under the roof
   b.box({ c: 0xffe2b0, glow: 0xffd9a0, power: 3 }, width * 0.8, 0.03, 0.05, x, 3.6, z + 0.2);
+  p.sign(spot, width, height, x, y, z, 0, 0.42);
+}
+/** The poster as it is without the dragon: a blank in its shape. */
+export function poster(sheet: Sheet, write: (g: CanvasRenderingContext2D, w: number, h: number) => void): Spot {
+  const { width, height } = POSTER;
   const d = new PaperDragon(null, [0, 0, 0]);
   const box = flatBox(d);
   const c = box.getCenter(new THREE.Vector2());
-  const spot = sheet.add(520, Math.round((520 * height) / width), (g, w, h) => {
+  return sheet.add(520, Math.round((520 * height) / width), (g, w, h) => {
     write(g, w, h);
     const k = w / width;
     // bare paper where the drawing was, with the faint marks of the folds
@@ -195,7 +200,6 @@ export function noticeBoard(b: Batch, p: Prints, sheet: Sheet, write: (g: Canvas
       g.stroke();
     }
   });
-  p.sign(spot, width, height, x, y, z, 0, 0.42);
 }
 /** What is printed on the poster round the dragon: night sky, snow, waves of cloud, and its title. */
 export function posterPrint(g: CanvasRenderingContext2D, w: number, h: number, letters: (text: string, x: number, y: number, size: number, ink: string, down?: boolean) => void): void {
