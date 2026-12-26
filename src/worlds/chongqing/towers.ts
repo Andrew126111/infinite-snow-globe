@@ -98,7 +98,7 @@ function towerMaterial(space: RiverSpace): THREE.MeshBasicNodeMaterial {
     const cell = floor(g), f = fract(g);
     const r = hash(cell.x.add(cell.y.mul(113)).add(floor(seed.mul(4001)))).toVar();
     const row = hash(cell.y.add(floor(seed.mul(777))).add(90000));
-    const share = mix(step(0.55, row).mul(0.5).add(0.08), float(0.3).add(own(2).mul(0.18)), homes).toVar();
+    const share = mix(step(0.72, row).mul(0.42).add(0.03), float(0.1).add(own(2).mul(0.17)), homes).toVar();
     const pane = smoothstep(0.08, 0.16, f.x).mul(smoothstep(0.94, 0.86, f.x)).mul(smoothstep(0.24, 0.32, f.y)).mul(smoothstep(0.9, 0.82, f.y));
     const lit = step(r, share);
     const tone = mix(mix(vec3(0.75, 0.86, 1), vec3(1, 0.9, 0.72), own(3)), mix(vec3(1, 0.62, 0.3), vec3(1, 0.86, 0.66), hash(cell.x.mul(7).add(cell.y.mul(31)).add(5))), homes);
@@ -115,7 +115,7 @@ function towerMaterial(space: RiverSpace): THREE.MeshBasicNodeMaterial {
     // some wear a gold crown or thin lines of light, as in the photos; quiet, and only a few
     const crown = step(0.66, own(5)).mul(step(75, s.y));
     const nearTop = smoothstep(0.86, 0.985, st.y);
-    col.addAssign(vec3(1, 0.5, 0.13).mul(crown).mul(nearTop).mul(0.5).mul(smoothstep(0.7, 0.2, abs(f.x.sub(0.5))).mul(0.6).add(0.4)));
+    col.addAssign(vec3(1, 0.5, 0.13).mul(crown).mul(nearTop).mul(0.85).mul(smoothstep(0.7, 0.2, abs(f.x.sub(0.5))).mul(0.6).add(0.4)));
     const lines = step(0.8, own(6)).mul(step(110, s.y));
     const rib = smoothstep(0.1, 0.03, abs(fract(g.x.div(4)).sub(0.5))).mul(smoothstep(0.5, 0.15, px));
     col.addAssign(mix(vec3(1, 0.8, 0.55), vec3(0.6, 0.78, 1), own(7)).mul(lines).mul(rib.add(melt.mul(0.1))).mul(0.22));

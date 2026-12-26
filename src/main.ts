@@ -31,7 +31,7 @@ function route(first: string | undefined): WorldSpec[] {
   const desk: WorldSpec = { id: 'desk', make: () => new DeskWorld(), seconds: 4, engraving: 'The desk where it began' };
   const city: WorldSpec = { id: 'city', make: () => new CityWorld(), seconds: CITY_SECONDS, engraving: 'New York, one second to midnight' };
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
-  const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'Where the river learned to fly' };
+  const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
   const places = [city, drowned, chongqing, egypt];
   const chosen = places.find((w) => w.id === first);

@@ -158,6 +158,7 @@ export class ChongqingWorld implements World {
     scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && !hidden.some((h) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === h) return true; return false; })) parts.push(o); });
     space.presence.value = 1;
     space.fogStart.value = 0;
+    space.showPictures(false);
     scene.updateMatrixWorld(true);
     for (const o of parts) {
       renderer.setRenderTarget(space.south);
@@ -176,6 +177,7 @@ export class ChongqingWorld implements World {
       hidden.forEach((o, i) => (o.visible = shown[i]!));
       await breathe();
     }
+    space.showPictures(true);
   }
 
   /** People: thick along the promenade and the road, fewer on the terraces. Nobody within six metres of the way. */
@@ -192,11 +194,11 @@ export class ChongqingWorld implements World {
           { centre: [45, 25], size: [28, 5.4], facing: river, weight: 1.6 }, { centre: [82, 25], size: [44, 5.4], facing: river, weight: 0.9 },
           { centre: [60, 3], size: [26, 3.6], facing: [40, 60], weight: 1 }, { centre: [100, 3], size: [40, 3.4], facing: [90, 60], weight: 0.6 }, { centre: [80, 15.4], size: [60, 1.6], facing: river, weight: 0.6 },
         ] } },
-      { from: 0.08, to: 0.66, o: { seed: 32, count: 300, phones: 0.3,
+      { from: 0.045, to: 0.6, o: { seed: 32, count: 300, phones: 0.3,
         paths: [{ points: [[-96, 1.6], [26, 1.6], [26, 4.6], [-96, 4.6]], width: 1.5, closed: true, weight: 1 }],
         areas: [
           { centre: [-42, 24.4], size: [36, 6], facing: [-20, 160], weight: 1.3 }, { centre: [-80, 24], size: [36, 6], facing: [-40, 160], weight: 0.6 },
-          { centre: [2, 13.2], size: [44, 2], facing: [30, 120], weight: 1.2 }, { centre: [-58, 15.5], size: [60, 5], facing: [-20, 160], weight: 0.7 },
+          { centre: [-2, 14.6], size: [40, 3.4], facing: [30, 120], weight: 3 }, { centre: [-44, 15.5], size: [34, 5], facing: [-20, 160], weight: 0.9 }, { centre: [36, 24.6], size: [10, 6.4], facing: [90, 130], weight: 1.5 },
         ] } },
       { from: 0.1, to: 1.01, o: { seed: 33, count: 150, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
         areas: [

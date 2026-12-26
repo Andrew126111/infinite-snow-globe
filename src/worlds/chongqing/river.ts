@@ -175,7 +175,7 @@ export class River {
 
     // mirrored city
     const facing = clamp(abs(dot(v, n)), 0, 1);
-    const f = pow(facing.oneMinus(), 5).mul(0.95).add(mix(float(0.045), float(0.13), below)).toVar();
+    const f = pow(facing.oneMinus(), 5).mul(0.95).add(mix(float(0.045), float(0.2), below)).toVar();
     const r = reflect(v, n).toVar();
     const blur = mix(float(1.2), float(2.6), smoothstep(20, 300, away));
     const mirrored = space.mirror(p, r, blur).toVar();
@@ -196,10 +196,10 @@ export class River {
     const r2 = hash(id.x.mul(3).add(id.y.add(300).mul(911)).add(50000)).toVar();
     const spot = fract(grid).sub(0.5).sub(vec2(r1, r2).sub(0.5).mul(0.42)).mul(size).toVar();
     const dist = length(spot).toVar();
-    const there = step(hash(id.x.mul(7).add(id.y.add(300).mul(77)).add(90000)), mix(float(0.1), float(0.52), below)).mul(smoothstep(0.97, 0.86, q.abs())).toVar();
+    const there = step(hash(id.x.mul(7).add(id.y.add(300).mul(77)).add(90000)), mix(float(0.12), smoothstep(0.38, 0.68, noise(id.div(vec2(37, 15))).g).mul(0.72).add(0.05), below)).mul(smoothstep(0.97, 0.86, q.abs())).toVar();
     const flame = sin(t.mul(r1.mul(1.4).add(1.1)).add(r2.mul(40))).mul(0.12).add(0.9);
     const window = smoothstep(2.0, 1.1, dist);
-    const halo = exp(dist.mul(-2.1)).mul(0.55).add(exp(dist.mul(dist).mul(-9)).mul(2.6)).mul(window).mul(there).mul(flame);
+    const halo = exp(dist.mul(-1.5)).mul(0.5).add(exp(dist.mul(dist).mul(-9)).mul(2.6)).mul(window).mul(there).mul(flame);
     const lanterns = mix(vec3(1, 0.44, 0.1), vec3(1, 0.6, 0.22), r2).mul(halo).mul(mix(float(0.35), float(1), below)).toVar();
 
     // hulls: long dark leaves against the light, each with its own lamp
@@ -228,15 +228,15 @@ export class River {
     const fish = max(trunk, tail).mul(shoal).mul(below).mul(e).mul(smoothstep(150, 60, away)).toVar();
 
     // light that ripples focus: bright moving threads
-    const c1 = noise(halfway.div(vec2(11.3, 8.1)).add(vec2(t.mul(0.021), 0))).r;
-    const c2 = noise(halfway.div(vec2(9.1, 6.7)).sub(vec2(t.mul(0.017), t.mul(0.013))).add(c1.mul(0.2))).g;
-    const threads = pow(float(1).sub(abs(c1.add(c2).sub(1)).mul(3.6)).clamp(0, 1), 4).toVar();
+    const c1 = noise(halfway.div(vec2(83, 52)).add(vec2(t.mul(0.006), 0))).r;
+    const c2 = noise(halfway.div(vec2(61, 43)).sub(vec2(t.mul(0.005), t.mul(0.004))).add(c1.mul(0.05))).g;
+    const threads = pow(float(1).sub(abs(c1.add(c2).sub(1)).mul(3.2)).clamp(0, 1), 5).mul(smoothstep(0.4, 0.66, noise(halfway.div(vec2(190, 120))).b)).toVar();
 
     // colour of the water itself: grey-green like the Jialing, thinner and paler towards the edges
     const thin = smoothstep(0.55, 1, q.abs());
     const patch = noise(st.div(vec2(90, 40))).r;
     const murk = mix(vec3(0.012, 0.024, 0.026), vec3(0.026, 0.05, 0.052), patch).mul(mix(float(0.55), float(1.15), below));
-    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.7).add(0.32)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.8).add(0.35))).mul(below).mul(mix(float(0.75), float(1.5), thin));
+    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.5).add(0.13)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.6).add(0.12))).mul(below).mul(mix(float(0.75), float(1.5), thin));
     const wash = space.gold.mul(noise(onTop.div(vec2(38, 17))).r.mul(0.075)).mul(below); // hundreds of far lanterns together
     const through = murk.add(glowing).add(wash).add(lanterns).add(vec3(0.9, 0.42, 0.12).mul(wake).mul(0.5)).mul(hull.mul(0.86).oneMinus()).mul(fish.mul(0.74).oneMinus()).toVar();
 

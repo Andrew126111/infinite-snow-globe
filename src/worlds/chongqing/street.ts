@@ -33,6 +33,7 @@ export class Street {
     const m = new Mass();
     this.stalls(m);
     this.terrace(m);
+    this.carts(m);
     const wires = this.wires(m);
     const mesh = new THREE.Mesh(m.geometry(), space.painted());
     mesh.name = 'stalls';
@@ -135,6 +136,33 @@ export class Street {
           m.turned({ color: [0x6b2a17, 0xb98a3a, 0x37513c, 0xc9c2b0, 0x23364a][Math.floor(random() * 5)]!, gloss: 0.5 }, [[0, 0], [0.05, 0], [0.055, h * 0.7], [0.03, h], [0, h]], x(0.13), y + 1.13 + s * 0.42, z - 0.85 + i * 0.21, 8);
         }
       }
+    }
+  }
+
+  /** Carts on the promenade: paper lanterns on a rack, rice cakes in steamers, chestnuts. Benches and planters between them. */
+  private carts(m: Mass): void {
+    const y = 0.14;
+    [[-3.5, 0], [11, 1], [33.5, 0], [47, 1], [62, 0], [-34, 1], [-50, 0]].forEach(([cx, kind], n) => {
+      const x = cx!, z = 27.1;
+      m.box(WOOD, x - 0.95, y + 0.55, z - 0.5, x + 0.95, y + 0.95, z + 0.5);
+      m.box(DARK, x - 1.02, y + 0.95, z - 0.56, x + 1.02, y + 1.0, z + 0.56);
+      for (const i of [-0.62, 0.62]) for (const k of [-0.56, 0.56]) m.add({ color: 0x121212 }, new THREE.TorusGeometry(0.29, 0.035, 6, 18), x + i, y + 0.32, z + k);
+      for (const i of [-0.95, 0.95]) for (const k of [-0.5, 0.5]) m.bar(WOOD, [x + i, y + 0.9, z + k], [x + i, y + 2.3, z + k], 0.045);
+      const c = new THREE.Color([0x7c1f16, 0x8a6a2a, 0x2c4a4a][n % 3]!);
+      for (const k of [-1, 1]) m.quad([x - 1.2, y + 2.25, z + k * 0.85], [x + 1.2, y + 2.25, z + k * 0.85], [x + 1.2, y + 2.65, z], [x - 1.2, y + 2.65, z], [[0, 0], [1, 0], [1, 1], [0, 1]], [c.r, c.g, c.b, 2], [0, 0.8, k * 0.5]);
+      m.box({ color: 0xffcf90, glow: 3 }, x - 0.7, y + 2.2, z - 0.03, x + 0.7, y + 2.25, z + 0.03);
+      if (kind) {
+        this.steamer(m, x - 0.5, y + 1, z, 4);
+        this.steamer(m, x + 0.12, y + 1, z, 3);
+        this.bowls(m, x + 0.35, y + 1, z, 4, 11 + n);
+      } else for (let i = 0; i < 12; i++) {
+        const w = 0.1 + (i % 3) * 0.02;
+        m.add({ color: [0xff5a1e, 0xffa040, 0xff3a14][i % 3]!, glow: 1.1 }, new THREE.SphereGeometry(w, 10, 8), x - 0.82 + (i % 6) * 0.33, y + 1.95 - Math.floor(i / 6) * 0.42, z + (i % 2 ? 0.42 : -0.42), [0, 0, 0], [1, 1.2, 1]);
+      }
+    });
+    for (const x of [4, 19, 40, 54]) {
+      m.box(WOOD, x - 0.9, y + 0.4, 27.3, x + 0.9, y + 0.47, 27.75);
+      for (const i of [-0.7, 0.7]) m.box(DARK, x + i - 0.05, y, 27.35, x + i + 0.05, y + 0.4, 27.7);
     }
   }
 

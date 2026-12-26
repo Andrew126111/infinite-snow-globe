@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, Discard, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, length, max, mix, normalWorld, normalize, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture, varying, vec2, vec3 } from '../../core/tsl';
+import { type N, Discard, Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, length, max, mix, normalWorld, normalize, positionGeometry, positionLocal, positionWorld, pow, reflect, sin, smoothstep, step, texture, varying, vec2, vec3 } from '../../core/tsl';
 import type { AssetScope, TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { Mass, type Paint, type V3 } from './mass';
@@ -165,7 +165,6 @@ export function plate(space: RiverSpace): THREE.Mesh {
 /** Quay wall, columns under the road, parapet, lamps, trees and rock: everything hard that does not move. */
 export function quay(space: RiverSpace): THREE.Group {
   const group = new THREE.Group();
-  const random = rng(58);
   const m = new Mass();
   const y = 0.14, e = ROAD.edge;
   // the road stands on columns out in the water
@@ -216,21 +215,28 @@ export function quay(space: RiverSpace): THREE.Group {
     for (const [z0, z1] of [[STAIR.foot, a], [b, STAIR.head]] as const) m.bar(IRON, [x, stairAt(z0, true) + 0.95, z0], [x, stairAt(z1, true) + 0.95, z1], 0.05);
     for (let z = STAIR.foot; z > STAIR.head; z -= 1.6) m.bar(IRON, [x, stairAt(z, true), z], [x, stairAt(z, true) + 0.95, z], 0.035);
   }
-  // rock of the cliff upstream, and under the houses there
-  for (let i = 0; i < 60; i++) {
-    const x = 101 + random() * 190;
-    const up = random();
-    const s = 5 + random() * 9;
-    const g = new THREE.IcosahedronGeometry(1, 1);
+  // the cliff on both sides of the houses: rock, earth, old retaining walls
+  for (const [x0, x1] of [[99, 300], [-300, -92]] as const) {
+    const g = new THREE.PlaneGeometry(x1 - x0, 1, 64, 18);
     const P = g.attributes.position!;
-    for (let k = 0; k < P.count; k++) {
-      const n = 0.72 + 0.28 * Math.sin(P.getX(k) * 7 + i) * Math.cos(P.getY(k) * 5 + P.getZ(k) * 6);
-      P.setXYZ(k, P.getX(k) * n, P.getY(k) * n, P.getZ(k) * n);
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i) + (x0 + x1) / 2, v = P.getY(i) + 0.5;
+      P.setXYZ(i, x, v * 46, cliffAt(x, v));
     }
     g.computeVertexNormals();
-    m.add({ color: 0x2c2b25 }, g, x, up * 34 - 1, -9 - up * 46 - random() * 6, [random() * 3, random() * 3, 0], [s, s * 0.85, s * 0.8]);
+    m.add({ color: 0x4b4638 }, g, 0, 0, 0);
   }
-  m.box({ color: 0x24221d }, 100, -1, -78, 300, 30, -52, 'b');
+  // paths through the trees, with small lamps
+  for (const [x0, y0, x1, y1] of [[104, 2, 148, 15], [148, 15, 118, 29], [118, 29, 160, 44], [196, 3, 250, 18], [250, 18, 206, 33], [206, 33, 262, 45], [-118, 4, -168, 20], [-168, 20, -128, 34]] as const) {
+    const n = 9;
+    const p = (k: number): V3 => { const x = x0 + (x1 - x0) * k, h = y0 + (y1 - y0) * k; return [x, h, cliffAt(x, h / 46) + 1.6]; };
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [p(i / n), p((i + 1) / n)];
+      m.bar(STONE, a, b, 1.6, 0.4);
+      m.bar(IRON, [a[0], a[1], a[2] + 0.9], [a[0], a[1] + 1.9, a[2] + 0.9], 0.08);
+      m.add({ color: 0xffa850, glow: 3.5 }, new THREE.SphereGeometry(0.24, 8, 6), a[0], a[1] + 2, a[2] + 0.9);
+    }
+  }
   const mat = space.painted();
   const mesh = new THREE.Mesh(m.geometry(), mat);
   mat.positionNode = Fn((): N => positionLocal.mul(vec3(1, space.grown(positionLocal).mul(step(0, positionLocal.y)).add(step(0, positionLocal.y).oneMinus()), 1)))();
@@ -245,16 +251,17 @@ export function quay(space: RiverSpace): THREE.Group {
   return group;
 }
 
+const cliffAt = (x: number, v: number): number => -7 - v * 36 + Math.sin(x * 0.11 + v * 5) * 1.6 + Math.sin(x * 0.31 - v * 9) * 0.9 + Math.sin(x * 0.047) * 3;
+
 /** Yellow-green banyans on the slope and along the promenade: a trunk and clouds of leaf cards. */
 function trees(space: RiverSpace): THREE.Mesh {
   const random = rng(91);
   const spots: [number, number, number, number][] = [];
-  for (let i = 0; i < 64; i++) {
-    const x = 104 + random() * 175;
-    const back = random();
-    spots.push([x, back * 30, -8 - back * 44, 3.2 + random() * 2.6]);
+  for (let i = 0; i < 104; i++) {
+    const x = i < 74 ? 103 + random() * 185 : -97 - random() * 170;
+    const v = random();
+    spots.push([x, v * 46 - 1, cliffAt(x, v) + 1.5, 2.8 + random() * 2.8]);
   }
-  for (let i = 0; i < 12; i++) spots.push([-105 - random() * 120, random() * 20, -14 - random() * 40, 3.5 + random() * 2]);
   for (const x of [-52, -29, 63, 86, 109, 132, 155]) spots.push([x, 0, 24.6, 2.3]);
   const at: number[] = [];
   for (const [x, y, z, s] of spots) for (let k = 0; k < 85; k++) {
@@ -288,46 +295,79 @@ function trees(space: RiverSpace): THREE.Mesh {
 /** Taxis and family cars, standing in the queue that fills this road every evening. */
 export function cars(space: RiverSpace): THREE.Mesh {
   const m = new Mass();
-  const glass = { color: 0x0b0e12, gloss: 0.9 };
-  // stations along the car: half width at the sill, height of the sill, half width and height of the roof line
-  const side = [[-2.2, 0.62, 0.74], [-2.05, 0.84, 0.98], [-1.5, 0.88, 1.06], [-0.95, 0.88, 1.43], [0.35, 0.88, 1.46], [1.15, 0.88, 1.0], [2.0, 0.84, 0.82], [2.22, 0.66, 0.62]] as const;
-  for (let i = 0; i < side.length - 1; i++) {
-    const [a, b] = [side[i]!, side[i + 1]!];
-    const sill = (s: typeof a): number => Math.min(s[2], 0.94);
-    for (const k of [-1, 1]) {
-      m.quad([a[0], 0.28, k * a[1]], [b[0], 0.28, k * b[1]], [b[0], sill(b), k * b[1]], [a[0], sill(a), k * a[1]], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1, 0.6], [0, 0, k]);
-      if (a[2] > 1 || b[2] > 1) m.quad([a[0], sill(a), k * a[1]], [b[0], sill(b), k * b[1]], [b[0], b[2], k * (b[2] > 1 ? 0.62 : b[1])], [a[0], a[2], k * (a[2] > 1 ? 0.62 : a[1])], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.012, 0.016, 0.02, 0.9], [0, 0.4, k]);
+  // one smooth skin from tail to nose; glass, doors and arches are painted by the shader
+  const roofAt = (x: number): number => {
+    const s = (a: number, b: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    return 0.5 + 0.38 * s(-2.28, -2.0) + 0.12 * s(-2.1, -1.4) + 0.46 * s(-1.85, -0.75) - 0.42 * s(0.35, 1.3) - 0.14 * s(1.2, 2.05) - 0.36 * s(1.98, 2.28);
+  };
+  const nx = 30, ring = 15;
+  const g = new THREE.BufferGeometry();
+  const pos: number[] = [], index: number[] = [], uvs: number[] = [];
+  for (let i = 0; i <= nx; i++) {
+    const x = -2.26 + (4.52 * i) / nx;
+    const top = roofAt(x), nose = 1 - 0.16 * Math.abs(x / 2.26) ** 5;
+    const belt = Math.min(0.94, top - 0.05);
+    for (let k = 0; k <= ring; k++) {
+      const c = (k / ring) * 2 - 1; // from one sill over the roof to the other
+      const a = Math.abs(c);
+      const y = a > 0.62 ? 0.24 + (belt - 0.24) * ((1 - a) / 0.38) : belt + (top - belt) * Math.sin(((0.62 - a) / 0.62) * Math.PI * 0.5) ** 0.62;
+      const w = a > 0.62 ? 0.9 - 0.05 * (a - 0.62) / 0.38 : 0.9 * Math.sin((a / 0.62) * Math.PI * 0.5) ** 0.8 * (1 - 0.24 * Math.max(0, (y - 0.94) / 0.52));
+      pos.push(x, y, Math.sign(c) * w * nose);
+      uvs.push(i / nx, k / ring);
+      if (i < nx && k < ring) {
+        const p = i * (ring + 1) + k;
+        index.push(p, p + 1, p + ring + 1, p + 1, p + ring + 2, p + ring + 1);
+      }
     }
-    const roof = Math.min(a[2], b[2]) > 1.3;
-    const slope = Math.max(a[2], b[2]) > 1.3 && !roof;
-    const w = (s: typeof a): number => (s[2] > 1 ? 0.62 : s[1]);
-    m.quad([a[0], a[2], -w(a)], [b[0], b[2], -w(b)], [b[0], b[2], w(b)], [a[0], a[2], w(a)], [[0, 0], [1, 0], [1, 1], [0, 1]], slope ? [0.012, 0.016, 0.02, 0.9] : [1, 1, 1, 0.6], [0, 1, 0]);
   }
-  m.quad([-2.2, 0.28, -0.62], [-2.2, 0.28, 0.62], [-2.2, 0.74, 0.62], [-2.2, 0.74, -0.62], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1, 0.5], [-1, 0, 0]);
-  m.quad([2.22, 0.28, -0.66], [2.22, 0.28, 0.66], [2.22, 0.62, 0.66], [2.22, 0.62, -0.66], [[0, 0], [1, 0], [1, 1], [0, 1]], [1, 1, 1, 0.5], [1, 0, 0]);
-  for (const x of [-1.35, 1.35]) for (const z of [-0.8, 0.8]) m.add({ color: 0x0d0d0e }, new THREE.CylinderGeometry(0.32, 0.32, 0.22, 14), x, 0.32, z, [Math.PI / 2, 0, 0]);
-  for (const z of [-0.6, 0.6]) {
-    m.box({ color: 0xff1a0a, glow: 1.6 }, -2.24, 0.62, z - 0.16, -2.16, 0.74, z + 0.16);
-    m.box({ color: 0xfff0d2, glow: 5 }, 2.12, 0.55, z - 0.17, 2.24, 0.66, z + 0.17);
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  m.add({ color: 0xffffff }, g, 0, 0, 0);
+  for (const x of [-1.38, 1.38]) for (const z of [-0.8, 0.8]) {
+    m.add({ color: 0x0b0b0c }, new THREE.CylinderGeometry(0.33, 0.33, 0.22, 18), x, 0.33, z, [Math.PI / 2, 0, 0]);
+    m.add({ color: 0x74777a, gloss: 0.7 }, new THREE.CylinderGeometry(0.2, 0.2, 0.235, 10), x, 0.33, z, [Math.PI / 2, 0, 0]);
   }
-  m.box({ color: 0xffd58a, glow: 2.2 }, -0.45, 1.47, -0.22, -0.25, 1.6, 0.22);
-  m.box(glass, 2.2, 0.36, -0.3, 2.24, 0.5, 0.3);
+  for (const z of [-0.66, 0.66]) {
+    m.box({ color: 0xff1a0a, glow: 1.5 }, -2.25, 0.68, z - 0.14, -2.12, 0.79, z + 0.14);
+    m.box({ color: 0xfff0d2, glow: 4 }, 2.08, 0.56, z - 0.13, 2.235, 0.65, z + 0.13);
+    m.box({ color: 0x15161a, gloss: 0.4 }, 0.72, 0.95, z * 1.42 - 0.1, 0.86, 1.07, z * 1.42 + 0.1);
+  }
+  m.box({ color: 0xffd58a, glow: 1.8 }, -0.4, 1.44, -0.2, -0.2, 1.56, 0.2);
+  m.box({ color: 0x0a0b0d }, 2.1, 0.32, -0.45, 2.262, 0.5, 0.45);
+  m.box({ color: 0xd9dcdf }, -2.275, 0.52, -0.22, -2.24, 0.63, 0.22);
   const random = rng(7);
-  const spots: [number, number, number, number][] = [];
-  for (const [z, turn] of [[7.3, 0], [10.6, 0]] as const)
-    for (let x = -210; x < 230; x += 5.6 + random() * 4) if (Math.abs(x - 36.8) > 6.5) spots.push([x, z, turn, random()]);
+  const spots: [number, number, number][] = [];
+  for (const z of [7.3, 10.6])
+    for (let x = -210; x < 230; x += 5.6 + random() * 4) if (Math.abs(x - 36.8) > 6.5) spots.push([x, z + (random() - 0.5) * 0.4, random()]);
   const mat = space.painted();
   const tag = varying(attribute('tag', 'vec4'));
   const own = varying(attribute('coat', 'vec3'));
   const paint = step(2.9, tag.r.add(tag.g).add(tag.b)).mul(step(tag.w, 0.99));
-  const albedo = mix(tag.rgb, own, paint);
-  space.finish(mat, { albedo, rough: float(0.25), gloss: float(1.2), extra: tag.rgb.mul(floor(tag.w.add(0.002)).div(10)).add(Fn(() => { const v = normalize(positionWorld.sub(cameraPosition)); return space.mirror(positionWorld, reflect(v, normalWorld), float(3)).mul(pow(dot(v, normalWorld).abs().oneMinus(), 3).mul(0.6).add(0.05)); })()) });
+  const q = varying(positionGeometry);
+  const head = q.x.sub(q.y.sub(0.95).mul(-1.25)); // the screens lean
+  const tail = q.x.add(q.y.sub(0.95).mul(-1.5));
+  const cabin = smoothstep(0.96, 0.98, q.y).mul(smoothstep(1.385, 1.365, q.y)).mul(smoothstep(-1.62, -1.6, tail)).mul(smoothstep(1.2, 1.18, head));
+  const pillars = max(smoothstep(0.05, 0.03, abs(q.x.add(0.2))), max(smoothstep(0.05, 0.03, abs(head.sub(0.98))), smoothstep(0.05, 0.03, abs(tail.add(1.3))))).mul(step(0.55, abs(q.z)));
+  const glass = cabin.mul(pillars.oneMinus());
+  const seams = max(smoothstep(0.016, 0.006, abs(q.x.add(0.2))), max(smoothstep(0.016, 0.006, abs(q.x.sub(0.82))), smoothstep(0.016, 0.006, abs(q.x.add(1.12))))).mul(step(0.8, abs(q.z))).mul(step(q.y, 0.95)).mul(step(0.34, q.y));
+  const arch = smoothstep(0.42, 0.4, length(vec2(abs(q.x).sub(1.38), q.y.sub(0.33)))).mul(step(0.6, abs(q.z)));
+  const skirt = smoothstep(0.34, 0.3, q.y);
+  // the taxis here are yellow with a dark lower edge
+  const coatOn = mix(mix(own, vec3(0.012, 0.015, 0.018), glass), vec3(0.012), max(max(arch, seams.mul(0.8)), skirt.mul(0.85)));
+  const albedo = mix(tag.rgb, coatOn, paint);
+  const seen = Fn(() => {
+    const v = normalize(positionWorld.sub(cameraPosition));
+    return space.mirror(positionWorld, reflect(v, normalWorld), float(2.6)).mul(pow(dot(v, normalWorld).abs().oneMinus(), 3).mul(0.7).add(mix(float(0.05), float(0.13), glass)));
+  })();
+  space.finish(mat, { albedo, rough: float(0.3), gloss: float(0.8), extra: tag.rgb.mul(floor(tag.w.add(0.002)).div(10)).add(seen) });
   const mesh = new THREE.InstancedMesh(m.geometry(), mat, spots.length);
   const coat = new Float32Array(spots.length * 3);
   const t = new THREE.Matrix4();
   const c = new THREE.Color();
-  spots.forEach(([x, z, turn, r], i) => {
-    mesh.setMatrixAt(i, t.makeRotationY(turn).setPosition(x, groundAt(x, z), z));
+  spots.forEach(([x, z, r], i) => {
+    mesh.setMatrixAt(i, t.makeTranslation(x, groundAt(x, z), z));
     c.setHex(r < 0.5 ? 0xe0a010 : [0x9aa0a6, 0x1b1d21, 0xd9d9d6, 0x2a3a55, 0x5a1518][Math.floor(r * 10) % 5]!);
     coat.set([c.r, c.g, c.b], i * 3);
   });

@@ -315,11 +315,17 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const lit = step(0.2, r2);
   const depth = y.sub(1).div(2.35);
   const people = smoothstep(0.36, 0.2, length(vec2(fract(x.mul(0.8).add(r1.mul(9))).sub(0.5), y.sub(1.35).mul(0.9)))).mul(step(0.45, r1));
-  const room = mix(vec3(1, 0.5, 0.17), vec3(1, 0.72, 0.42), r3.mul(r2)).mul(r2.mul(0.55).add(0.35)).mul(depth.mul(0.8).add(0.35)).mul(noise(vec2(x.mul(0.16).add(r1), y.mul(0.13).add(r2))).r.mul(1.3).add(0.3)).mul(people.mul(0.6).oneMinus()).mul(lit.mul(0.95).add(0.05));
-  // open shops: bright, with shelves and goods as patches
-  const goods = noise(vec2(x.mul(0.43).add(r1.mul(5)), floor(y.div(0.62)).mul(0.37).add(r2))).b;
-  const shelf = smoothstep(0.05, 0.08, abs(fract(y.div(0.62)).sub(0.5)).sub(0.42).abs());
-  const inside = mix(vec3(1, 0.6, 0.27), vec3(0.95, 0.82, 0.62), r3).mul(goods.mul(0.5).add(0.42)).mul(shelf.mul(0.4).add(0.6)).mul(y.div(3.3).mul(0.7).add(0.35)).mul(0.72);
+  const room = mix(vec3(1, 0.4, 0.09), vec3(1, 0.6, 0.26), r3.mul(r2)).mul(r2.mul(0.5).add(0.22)).mul(depth.mul(0.8).add(0.35)).mul(noise(vec2(x.mul(0.16).add(r1), y.mul(0.13).add(r2))).r.mul(1.3).add(0.3)).mul(people.mul(0.6).oneMinus()).mul(lit.mul(0.95).add(0.05));
+  // open shops: shelves of jars and boxes at the back, a dark counter, somebody behind it, a lamp
+  const box = vec2(x.div(0.34), y.div(0.56));
+  const good = hash(floor(box.x).add(floor(box.y).mul(19)).add(cell.x.mul(311)).add(seed.mul(7)).add(60000));
+  const ware = step(0.16, good).mul(smoothstep(0.5, 0.42, abs(fract(box.x).sub(0.5)))).mul(step(fract(box.y), good.mul(0.45).add(0.42))).mul(step(0.12, fract(box.y)));
+  const tint = mix(mix(vec3(0.75, 0.16, 0.06), vec3(0.95, 0.62, 0.22), fract(good.mul(7))), vec3(0.3, 0.42, 0.24), step(0.78, fract(good.mul(13))));
+  const wallBack = mix(vec3(0.5, 0.24, 0.08), vec3(0.62, 0.4, 0.2), r3);
+  const keeper = smoothstep(0.03, -0.03, length(vec2(middle.sub(r1.sub(0.5).mul(1.6)), y.sub(1.62)).div(vec2(0.13, 0.16))).sub(1)).add(smoothstep(0.03, -0.03, max(abs(middle.sub(r1.sub(0.5).mul(1.6))).sub(0.26), abs(y.sub(1.1)).sub(0.36)))).clamp(0, 1).mul(step(0.35, r2));
+  const counter = step(y, 0.98).mul(step(r3, 0.8));
+  const bulb = exp(length(vec2(middle, y.sub(2.85))).mul(-3.2));
+  const inside = mix(mix(mix(wallBack.mul(0.5), tint.mul(0.6), ware.mul(fine)), vec3(0.05, 0.026, 0.014), keeper), vec3(0.17, 0.06, 0.025), counter).mul(bulb.mul(2.6).add(0.62)).add(vec3(1, 0.62, 0.26).mul(pow(bulb, 3)).mul(1.6));
 
   const grain = noise(vec2(st.x.mul(bay).mul(0.9), st.y.mul(FLOOR).mul(0.11))).g.mul(0.7).add(0.55);
   const wood = mix(vec3(0.075, 0.028, 0.016), vec3(0.12, 0.05, 0.028), r3).mul(grain);
@@ -358,7 +364,7 @@ function tileMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const patch = noise(positionWorld.xz.div(19)).r.mul(1.2).add(0.35);
   const rake = exp(st.y.mul(-0.5)).mul(0.85).add(0.5).mul(patch);
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
-  space.finish(m, { albedo, rough: float(0.42), gloss: float(0.3), extra: vec3(0.9, 0.44, 0.105).mul(shade).mul(rake).mul(0.5) });
+  space.finish(m, { albedo, rough: float(0.42), gloss: float(0.3), extra: vec3(0.9, 0.44, 0.105).mul(shade).mul(rake).mul(0.95) });
   m.positionNode = risen(space);
   return m;
 }

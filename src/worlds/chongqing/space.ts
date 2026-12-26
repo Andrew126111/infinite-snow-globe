@@ -43,6 +43,14 @@ export class RiverSpace {
   readonly north = picture(1024, 386);
   readonly above = picture(1024, 512);
 
+  /** stand-in for the pictures while they are being taken: nothing may read what it is drawn into */
+  private readonly blank = picture(4, 4);
+  private readonly views = { south: texture(this.blank.texture), north: texture(this.blank.texture), above: texture(this.blank.texture) };
+  /** Lets everything wet see the pictures, or not. */
+  showPictures(on: boolean): void {
+    for (const k of ['south', 'north', 'above'] as const) this.views[k].value = (on ? this[k] : this.blank).texture;
+  }
+
   constructor() {
     this.cloud.position.set(0.25, 1, 0.55);
   }
@@ -153,9 +161,9 @@ export class RiverSpace {
       const hit = p.add(r.mul(t)).toVar();
       const st = vec2(hit.x.div(PICTURE.half * 2).add(0.5), hit.y.sub(PICTURE.low).div(PICTURE.high - PICTURE.low)).toVar();
       const seen = smoothstep(0.5, 0.44, abs(st.x.sub(0.5))).mul(smoothstep(1, 0.86, st.y)).toVar();
-      const a = texture(this.south.texture, vec2(st.x, st.y.oneMinus())).level(blur);
+      const a = this.views.south.sample(vec2(st.x, st.y.oneMinus())).level(blur);
       // the far bank was photographed the other way round
-      const b = texture(this.north.texture, vec2(st.x.oneMinus(), st.y.oneMinus())).level(blur);
+      const b = this.views.north.sample(vec2(st.x.oneMinus(), st.y.oneMinus())).level(blur);
       const c = mix(b, a, select(south, float(1), float(0))).toVar();
       const mist = this.haze(r).toVar();
       const wall = mix(mist, c.rgb.add(mist.mul(c.a.oneMinus())), seen).toVar();
@@ -164,7 +172,7 @@ export class RiverSpace {
       const g = p.add(r.mul(float(14).sub(p.y).div(down))).toVar();
       const uvg = vec2(g.x.sub(PLAN_VIEW.x).div(PLAN_VIEW.half * 2).add(0.5), g.z.sub(PLAN_VIEW.z).div(PLAN_VIEW.deep * 2).add(0.5));
       const inPlan = smoothstep(0.5, 0.42, abs(uvg.x.sub(0.5))).mul(smoothstep(0.5, 0.42, abs(uvg.y.sub(0.5)))).mul(smoothstep(-0.03, -0.2, r.y)).mul(smoothstep(20, 34, p.y));
-      const floorLight = texture(this.above.texture, uvg).level(blur).rgb;
+      const floorLight = this.views.above.sample(uvg).level(blur).rgb;
       return mix(wall, floorLight, inPlan);
     })();
   }
@@ -181,12 +189,12 @@ export class RiverSpace {
     const d = max(length(positionView).sub(this.fogStart), 0);
     // thickest over the river, thin above the roofs
     const thin = exp(max(positionWorld.y.sub(WATER), 0).mul(-0.011)).mul(0.8).add(0.2);
-    const density = this.storm.mul(this.storm).mul(0.003).add(0.00185).mul(this.presence.mul(0.85).add(0.15)).mul(thin);
+    const density = this.storm.mul(this.storm).mul(0.003).add(0.0025).mul(this.presence.mul(0.85).add(0.15)).mul(thin);
     return fog(this.haze(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(d.mul(density).negate())));
   }
 
   dispose(): void {
-    for (const t of [this.south, this.north, this.above]) t.dispose();
+    for (const t of [this.south, this.north, this.above, this.blank]) t.dispose();
   }
 }
 
