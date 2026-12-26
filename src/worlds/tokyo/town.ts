@@ -76,6 +76,10 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   const far = max(fwidth(st.x), fwidth(st.y));
   const sharp = smoothstep(0.55, 0.16, far).toVar();
   const pane = smoothstep(0.13, 0.17, q.x).mul(smoothstep(0.9, 0.86, q.x)).mul(smoothstep(mix(float(0.12), float(0.32), kind), mix(float(0.15), float(0.35), kind), q.y)).mul(smoothstep(0.84, 0.8, q.y));
+  // window frames, a curtain on one side, a railing before every second house's windows
+  const frame = smoothstep(0.018, 0.01, abs(q.x.sub(0.5))).add(smoothstep(0.012, 0.006, abs(q.y.sub(0.66)))).min(1);
+  const curtain = smoothstep(0.02, 0, abs(fract(q.x.mul(9)).sub(0.5)).sub(0.3)).mul(0.35).add(0.65);
+  const rail = step(0.5, fract(seed.mul(3.3))).mul(step(q.y, 0.42)).mul(smoothstep(0.3, 0.2, abs(fract(q.x.mul(bay).mul(5)).sub(0.5))).max(step(0.385, q.y))).mul(step(0.5, cell.y));
   const inside = step(p.y, tall.sub(1.2)).mul(roof.oneMinus());
   const dice = noise(cell.add(vec2(seed.mul(211), flatN.x.mul(7).add(flatN.z.mul(3)))).add(0.5).div(256)).b;
   const cold = noise(cell.add(vec2(seed.mul(71), 9)).add(0.5).div(256)).b;
@@ -84,10 +88,13 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   const blind = mix(float(1), smoothstep(0.2, 0.8, q.y).mul(0.6).add(0.4), cold);
   const shop = step(cell.y, 0.5).mul(step(0.42, fract(seed.mul(9.1).add(floor(across.div(5.2)).mul(0.37)))));
   const panes = pane.mul(inside).toVar();
-  const light = panes.mul(open).mul(dice.mul(0.75).add(0.12)).mul(blind).mul(warmth);
+  const light = panes.mul(open).mul(dice.mul(0.75).add(0.12)).mul(blind).mul(curtain).mul(frame.mul(-0.85).add(1)).mul(rail.mul(-0.9).add(1)).mul(warmth);
   // seen from far away only the average is left
   const average = warmth.mul(0.085).mul(inside);
-  const shopLight = shop.mul(roof.oneMinus()).mul(smoothstep(0.25, 0.4, p.y)).mul(smoothstep(3.2, 2.7, p.y)).mul(vec3(1, 0.77, 0.52)).mul(0.5);
+  // shop windows on the ground floor: shelves, things on them, posts between
+  const things = noise(floor(vec2(across.mul(4.5), p.y.mul(3.2))).add(seed.mul(83)).add(0.5).div(256)).b;
+  const shelf = things.mul(0.95).add(0.12).mul(smoothstep(0.1, 0.16, fract(p.y.mul(1.6)))).mul(smoothstep(0.02, 0.05, abs(fract(across.div(1.3)).sub(0.5))));
+  const shopLight = shop.mul(roof.oneMinus()).mul(smoothstep(0.25, 0.4, p.y)).mul(smoothstep(3.2, 2.7, p.y)).mul(vec3(1, 0.77, 0.52)).mul(shelf).mul(0.62);
   const stain = noise(vec2(across.mul(0.06).add(seed.mul(9)), p.y.mul(0.012))).g.mul(0.5).add(0.62);
   const wall = mix(mix(vec3(0.32, 0.31, 0.3), vec3(0.4, 0.34, 0.27), step(0.6, kind)), vec3(0.22, 0.17, 0.15), step(0.85, kind)).mul(fract(seed.mul(5.7)).mul(0.6).add(0.5));
   const ledge = smoothstep(0.05, 0.02, q.y).add(smoothstep(0.95, 0.98, q.y)).mul(sharp).mul(0.35);
@@ -211,7 +218,7 @@ function ground(space: TokyoSpace): THREE.Mesh {
   const zebra = step(abs(abs(p.x).sub(13)), 2.4).mul(step(0.5, fract(p.z.div(0.95)))).mul(step(abs(p.z.sub(27)), 11));
   const asphalt = vec3(0.045, 0.046, 0.05).mul(noise(p.xz.mul(0.8)).g.mul(0.7).add(0.7)).add(middle.add(zebra).min(1).mul(front).mul(0.33).mul(noise(p.xz.mul(1.1)).r.add(0.2)));
   const dry = mix(asphalt, stone, yard);
-  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(mix(float(0.75), float(0.12), inStreet)).mul(0.7).toVar();
+  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
   const wet = damp.mul(0.62).add(0.38).mul(lying.oneMinus()).toVar();
   const albedo = mix(dry.mul(wet.mul(-0.42).add(1)), vec3(0.62, 0.66, 0.73), lying);
   const wobble = noise(p.xz.mul(0.83)).rg.sub(0.5).mul(0.035).add(vec2(slab.x.sub(0.5), noise(p.xz.mul(0.11)).g.sub(0.5)).mul(0.03));

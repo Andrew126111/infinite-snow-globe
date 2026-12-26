@@ -76,7 +76,7 @@ export const POSTER = { x: -2.72, y: 2.62, z: -43.2, width: 1.5, height: 2.06 } 
 
 /**
  * Its body begins as a straight strip of paper, so the way it flies begins with a straight line in the
- * plane of the poster. From there: once round over your head, down the whole street between the
+ * plane of the poster. From there: once round in the air before you, down the whole street between the
  * lanterns, over the inner gate, and round the pagoda for as long as you stay.
  */
 export const LIFT_ANGLE = 0.72;
@@ -88,8 +88,8 @@ export function dragonWay(start: Vector3): Way {
   const dir = new Vector3(Math.cos(LIFT_ANGLE), Math.sin(LIFT_ANGLE), 0);
   const pts: Vector3[] = [0, 2, 4, 6, 7.6].map((k) => start.clone().addScaledVector(dir, k));
   pts.push(...([
-    [5.6, 9.2, -41.4], [6.4, 10.2, -37.5], [4.2, 10.4, -33.2], [0, 10, -31.4], [-4.4, 9.4, -33.6], [-6, 8.9, -39], [-3.6, 8.2, -45.6], [0.4, 7, -52],
-    [1.7, 5.9, -62], [0.2, 5.5, -74], [-1.6, 5.6, -86], [-0.4, 6, -98], [1.6, 6.2, -110], [1.2, 5.9, -122], [-0.9, 5.9, -134], [-1, 6.4, -146], [0.8, 8.2, -158],
+    [5.5, 8.9, -45.4], [6.3, 9.7, -50], [4, 10.1, -54.6], [-0.6, 10, -56.4], [-5, 9.5, -53.8], [-6.2, 8.8, -49], [-3.6, 8.1, -45], [0.6, 7.4, -46.6], [2.2, 6.6, -53],
+    [1.4, 5.8, -63], [-0.4, 5.5, -75], [-1.6, 5.6, -86], [-0.4, 6, -98], [1.6, 6.2, -110], [1.2, 5.9, -122], [-0.9, 5.9, -134], [-1, 6.4, -146], [0.8, 8.2, -158],
     [1.6, 13, -171], [0, 20.5, -184], [-4, 27.2, -198], [-13, 30.2, -210], [-26, 30, -213.6],
   ] as const).map((p) => new Vector3(...p)));
   // the endless part: whole laps, rising and sinking, that end where they began
@@ -128,11 +128,11 @@ export function dragonWay(start: Vector3): Way {
 /** Metres its tail has flown, `time` seconds after it has unfolded. It hurries down the street and takes its time round the pagoda. */
 export function flown(time: number): number {
   const t = Math.max(time, 0);
-  // speed eases from 0 to 11.5 m/s in 3.4 s
+  // speed eases from 0 to 8.4 m/s in 3.4 s
   const u = clamp(t / 3.4);
-  return 11.5 * 3.4 * (u * u * u - (u * u * u * u) / 2) + 11.5 * Math.max(t - 3.4, 0);
+  return 8.4 * 3.4 * (u * u * u - (u * u * u * u) / 2) + 8.4 * Math.max(t - 3.4, 0);
 }
 /** Size of the paper: metres for the height of its flat body. It grows while it unfolds, and on its way. */
 export function dragonSize(time: number): number {
-  return 0.168 + 0.1 * smoothstep(0.8, 4.4, time) + 0.62 * smoothstep(4.6, 9.5, time) + 0.55 * smoothstep(13, 24, time);
+  return 0.168 + 0.1 * smoothstep(0.8, 4.4, time) + 0.62 * smoothstep(4.6, 9.5, time) + 0.42 * smoothstep(12, 20, time);
 }

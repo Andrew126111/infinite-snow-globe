@@ -93,7 +93,9 @@ export class Dragon {
       const flicker = noise(vec2(sheet.w.mul(1.7).sub(space.time.mul(0.12)), space.time.mul(0.07))).r.mul(0.5).add(0.72);
       const hollow = is(KIND.red).add(is(KIND.tail)).min(1);
       const through = facing.mul(0.75).add(0.3).mul(mix(float(1), float(0.62), hollow)).mul(flicker);
-      const glow = colour.mul(vec3(1, 0.72, 0.4)).mul(through).mul(fibres.mul(0.34).add(0.78)).mul(crease.mul(-0.5).add(1)).mul(lit).mul(2.1);
+      const glow = colour.mul(vec3(1, 0.72, 0.4)).mul(through).mul(fibres.mul(0.34).add(0.78)).mul(crease.mul(-0.62).add(1)).mul(lit).mul(2.1)
+        // on the board it is lit like the print round it
+        .add(albedo.mul(loose.oneMinus().mul(0.5)));
       return space.warm(positionWorld, n, albedo).mul(0.9).add(glow);
     })();
     return m;
@@ -129,7 +131,8 @@ export class Dragon {
     const t = this.time;
     if (dt > 0) this.pose();
     this.loose.value = smoothstep(TIMES.lift, TIMES.lift + 0.8, t);
-    const glow = smoothstep(TIMES.open - 0.2, TIMES.open + 1.6, t);
+    // every crease that opens lets a little more light into the paper
+    const glow = 0.42 * smoothstep(TIMES.lift, TIMES.open, t) + 0.58 * smoothstep(TIMES.open - 0.2, TIMES.open + 1.6, t);
     this.lit.value = damp(this.lit.value as number, glow * (calm ? 0.9 : 1), 4, dt);
     // sound: the paper comes loose, every crease snaps, the body fills, the flaps open
     const beats = [TIMES.lift, ...Array.from({ length: FOLDS }, (_, i) => foldStart(FOLDS - 1 - i) + 0.12), TIMES.open, TIMES.flaps, TIMES.flaps + 0.4, TIMES.flaps + 0.9, TIMES.flaps + 1.4];
@@ -148,7 +151,7 @@ export class Dragon {
     }
     const mid = spine[Math.floor(RINGS * 0.55)]!.at;
     this.look.set((this.head.x + mid[0]) / 2, (this.head.y + mid[1]) / 2, (this.head.z + mid[2]) / 2);
-    this.weight = smoothstep(0, 1, t) * (1 - 0.35 * smoothstep(22, 30, t)) * clamp((60 - t) / 12);
+    this.weight = smoothstep(0, 1, t) * (1 - 0.72 * smoothstep(11.5, 15, t)) * clamp((70 - t) / 12);
   }
   dispose(): void {
     this.mesh.geometry.dispose();

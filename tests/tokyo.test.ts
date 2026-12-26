@@ -62,7 +62,7 @@ describe('the folded dragon', () => {
       const [x, y, z] = [way.point[i * 3]!, way.point[i * 3 + 1]!, way.point[i * 3 + 2]!];
       if (z > -52 || z < STREET.end) continue;
       expect(y).toBeGreaterThan(4.8);
-      if (y < 7) expect(Math.abs(x)).toBeLessThan(2);
+      if (y < 7) expect(Math.abs(x)).toBeLessThan(2.4); // the eaves begin at 3.15
     }
   });
   it('circles the pagoda without touching its roofs', () => {

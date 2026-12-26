@@ -55,13 +55,14 @@ export class TokyoSpace {
     for (const r of ROWS)
       for (let z = r.from - 1; z > r.to; z -= 1.9) {
         put(r.side * (STREET.front - 0.2), z, 2.6, 0.95, white); // lit shop signs and bulbs under them
+        if (r.side < 0) put(0, z, 3.4, 0.9, white); // both together, in the middle of the street
         put(r.side * (STREET.front + 1.6), z, 2.3, 0.6, warm); // the shop itself
         put(r.side * (STREET.back + 0.8), z, 2.6, 0.12, warm);
       }
     for (let z = -120; z > -176; z -= 1.6) put(-5, z, 3.2, 0.95, warm);
     for (const x of [-7, 7]) for (let z = 26; z > 5; z -= 7) put(x * 1.5, z, 3.6, 0.8, warm);
     for (const x of [-13, 13]) for (let z = -180; z > -208; z -= 6) put(x, z, 3.2, 1.1, warm);
-    for (let z = -226; z > -276; z -= 5) for (const x of [-17, 14]) put(x, z, 2.6, 1.25, warm);
+    for (let z = -226; z > -278; z -= 5) for (const [x, w] of [[-14, 2.2], [15, 2.2], [0, 1.4], [-30, 1.6], [28, 1.6]] as const) put(x, z, 3.2, w, warm);
     for (const x of [-2.6, 2.6]) put(x, 0, 3, 1.1, warm);
     for (const x of [-6, 0, 6]) { put(x, HOZOMON.z, 3.4, 1.3, warm); put(x * 1.6, HALL.z + 18, 5, 2.2, warm); }
     for (let j = 0; j < MAP.pz; j++) {

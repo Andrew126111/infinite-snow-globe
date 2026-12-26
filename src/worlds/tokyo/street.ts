@@ -7,7 +7,7 @@ import { BURNER, HOZOMON, LANTERN_WALL, type Row, ROWS, STREET } from './plan';
 import type { Prints, Spot } from './prints';
 import { bareTree, greenery } from './temple';
 
-const COPPER: Paint = { c: 0x3f6d5a, rough: 0.7, snow: 0.55 };
+const COPPER: Paint = { c: 0x3f6d5a, rough: 0.7, snow: 0.2 };
 const RED: Paint = { c: 0xa02a18, rough: 0.5 };
 const WOOD: Paint = { c: 0x5a3a22, rough: 0.75 };
 const DARK: Paint = { c: 0x241712, rough: 0.8 };

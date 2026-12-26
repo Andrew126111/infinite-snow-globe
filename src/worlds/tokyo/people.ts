@@ -26,13 +26,13 @@ const PARTS: readonly Part[] = [
     count: 220, from: a, to: b,
     // two streams, the wide one towards the temple; standing people at the counters
     areas: [
-      { centre: [0.9, (a + b) / 2], size: [5.0, a - b], facing: [0, -400], weight: 1.4 },
+      { centre: [1.0, (a + b) / 2], size: [4.4, a - b], facing: [0, -400], weight: 1.4 },
       { centre: [-3.0, (a + b) / 2 - 1], size: [0.9, a - b - 3], facing: [-9, (a + b) / 2], weight: 0.8 },
       { centre: [3.05, (a + b) / 2 - 1], size: [0.8, a - b - 3], facing: [9, (a + b) / 2], weight: 0.6 },
       ...(i === 0 ? [{ centre: [-12, -42.5] as const, size: [12, 2.4] as const, facing: [0, -42] as const, weight: 0.5 }] : []),
       { centre: [14, b - 1.6], size: [14, 2.4], facing: [0, b], weight: 0.5 },
     ],
-    paths: [{ points: [[-1.75, b], [-1.7, (a + b) / 2], [-1.75, a]], width: 0.8, weight: 1, oneWay: true }],
+    paths: [{ points: [[-2.15, b], [-2.15, a], [-1.55, a], [-1.55, b]], width: 0.75, weight: 1, closed: true }],
   })),
   {
     count: 220, from: -113, to: -178,
@@ -50,17 +50,24 @@ const PARTS: readonly Part[] = [
       { centre: [-24, -200], size: [13, 14], facing: [-57, -229], weight: 0.5 }, { centre: [25, -200], size: [13, 14], facing: [0, -216], weight: 0.4 },
     ],
   },
-  { // the temple yard: a queue for the hall, people round the smoke, at the stalls and the wish papers
-    count: 220, from: -222, to: -300,
+  { // the temple yard: people round the smoke, at the stalls and the wish papers
+    count: 220, from: -222, to: -262,
     areas: [
-      { centre: [-7.4, -233], size: [8, 13], facing: [-57, -229], weight: 1.1 },
+      { centre: [-22, -238], size: [10, 26], facing: [-57, -229], weight: 0.9 }, { centre: [21, -240], size: [8, 16], facing: [0, -300], weight: 1 },
+      { centre: [-8.5, -234], size: [8.5, 14], facing: [-57, -229], weight: 1.3 },
+      { centre: [-9, -250], size: [7.5, 14], facing: [0, -300], weight: 1.3 }, { centre: [-38, -228], size: [18, 20], facing: [-57, -229], weight: 0.6 },
+      { centre: [-3.4, -256.5], size: [5, 9], facing: [1.2, -258], weight: 1.5 }, { centre: [5.8, -260.5], size: [5, 6], facing: [1.2, -258], weight: 1.5 },
+    ],
+  },
+  { // the queue on and before the stairs
+    count: 220, from: -262, to: -300,
+    areas: [
       { centre: [-4.6, -262], size: [6.5, 15], facing: [0, -300], weight: 1.4 },
       { centre: [1.5, -267.5], size: [9, 9], facing: [0, -300], weight: 1.4 },
       { centre: [-0.6, -274.6], size: [15, 6], facing: [0, -300], weight: 1.3 },
       { centre: [0, -283.4], size: [15, 3], facing: [0, -304], weight: 0.8 },
-      { centre: [21, -236], size: [9, 9], facing: [-57, -229], weight: 0.6 },
       { centre: [22, -252], size: [7, 12], facing: [0, -300], weight: 0.7 }, { centre: [-20, -258], size: [8, 20], facing: [0, -300], weight: 0.7 },
-      { centre: [17, -270], size: [14, 5], facing: [0, -300], weight: 0.7 }, { centre: [-36, -226], size: [16, 22], facing: [-57, -229], weight: 0.6 },
+      { centre: [17, -270], size: [14, 5], facing: [0, -300], weight: 0.7 },
     ],
   },
 ];
@@ -103,7 +110,7 @@ export class People {
   update(dt: number, time: number, eye: THREE.Vector3, cheer: number, from: THREE.Vector3, calm: boolean, all: boolean): void {
     for (const { crowd, from: a, to: b } of this.crowds) {
       const gap = eye.z > a ? eye.z - a : eye.z < b ? b - eye.z : 0;
-      const seen = all || gap < (eye.z > a ? 72 : 34);
+      const seen = all || gap < (eye.z > a ? 72 + Math.max(0, eye.y - 6) * 5 : 34);
       crowd.group.visible = seen;
       if (!seen) continue;
       crowd.calm = calm;
