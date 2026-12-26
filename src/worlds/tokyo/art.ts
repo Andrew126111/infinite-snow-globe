@@ -199,10 +199,13 @@ export async function paintSheet(sheet: Sheet, breathe: () => Promise<void>): Pr
         g.fillStyle = colours[Math.floor(next() * 5)]!;
         const y1 = y + h / 4 - 6 - t;
         if (k === 2) {
-          // round red dolls with a pale face
+          // round red dolls with a pale face, now and then a white one
+          g.fillStyle = next() < 0.16 ? '#efe6d6' : '#b9241a';
           g.beginPath(); g.arc(x + c * 0.7, y + h / 4 - 6 - c * 0.7, c * 0.75, 0, 7); g.fill();
           g.fillStyle = '#f6e6cf';
-          g.beginPath(); g.arc(x + c * 0.7, y + h / 4 - 8 - c * 0.8, c * 0.4, 0, 7); g.fill();
+          g.beginPath(); g.ellipse(x + c * 0.7, y + h / 4 - 8 - c * 0.86, c * 0.42, c * 0.27, 0, 0, 7); g.fill();
+          g.fillStyle = '#1a1210';
+          for (const e of [0.52, 0.88]) g.fillRect(x + c * e - 1.2, y + h / 4 - 9 - c * 0.9, 2.4, 3);
         } else {
           g.fillRect(x, y1, c, t);
           g.fillStyle = colours[Math.floor(next() * 5)]!;

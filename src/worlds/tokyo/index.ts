@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { clamp, Rail, smoothstep } from '../../core/math';
-import { type N, mix, smoothstep as sstep, vec3 } from '../../core/tsl';
+import { type N, mix, positionWorld, smoothstep as sstep, vec3, vec4 } from '../../core/tsl';
 import { AssetScope, disposeTree } from '../../materials/assets';
+import { GLOW } from '../../materials/glow';
 import { nightAmbience } from '../city';
 import { Giant } from '../giant';
 import { Signs } from '../street/sign';
@@ -25,6 +26,8 @@ import { redUmbrella } from './umbrella';
 /** Part of the walk at which the temple bell is struck for the first time, and seconds between two strokes. */
 const STRIKES = 0.3;
 const BELL_EVERY = 11;
+/** Where the words of a made globe hang. */
+const WORDS = 7;
 
 /**
  * Asakusa at New Year's midnight: from the gate with the great red lantern, along the street of small
@@ -53,7 +56,7 @@ export class TokyoWorld implements World {
     { t: 0.55, pos: [0, 4.5, -100], look: [0, 5.2, -150], fov: 54 },
     { t: 0.66, pos: [0, 4.4, -184], look: [0, 9, -216], fov: 56 },
     { t: 0.71, pos: [0, 2.35, -211], look: [-1, 3.4, -240], fov: 55 },
-    { t: 0.775, pos: [3.6, 3.1, -232], look: [-40, 21, -233], fov: 58 },
+    { t: 0.775, pos: [3.6, 3.1, -232], look: [-40, 15, -233], fov: 60 },
     { t: 0.85, pos: [5.4, 3, -243.5], look: [1, 7.4, -285], fov: 56 },
     { t: 0.915, pos: [8.6, 1.9, -243.9], look: [17, 3.1, -241.8], fov: 50 },
     { t: 0.965, pos: [11.5, 1.36, -243.15], look: [13.9, 1.2, -242.98], fov: 42 },
@@ -86,7 +89,7 @@ export class TokyoWorld implements World {
     const { breathe } = ctx;
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
-    scene.environmentIntensity = 0.22;
+    scene.environmentIntensity = 0.32;
     await space.layLamps(breathe);
     scope.own(space.lampMap);
 
@@ -137,20 +140,36 @@ export class TokyoWorld implements World {
 
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.12, 0.08, 0.05], (d, colour) => mix(space.haze(d), colour.mul(0.05), sstep(0.3, 0.85, d.y).mul(0.75)));
     this.giant.mesh.scale.setScalar(1.6);
-    scene.add(this.sky.group, this.town.group, this.dragon.mesh, space.moon, this.giant.mesh, near);
+    scene.add(this.sky.group, this.litAir(), this.town.group, this.dragon.mesh, space.moon, this.giant.mesh, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
   }
 
-  /** The words of a made globe, on bamboo poles over the square in front of the gate. */
+  /** The words of a made globe, one line under the other between two tall bamboo poles above the gate. */
   private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 15.5, 1.15);
+    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 14.2, 1.75);
     const g = this.signs.group;
-    g.position.set(0, 0, 36);
+    // the lines were made to hang one behind the other; pressed together they become a banner
+    g.scale.set(1.75, 1.75, 0.06);
+    g.position.set(0, 1.5, WORDS);
     const poles = new Batch();
-    for (let i = 0; i < 12; i++) poles.post({ c: 0x6b7a42, rough: 0.5 }, 0.06, 16.6 - Math.floor(i / 2) * 1.15, i % 2 ? 8.6 : -8.6, 0, -3 - Math.floor(i / 2) * 7.4, 8);
-    g.add(new THREE.Mesh(poles.geometry(), painted(this.space)));
-    this.signs.onCrumble = (at) => this.cue?.('letters', at.clone().add(g.position), 1);
-    this.near.add(g);
+    for (const x of [-1, 1]) {
+      poles.post({ c: 0x6b7a42, rough: 0.5 }, 0.13, 29, x * 13, 0, WORDS - 0.6, 10, 0.05);
+      for (let i = 0; i < 9; i++) poles.bar({ c: 0x4f6a35, rough: 0.8, snow: 0.4 }, [x * 13, 20 + i, WORDS - 0.6], [x * (13 + Math.sin(i * 2.4) * 1.5), 20.7 + i, WORDS - 0.6 + Math.cos(i * 2.4) * 1.5], 0.05);
+    }
+    this.signs.onCrumble = (at) => this.cue?.('letters', new THREE.Vector3(at.x, at.y * 1.75, WORDS), 1);
+    this.near.add(g, new THREE.Mesh(poles.geometry(), painted(this.space)));
+  }
+  /** From high up you see the lit air between the roofs rather than the lamps that light it. */
+  private litAir(): THREE.Mesh {
+    const m = new THREE.MeshBasicNodeMaterial({ ...GLOW });
+    m.fog = false;
+    const p = positionWorld;
+    const along = sstep(-178, -166, p.z).mul(sstep(-12, -16, p.z));
+    const soft = sstep(4.6, 1.5, p.x.abs());
+    m.colorNode = vec4(vec3(1, 0.86, 0.66).mul(0.15), along.mul(soft).mul(sstep(9, 30, this.space.eye.y)));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 168).rotateX(-Math.PI / 2).translate(0, 3.3, -94), m);
+    mesh.renderOrder = 3;
+    return mesh;
   }
 
   heightAt(x: number, z: number): number {
@@ -197,7 +216,7 @@ export class TokyoWorld implements World {
     this.snow.update(f.simDt, f.pose.pos, f.storm);
     this.vapours.stirred.value = Math.max(0, (this.vapours.stirred.value as number) - f.simDt * 0.16);
     for (let i = 0; i < TOUCHES; i++) (this.touches.array[i] as THREE.Vector4).w += f.simDt;
-    this.signs?.update(f.simDt, inside ? new THREE.Vector3(f.pose.pos.x, f.pose.pos.y, f.pose.pos.z - 36) : null);
+    this.signs?.update(f.simDt, inside ? new THREE.Vector3(f.pose.pos.x, f.pose.pos.y, f.pose.pos.z - WORDS - 6) : null);
     this.fly(f, inside);
     if (inside) {
       const d = this.dragon;

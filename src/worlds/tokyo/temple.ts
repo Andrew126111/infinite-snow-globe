@@ -25,7 +25,7 @@ function frame(b: Batch, xs: Xs, zs: Xs, h: number, r: number, open: (bay: numbe
   for (const z of zs) for (const x of xs) {
     b.post(RED, r, h, x, 0.1, z, 14);
     b.post(DARK, r * 1.1, r * 2.4, x, 0.1, z, 14); // bronze shoes
-    b.post(STONE, r * 1.6, 0.16, x, 0, z, 10);
+    b.post({ ...STONE, snow: 0 }, r * 1.6, 0.16, x, 0, z, 10);
   }
   for (const z of [zs[0]!, zs[zs.length - 1]!]) {
     const s = Math.sign(z);
@@ -154,7 +154,7 @@ function pine(b: Batch, x: number, y: number, z: number, r: number, n: number, r
 /** Hozomon: two storeys, five bays, a hipped gable roof, three hanging lanterns, straw sandals on the back. */
 export function innerGate(b: Batch, p: Prints, art: Art): void {
   b.place(0, 0.22, HOZOMON.z, 0, () => {
-    b.box(STONE, 23.6, 0.22, 10.4, 0, -0.22, 0);
+    b.box({ ...STONE, snow: 0 }, 23.6, 0.22, 10.4, 0, -0.22, 0);
     const xs = [-10, -6.3, -2.3, 2.3, 6.3, 10];
     const h = 7.2;
     frame(b, xs, [-4, 0, 4], h, 0.42, (i) => i > 0 && i < 4, 1.15);

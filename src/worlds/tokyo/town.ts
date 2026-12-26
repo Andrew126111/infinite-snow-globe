@@ -4,7 +4,7 @@ import { type N, Fn, abs, attribute, cos, float, floor, fract, fwidth, max, min,
 import { noise } from '../../materials/noise';
 import { Batch, type Paint } from './batch';
 import { FOOTPRINTS } from './footprints';
-import { DISC, DOME, HALL, STREET, TOWER } from './plan';
+import { DISC, DOME, HALL, HOZOMON, STREET, TOWER, WATER } from './plan';
 import { lampPoints } from './sky';
 import type { TokyoSpace } from './space';
 
@@ -102,7 +102,7 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   const top = mix(vec3(0.13, 0.13, 0.14).mul(noise(p.xz.mul(0.05).add(seed)).r.add(0.5)), vec3(0.3), smoothstep(0.35, 0.3, rim));
   const albedo = mix(mix(wall.mul(stain).mul(ledge.oneMinus()), vec3(0.05, 0.055, 0.065), panes.mul(sharp)), mix(top, vec3(0.62, 0.66, 0.72), space.dusted(positionWorld, vec3(0, 1, 0), float(0.55)).mul(0.7)), roof);
   // the glow of the streets climbs up the walls
-  const street = vec3(1, 0.66, 0.4).mul(smoothstep(17, 0, positionWorld.y)).mul(0.075).mul(roof.oneMinus()).add(vec3(0.011, 0.012, 0.017));
+  const street = vec3(1, 0.66, 0.4).mul(smoothstep(17, 0, positionWorld.y)).mul(0.14).mul(roof.oneMinus()).add(vec3(0.011, 0.012, 0.017));
   space.finish(m, { albedo, normal: n, rough: mix(float(0.85), float(0.25), panes.mul(sharp)), extra: mix(average, light, sharp).add(shopLight).add(albedo.mul(street)).mul(varying(up)) });
   m.normalNode = undefined as never;
   const mesh = new THREE.Mesh(g, m);
@@ -218,13 +218,20 @@ function ground(space: TokyoSpace): THREE.Mesh {
   const zebra = step(abs(abs(p.x).sub(13)), 2.4).mul(step(0.5, fract(p.z.div(0.95)))).mul(step(abs(p.z.sub(27)), 11));
   const asphalt = vec3(0.045, 0.046, 0.05).mul(noise(p.xz.mul(0.8)).g.mul(0.7).add(0.7)).add(middle.add(zebra).min(1).mul(front).mul(0.33).mul(noise(p.xz.mul(1.1)).r.add(0.2)));
   const dry = mix(asphalt, stone, yard);
-  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
+  // no snow under the roofs of the gates and the water pavilion
+  const under = (x: number, z: number, w: number, d: number): N => smoothstep(w + 1, w - 1.4, abs(p.x.sub(x))).mul(smoothstep(d + 1, d - 1.4, abs(p.z.sub(z))));
+  const open = under(0, HOZOMON.z, 13.4, 7.4).max(under(0, 0, 8, 5.2)).max(under(WATER.x, WATER.z, 4.8, 4.8)).oneMinus();
+  // street lamps between the houses, one every thirty metres or so
+  const lane = p.xz.div(vec2(27, 31)).add(noise(p.xz.div(410)).rg.mul(1.4)).toVar();
+  const pool = smoothstep(0.5, 0, fract(lane).sub(0.5).length()).pow(1.7).mul(noise(floor(lane).add(0.5).div(256)).b.mul(0.8).add(0.45));
+  const lamps = vec3(1, 0.68, 0.4).mul(pool).mul(yard.oneMinus()).mul(0.2).toVar();
+  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(open).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
   const wet = damp.mul(0.62).add(0.38).mul(lying.oneMinus()).toVar();
   const albedo = mix(dry.mul(wet.mul(-0.42).add(1)), vec3(0.62, 0.66, 0.73), lying);
   const wobble = noise(p.xz.mul(0.83)).rg.sub(0.5).mul(0.035).add(vec2(slab.x.sub(0.5), noise(p.xz.mul(0.11)).g.sub(0.5)).mul(0.03));
   const n = normalize(vec3(wobble.x, 1, wobble.y));
   const mirrored = space.mirror(p, n).mul(wet).mul(slab.y.mul(-0.7).add(1)).mul(0.24);
-  space.finish(m, { albedo, normal: n, rough: mix(float(0.62), float(0.22), wet), gloss: wet.mul(0.7), extra: mirrored });
+  space.finish(m, { albedo, normal: n, rough: mix(float(0.62), float(0.22), wet), gloss: wet.mul(0.7), extra: mirrored.add(lamps.mul(albedo.mul(2).add(0.05))) });
   const mesh = new THREE.Mesh(parts, m);
   mesh.frustumCulled = false;
   return mesh;

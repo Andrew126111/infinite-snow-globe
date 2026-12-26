@@ -57,6 +57,7 @@ const PARTS: readonly Part[] = [
       { centre: [-8.5, -234], size: [8.5, 14], facing: [-57, -229], weight: 1.3 },
       { centre: [-9, -250], size: [7.5, 14], facing: [0, -300], weight: 1.3 }, { centre: [-38, -228], size: [18, 20], facing: [-57, -229], weight: 0.6 },
       { centre: [-3.4, -256.5], size: [5, 9], facing: [1.2, -258], weight: 1.5 }, { centre: [5.8, -260.5], size: [5, 6], facing: [1.2, -258], weight: 1.5 },
+      { centre: [10.4, -254.5], size: [6, 7], facing: [0, -300], weight: 1.2 }, { centre: [-5, -243], size: [5, 9], facing: [-57, -229], weight: 1 },
     ],
   },
   { // the queue on and before the stairs
@@ -110,7 +111,7 @@ export class People {
   update(dt: number, time: number, eye: THREE.Vector3, cheer: number, from: THREE.Vector3, calm: boolean, all: boolean): void {
     for (const { crowd, from: a, to: b } of this.crowds) {
       const gap = eye.z > a ? eye.z - a : eye.z < b ? b - eye.z : 0;
-      const seen = all || gap < (eye.z > a ? 72 + Math.max(0, eye.y - 6) * 5 : 34);
+      const seen = all || gap < (eye.z > a ? 64 + Math.max(0, eye.y - 6) * 5 : 18);
       crowd.group.visible = seen;
       if (!seen) continue;
       crowd.calm = calm;
