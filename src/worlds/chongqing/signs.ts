@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, float, mix, normalWorld, positionLocal, positionWorld, smoothstep, texture, uv, varying, vec3 } from '../../core/tsl';
+import { Fn, attribute, cameraPosition, float, mix, normalWorld, positionLocal, positionWorld, smoothstep, step, texture, uv, varying, vec3 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { Mass, type V3 } from './mass';
 import { TERRACE, TOP_STREET } from './plan';
@@ -92,7 +92,9 @@ export function signs(space: RiverSpace): THREE.Mesh {
   map.minFilter = THREE.LinearMipmapLinearFilter;
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, transparent: true });
   const kind = varying(attribute('tag', 'vec4')).x;
-  const t = texture(map, uv());
+  // from behind a sign is a plain board, not mirrored writing
+  const front = step(0, varying(attribute('normal', 'vec3')).dot(cameraPosition.sub(positionWorld)));
+  const t = texture(map, uv()).mul(front);
   const board = mix(vec3(0.03, 0.014, 0.01), vec3(0.34, 0.02, 0.014), smoothstep(0.5, 0.6, kind).mul(smoothstep(1.5, 1.4, kind)));
   const uneven = noise(positionWorld.xy.div(3.3)).r.mul(0.5).add(0.72);
   const letters = mix(vec3(1, 0.56, 0.17), vec3(1, 0.78, 0.5), smoothstep(0.5, 0.6, kind)).mul(t.r).mul(uneven).mul(1.75);
