@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), home: this.home() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -457,6 +457,109 @@ export class GlobeAudio {
     this.burst('white', at, length * 0.6, loud * 0.5, this.filter('bandpass', f * 2, 4), to);
   }
 
+  // --- Home -------------------------------------------------------------------------------------
+  /** A house after the guests have gone: a fridge, wind at the chimney, a clock. An old piano, close by, a little out of tune. */
+  private home(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.28);
+    this.loop('brown', 0.9).connect(this.filter('lowpass', 170)).connect(this.amp(0.34, air));
+    const wind = this.amp(0.045, air);
+    const chimney = this.filter('bandpass', 310, 3.2);
+    this.wobble(chimney.frequency, 0.07, 90);
+    this.wobble(wind.gain, 0.09, 0.028);
+    this.loop('white', 0.5).connect(chimney).connect(wind);
+    this.loop('white').connect(this.filter('highpass', 5800)).connect(this.amp(0.004, air)); // flakes against the panes
+    // the fridge in the kitchen
+    const hum = this.ctx!.createOscillator();
+    hum.type = 'triangle';
+    hum.frequency.value = 50;
+    hum.connect(this.filter('lowpass', 160)).connect(this.amp(0.035, air));
+    hum.start();
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void wind.gain.setTargetAtTime(0.045 + 0.34 * s.storm + 0.03 * s.speed, at, 0.6),
+      play: (chord, at) => {
+        this.upright(chord[0]!, at, 0.26, music);
+        [1, 3, 2, 4].forEach((k, i) => {
+          if (i === 3 && this.random() < 0.4) return;
+          this.upright(chord[k]! + (i === 3 ? 12 : 0), at + BAR * (0.11 + i * 0.13) + this.random() * 0.12, 0.17 - i * 0.015, music);
+        });
+        for (let i = 0; i < 9; i++) this.burst('white', at + i, 0.005, i % 2 ? 0.05 : 0.065, this.filter('bandpass', i % 2 ? 1900 : 2300, 6), air); // the kitchen clock
+        if (this.random() < 0.5) this.burst('brown', at + BAR * this.random(), 0.05, 0.22, this.filter('bandpass', 420 + this.random() * 300, 6), air); // a floorboard
+      },
+    };
+  }
+  /** An upright piano nobody has tuned for years: three strings that no longer agree, felt, and the knock of the key. */
+  private upright(note: number, at: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const age = (((note * 7919) % 17) - 8) * 1.1; // every key is wrong in its own way, always the same
+    const soft = this.filter('lowpass', 620 + f * 1.5);
+    soft.connect(this.envelope(at, 0.007, loud, 0.85 + 30 / note, to));
+    for (const [m, a] of [[1, 0.9], [2.004, 0.3], [3.015, 0.13], [4.04, 0.06]] as const) for (const cents of [-4.5, 5]) {
+      const o = this.tone('sine', f * m, at, 6);
+      o.detune.value = age + cents;
+      o.connect(this.amp(a / 2, soft));
+    }
+    this.burst('brown', at, 0.012, loud * 0.35, this.filter('lowpass', 420), to);
+  }
+  private homeCue(name: string, t: number, out: AudioNode): boolean {
+    if (name === 'cup') [88, 95].forEach((n, i) => this.bell(n, t + i * 0.02, 0.1, out));
+    else if (name === 'switch') this.burst('white', t, 0.006, 0.7, this.filter('bandpass', 2600, 3), out);
+    else if (name === 'pet') {
+      // purring: a low flutter that comes and goes with the breath
+      const g = this.amp(0, out);
+      for (let i = 0; i < 3; i++) {
+        g.gain.setTargetAtTime(0.5, t + i * 1.3, 0.2);
+        g.gain.setTargetAtTime(0.12, t + i * 1.3 + 0.8, 0.2);
+      }
+      g.gain.setTargetAtTime(0, t + 3.9, 0.3);
+      const flutter = this.amp(0.5, g);
+      const beat = this.tone('sine', 25, t, 5.5);
+      const depth = this.ctx!.createGain();
+      depth.gain.value = 0.5;
+      beat.connect(depth).connect(flutter.gain);
+      const s = this.ctx!.createBufferSource();
+      s.buffer = this.buffers.get('brown')!;
+      s.start(t, 0, 5.5);
+      s.connect(this.filter('bandpass', 170, 0.9)).connect(flutter);
+    } else if (name === 'pane') for (const d of [0, 0.17]) { // a knuckle on the window
+      this.burst('white', t + d, 0.006, 0.7, this.filter('bandpass', 1500, 4), out);
+      this.tone('sine', 420, t + d, 0.3).connect(this.envelope(t + d, 0.002, 0.25, 0.03, out));
+    }
+    else if (name === 'tremble') {
+      // everything on the shelves begins to speak; under it something too large to hear
+      for (let i = 0; i < 46; i++) this.bell(84 + Math.floor(this.random() * 16), t + 0.3 + this.random() ** 1.4 * 6, 0.02 * this.random(), this.effects);
+      const o = this.tone('sine', 34, t, 9);
+      o.frequency.linearRampToValueAtTime(27, t + 7);
+      const g = this.envelope(t, 2.2, 0.5, 2.4, this.effects);
+      o.connect(g);
+      this.burst('brown', t + 0.2, 5, 0.5, this.filter('lowpass', 90), this.effects);
+    } else if (name === 'swirl') {
+      const f = this.filter('bandpass', 420, 0.8);
+      f.frequency.setValueAtTime(320, t);
+      f.frequency.linearRampToValueAtTime(1900, t + 2.2);
+      f.frequency.linearRampToValueAtTime(500, t + 5.5);
+      this.burst('white', t, 6.5, 0.2, f, this.effects);
+    } else if (name === 'eye') {
+      // the four chords once more, breathed: low strings of air when it finds you
+      this.pad([38, 45, 50, 57, 65], t, 0.05, 520, this.effects);
+      this.burst('white', t + 0.4, 2.6, 0.11, this.filter('bandpass', 340, 0.7), this.effects); // somebody breathes in, very near
+    } else if (name === 'smile') [62, 69, 77, 81, 86].forEach((n, i) => this.upright(n, t + i * 0.24, 0.2 - i * 0.02, this.effects));
+    else if (name === 'door') {
+      this.burst('white', t, 0.01, 0.5, this.filter('bandpass', 1700, 3), out);
+      const o = this.tone('sawtooth', 190, t + 0.15, 1.4);
+      o.frequency.linearRampToValueAtTime(260, t + 1.1);
+      o.connect(this.filter('bandpass', 900, 9)).connect(this.envelope(t + 0.2, 0.3, 0.05, 0.3, out));
+    } else if (name === 'voices') for (let i = 0; i < 9; i++) {
+      // people behind a wall: only the tune of the words comes through
+      const when = t + i * 0.27 + this.random() * 0.1;
+      const o = this.tone('sawtooth', (i % 5 < 3 ? 190 : 125) * (0.9 + this.random() * 0.25), when, 0.4);
+      o.connect(this.filter('lowpass', 460)).connect(this.envelope(when, 0.05, 0.1, 0.07, out));
+    }
+    else return false;
+    return true;
+  }
+  // --- end of Home ------------------------------------------------------------------------------
+
   // ------------------------------------------------------------ instruments
 
   /** An oud: a pair of gut strings a hair apart in pitch, plucked with a quill, over a deep wooden belly. */
@@ -652,6 +755,7 @@ export class GlobeAudio {
     out.connect(this.amp(strength, this.effects));
     if (['whale', 'tram', 'bus', 'car', 'hoof', 'flood', 'toll', 'stop'].includes(name)) out.connect(this.amp(0.8, this.echo));
     if (this.kingstonCue(name, t, out)) return;
+    if (this.homeCue(name, t, out)) return;
     switch (name) {
       case 'lamp': {
         const o = this.tone('sawtooth', 100, t, 1.1);

@@ -12,6 +12,7 @@ import { ChongqingWorld } from './worlds/chongqing';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
+import { HomeWorld } from './worlds/home';
 import { KingstonWorld } from './worlds/kingston/kingston';
 
 const params = new URLSearchParams(location.search);
@@ -35,7 +36,8 @@ function route(first: string | undefined): WorldSpec[] {
   const kingston: WorldSpec = { id: 'kingston', make: () => new KingstonWorld(), seconds: 56, engraving: 'The minute that would not pass' };
   const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
-  const places = [city, kingston, drowned, chongqing, egypt];
+  const home: WorldSpec = { id: 'home', make: () => new HomeWorld(), seconds: 64, engraving: 'The light left on for you' };
+  const places = [city, kingston, drowned, chongqing, egypt, home];
   const chosen = places.find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];
 }
