@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 
 /**
  * What the big screens show: sixteen adverts for things that only exist in this globe. All of them
@@ -25,7 +26,7 @@ const SANS = '"Avenir Next", "Gill Sans", "Trebuchet MS", sans-serif';
 const HEAVY = '"Avenir Next Condensed", "Arial Narrow", Impact, sans-serif';
 type G = CanvasRenderingContext2D;
 
-export function advertSheet(year: number): THREE.CanvasTexture {
+export async function advertSheet(year: number): Promise<THREE.CanvasTexture> {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 1024;
@@ -392,6 +393,7 @@ export function advertSheet(year: number): THREE.CanvasTexture {
     g.clip();
     draw[name](g);
     g.restore();
+    await breathe();
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

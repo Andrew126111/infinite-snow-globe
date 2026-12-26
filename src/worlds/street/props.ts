@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { breathe } from '../../core/slices';
 import { rng } from '../../core/math';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
@@ -49,6 +50,7 @@ export async function placed(
     inst.castShadow = inst.receiveShadow = true;
     group.add(inst);
   });
+  await breathe();
   return group;
 }
 
@@ -155,11 +157,11 @@ export async function clutter(scope: AssetScope, space: StreetSpace, drowned: bo
 }
 
 /** Bare trees with snow along every branch, overhead wires, traffic lights. */
-export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Group; far: THREE.Group; signals: THREE.Vector3[]; phase: N } {
+export async function ironwork(space: StreetSpace, drowned: boolean): Promise<{ core: THREE.Group; far: THREE.Group; signals: THREE.Vector3[]; phase: N }> {
   const random = rng(77);
   const phase = uniform(0);
   const signals: THREE.Vector3[] = [];
-  const build = (part: 'core' | 'far'): THREE.Group => {
+  const build = async (part: 'core' | 'far'): Promise<THREE.Group> => {
     const wood = new Mesher();
     const metal = new Mesher();
     const lens = new Mesher();
@@ -190,7 +192,10 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
     wood.oDir = metal.oDir = lens.oDir = [1, 0, 0];
     const from = part === 'core' ? STREET.core - 6 : -STREET.core - 5;
     const to = part === 'core' ? -STREET.core + 4 : -230;
-    for (const side of [-1, 1]) for (let z = from; z > to; z -= 13 + random() * 13) if (Math.abs(z - CROSSING.z) > 9) branch(new THREE.Vector3(side * 6.05, 0.1, z), new THREE.Vector3(0, 1, 0), 3.4 + random(), 0.12, 0);
+    for (const side of [-1, 1]) for (let z = from; z > to; z -= 13 + random() * 13) if (Math.abs(z - CROSSING.z) > 9) {
+      branch(new THREE.Vector3(side * 6.05, 0.1, z), new THREE.Vector3(0, 1, 0), 3.4 + random(), 0.12, 0);
+      await breathe();
+    }
     // tram wire and the spans that hold it; New York has had neither for a long time
     const z0 = part === 'core' ? 38 : -38;
     const z1 = part === 'core' ? -38 : STREET.zFar + 30;
@@ -225,11 +230,13 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
     });
     const iron = new THREE.MeshStandardNodeMaterial();
     space.finish(iron, { albedo: mix(vec3(0.022, 0.026, 0.026), drowned ? vec3(0.15, 0.16, 0.1) : vec3(0.76, 0.82, 0.9), cover), rough: float(0.5), far: part === 'far' });
+    await breathe();
     for (const [m, mat] of [[wood, bark], [metal, iron]] as const) {
       if (m.empty) continue;
-      const mesh = new THREE.Mesh(m.build(), mat);
+      const mesh = new THREE.Mesh(await m.build(), mat);
       mesh.castShadow = mesh.receiveShadow = true;
       g.add(mesh);
+      await breathe();
     }
     if (!lens.empty) {
       const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
@@ -243,12 +250,12 @@ export function ironwork(space: StreetSpace, drowned: boolean): { core: THREE.Gr
         const cells = noise(uv().mul(0.9)).a.mul(0.6).add(0.5);
         return vec4(c.mul(on.mul(drowned ? 0 : 9).add(0.05)).mul(cells).mul(smoothstep(1, 0.86, d)), 1);
       })();
-      g.add(new THREE.Mesh(lens.build(), m));
+      g.add(new THREE.Mesh(await lens.build(), m));
     }
     return g;
   };
-  const core = build('core');
-  const far = build('far');
+  const core = await build('core');
+  const far = await build('far');
   return { core, far, signals, phase };
 }
 
@@ -258,7 +265,7 @@ const attributeTag = (): N => attribute('tag', 'vec4');
  * An old tram with its lights on. The geometry stays at the origin; the vertex shader moves it, so
  * lamp light slides over the bodywork as it passes.
  */
-export function tram(space: StreetSpace, drowned: boolean): THREE.Group {
+export async function tram(space: StreetSpace, drowned: boolean): Promise<THREE.Group> {
   const g = new THREE.Group();
   const body = new Mesher();
   const cream = new Mesher();
@@ -343,6 +350,7 @@ export function tram(space: StreetSpace, drowned: boolean): THREE.Group {
     dark.rod([-7.6, 4.3, x * 0.8], [-6.6, 5.7, x * 0.9], 0.02, 5);
   }
   dark.rod([-6.6, 5.72, -0.6], [-6.6, 5.72, 0.6], 0.02, 5);
+  await breathe();
 
   const paint = (color: N, rough: number, reflectivity = 0.055): THREE.MeshStandardNodeMaterial => {
     const m = new THREE.MeshStandardNodeMaterial();
@@ -368,7 +376,7 @@ export function tram(space: StreetSpace, drowned: boolean): THREE.Group {
   })();
   mats.push([lamp, lit]);
   for (const [m, mat] of mats) {
-    const mesh = new THREE.Mesh(m.build(), mat);
+    const mesh = new THREE.Mesh(await m.build(), mat);
     mesh.frustumCulled = false;
     g.add(mesh);
   }

@@ -79,10 +79,13 @@ export class DrownedWorld implements World {
     const lampSets = await lamps(scope, space, true);
     const things = await clutter(scope, space, true);
     await ctx.breathe();
-    const iron = ironwork(space, true);
+    const iron = await ironwork(space, true);
     await ctx.breathe();
     scene.add(lampSets.core, things.core, iron.core, kelp(space, false, 150));
-    this.far.add(lampSets.far, things.far, iron.far, tram(space, true), kelp(space, true, 420));
+    await ctx.breathe();
+    this.far.add(lampSets.far, things.far, iron.far, await tram(space, true));
+    await ctx.breathe();
+    this.far.add(kelp(space, true, 420));
     await ctx.breathe();
     await this.whale.load(scope);
     await ctx.breathe();
@@ -91,6 +94,7 @@ export class DrownedWorld implements World {
     this.shoal = new Shoal(space, high.airParticles > 100000 ? 900 : high.airParticles > 20000 ? 520 : 240);
     this.bubbles = new Bubbles(space, VENTS);
     this.near.add(this.whale.group, this.shoal.mesh, this.bubbles.mesh, shafts(space, high.airParticles > 20000 ? 34 : 16));
+    await ctx.breathe();
 
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(DISC, DISC - 1.5, 5, 96, 1, true), new THREE.MeshStandardNodeMaterial({ color: 0x6b6b52, roughness: 1 }));
     plate.position.y = -2.45;
@@ -111,9 +115,10 @@ export class DrownedWorld implements World {
     this.air = new AirParticles(Math.round(high.airParticles * 0.6), space, true, (p) => vec3(0.075, 0.2, 0.19).mul(space.caustics().mul(0.25).add(0.7)).add(space.air(p).mul(0.5)));
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.03, 0.12, 0.12], (d, c) => mix(space.fogColor.mul(1.5), c.mul(vec3(0.35, 0.75, 0.7)), sstep(0.1, 0.9, d.y).mul(0.7).add(0.05)));
     scene.add(plate, moon, moon.target, this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
+    await ctx.breathe();
 
     if (ctx.card?.world === this.id) {
-      this.signs = new Signs(space, ctx.card.message || ctx.card.name, 9.6, 1.6);
+      this.signs = await Signs.create(space, ctx.card.message || ctx.card.name, 9.6, 1.6);
       this.signs.onCrumble = (at) => this.cue?.('letters', at, 1);
       scene.add(this.signs.group);
     }
