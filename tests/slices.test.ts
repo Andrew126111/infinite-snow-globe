@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { breathe, setSlice } from '../src/core/slices';
 
+let now = 1000;
+
 /** Does `total` ms of work in steps of 1 ms while frames take `frame` ms; counts the frames it needed. */
 async function load(total: number, frame: number): Promise<number> {
-  let now = 1000;
   let frames = 0;
   vi.stubGlobal('performance', { now: () => now });
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => {
