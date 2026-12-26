@@ -58,7 +58,7 @@ function niche(b: Batch, x: number, w: number, z: number, s: number, h: number, 
   b.box({ c: 0x4a1a10, rough: 0.9 }, w, h, 0.14, x, 0.2, z - s * 1.9);
   b.box({ c: 0x2a1410, rough: 0.9 }, w, 0.12, 2, x, 0.2, z - s * 0.95);
   const skin: Paint = { c: colour, rough: 0.8 };
-  const cloth: Paint = { c: 0x5f6b52, rough: 0.8 };
+  const cloth: Paint = { c: 0x343a2b, rough: 0.8 };
   b.place(x, 0.75, z - s * 1.05, s > 0 ? 0 : Math.PI, () => {
     b.box({ c: 0x46423a, rough: 0.9 }, 1.4, 0.5, 0.8, 0, -0.5, 0);
     for (const k of [-1, 1]) {
@@ -73,7 +73,7 @@ function niche(b: Batch, x: number, w: number, z: number, s: number, h: number, 
     // the cloth that flies in a ring round the shoulders
     for (let i = 0; i < 9; i++) {
       const [a, c] = [(i / 9) * 4.2 - 0.55, ((i + 1) / 9) * 4.2 - 0.55];
-      b.bar({ c: 0x8a5a34, rough: 0.8 }, [Math.cos(a) * 0.78, 2.05 + Math.sin(a) * 0.85, -0.2], [Math.cos(c) * 0.78, 2.05 + Math.sin(c) * 0.85, -0.2], 0.1, 0.05);
+      b.bar({ c: 0x4c3220, rough: 0.8 }, [Math.cos(a) * 0.78, 2.05 + Math.sin(a) * 0.85, -0.2], [Math.cos(c) * 0.78, 2.05 + Math.sin(c) * 0.85, -0.2], 0.1, 0.05);
     }
   }, scale);
   for (let i = 0; i < 13; i++) b.box(GREEN, (w / 13) * 0.55, 1.75, 0.07, x - w / 2 + ((i + 0.5) * w) / 13, 0.25, z);
@@ -83,18 +83,20 @@ function niche(b: Batch, x: number, w: number, z: number, s: number, h: number, 
 }
 
 /** Kaminarimon: one storey, a plain gable roof, and the great red lantern. */
-export function outerGate(b: Batch, p: Prints, art: Art): void {
+export async function outerGate(b: Batch, p: Prints, art: Art, breathe: () => Promise<void>): Promise<void> {
   const h = 6.75;
   const xs = [-5.1, -2.35, 2.35, 5.1];
   frame(b, xs, [-2.4, 0, 2.4], h, 0.36, (i) => i === 1, 1);
   for (const x of [-3.72, 3.72]) {
-    niche(b, x, 2.05, 2.4, 1, 5.3, 1.05, x < 0 ? 0x86a08c : 0x9a5a42);
-    niche(b, x, 2.05, -2.4, -1, 5.3, 1.0, 0x8a7348);
+    niche(b, x, 2.05, 2.4, 1, 5.3, 1.05, x < 0 ? 0x3f4d42 : 0x54301f);
+    niche(b, x, 2.05, -2.4, -1, 5.3, 1.0, 0x4a3b22);
   }
+  await breathe();
   for (const s of [-1, 1]) b.box(DEEP, 0.12, 5.4, 4.4, s * 2.35, 0.2, 0);
   b.box({ c: 0xb8ac94, rough: 0.9 }, 4.6, 0.1, 4.6, 0, h - 0.5, 0); // pale ceiling
   for (let i = 0; i < 6; i++) b.box(RED, 0.14, 0.18, 4.6, -2 + i * 0.8, h - 0.66, 0);
   roof(b, { w: 8.3, d: 5.5, y: 7.75, rise: 3.75, ridge: 8.3, hip: 0, lift: 0.5, tile: TILE, board: BOARD, edge: RED, gap: 0.36, wall: [5.4, 2.7], rafters: 0.36, tip: WHITE });
+  await breathe();
   b.box(WHITE, 10.4, 1.0, 0.12, 0, h + 0.25, 2.42);
   b.box(WHITE, 10.4, 1.0, 0.12, 0, h + 0.25, -2.42);
   // small lamps on the posts
@@ -159,7 +161,7 @@ export async function innerGate(b: Batch, p: Prints, art: Art, breathe: () => Pr
     const xs = [-10, -6.3, -2.3, 2.3, 6.3, 10];
     const h = 7.2;
     frame(b, xs, [-4, 0, 4], h, 0.42, (i) => i > 0 && i < 4, 1.15);
-    for (const x of [-8.15, 8.15]) niche(b, x, 3, 4, 1, 5.7, 1.62, 0xa04a30);
+    for (const x of [-8.15, 8.15]) niche(b, x, 3, 4, 1, 5.7, 1.62, 0x57291a);
     for (const s of [-1, 1]) b.box(DEEP, 0.16, 6, 7.6, s * 6.3, 0.2, 0);
     b.box({ c: 0xa8432a, rough: 0.85 }, 20, 0.12, 8, 0, h - 0.4, 0);
     await breathe();

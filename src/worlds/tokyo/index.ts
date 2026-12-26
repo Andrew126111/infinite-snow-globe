@@ -98,7 +98,7 @@ export class TokyoWorld implements World {
     const art = await paintSheet(sheet, breathe);
     const prints = new Prints();
     const temple = new Batch();
-    outerGate(temple, prints, art);
+    await outerGate(temple, prints, art, breathe);
     await breathe();
     await innerGate(temple, prints, art, breathe);
     await breathe();
@@ -138,7 +138,7 @@ export class TokyoWorld implements World {
     this.vapours = new Vapours(space, [...steam, ...breath]);
     near.add(redUmbrella(space, () => 0), this.vapours.mesh, this.snow.mesh, this.town.beyond);
 
-    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.12, 0.08, 0.05], (d, colour) => mix(space.haze(d), colour.mul(0.05), sstep(0.3, 0.85, d.y).mul(0.75)));
+    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.12, 0.08, 0.05], (d, colour) => mix(space.haze(d), colour.mul(0.018), sstep(0.3, 0.85, d.y).mul(0.75)));
     this.giant.mesh.scale.setScalar(1.6);
     scene.add(this.sky.group, this.litAir(), this.town.group, this.dragon.mesh, space.moon, this.giant.mesh, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);

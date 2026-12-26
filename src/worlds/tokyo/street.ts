@@ -183,12 +183,13 @@ function branches(b: Batch, random: () => number, x: number, y: number, z: numbe
 }
 
 /** Rows of paper lanterns on a frame, as people give them to the temple. */
-function rack(p: Prints, b: Batch, spots: readonly Spot[], x: number, z0: number, z1: number, turn: number, rows: number, y: number, t: Touchables, lit = 0.95): void {
+async function rack(p: Prints, b: Batch, spots: readonly Spot[], x: number, z0: number, z1: number, turn: number, rows: number, y: number, t: Touchables, breathe: () => Promise<void>, lit = 0.95): Promise<void> {
   const n = Math.floor(Math.abs(z1 - z0) / 0.62);
   const across = Math.abs(Math.sin(turn)) < 0.5; // runs along x instead of z
   const step = (z1 - z0) / n;
   for (let r = 0; r < rows; r++) {
     for (let i = 0; i < n; i++) {
+      if (i % 8 === 0) await breathe();
       const at = z0 + (i + 0.5) * step;
       const [px, pz] = across ? [at, x] : [x, at];
       const py = y + r * 0.86;
@@ -209,8 +210,9 @@ export const FAIR = [
   [-14.5, -232, 0], [-14.5, -236.6, 1], [-14.5, -241.2, 2], [-14.5, -245.8, 3], [-14.5, -250.4, 4], [-14.5, -255, 5],
   [15.6, -231.6, 3], [15.6, -236.2, 0], [15.6, -250.4, 1], [-15.5, -186, 1], [-15.5, -190.6, 0], [-15.5, -195.2, 4], [15.5, -186, 2], [15.5, -190.6, 5], [15.5, -195.2, 3],
 ] as const;
-function fair(b: Batch, p: Prints, art: Art, steam: Vapour[], t: Touchables): void {
+async function fair(b: Batch, p: Prints, art: Art, steam: Vapour[], t: Touchables, breathe: () => Promise<void>): Promise<void> {
   for (const [x, z, k] of FAIR) {
+    await breathe();
     const s = Math.sign(x);
     const turn = s < 0 ? Math.PI / 2 : -Math.PI / 2;
     const at = (inward: number): number => x + s * inward;
@@ -273,8 +275,8 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
   b.box({ c: 0xcfc6b2, rough: 0.9 }, 0.3, 2.3, w.from - w.to, w.x - 0.5, 0, mid);
   b.box({ c: 0x4a4e52, rough: 0.6, snow: 0.8 }, 0.8, 0.22, w.from - w.to + 0.3, w.x - 0.5, 2.3, mid);
   for (let z = w.from; z > w.to; z -= 8) b.box({ c: 0x4a3122, rough: 0.8 }, 0.36, 2.4, 0.2, w.x - 0.5, 0, z);
-  rack(p, b, art.wish, w.x + 0.05, w.from - 0.6, w.to + 0.6, Math.PI / 2, 3, 2.05, t);
-  for (let i = 0; i < 9; i++) bareTree(b, w.x - 3.6 - (i % 3) * 2.4, w.from - 3 - i * 6.2, 7 + (i % 4), 40 + i, false);
+  await rack(p, b, art.wish, w.x + 0.05, w.from - 0.6, w.to + 0.6, Math.PI / 2, 3, 2.05, t, breathe);
+  for (let i = 0; i < 9; i++) { bareTree(b, w.x - 3.6 - (i % 3) * 2.4, w.from - 3 - i * 6.2, 7 + (i % 4), 40 + i, false); await breathe(); }
 
   await breathe();
   // red posts with a cross beam where the lane crosses the street
@@ -296,16 +298,19 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
   await breathe();
   // beside both gates
   for (const x of [-12.6, 12.6]) {
-    rack(p, b, art.wish, HOZOMON.z + 6.5, x - 1.9, x + 1.9, 0, 4, 1.4, t);
+    await rack(p, b, art.wish, HOZOMON.z + 6.5, x - 1.9, x + 1.9, 0, 4, 1.4, t, breathe);
     greenery(b, x * 0.98, HOZOMON.z + 9.4, 1.35);
   }
-  for (const x of [-10.5, 10.5]) rack(p, b, art.wish, 4.6, x - 1.9, x + 1.9, 0, 3, 1.5, t);
+  for (const x of [-10.5, 10.5]) await rack(p, b, art.wish, 4.6, x - 1.9, x + 1.9, 0, 3, 1.5, t, breathe);
   for (const [x, z, h, i, weep] of [[-11, -200, 8, 1, true], [11.8, -201, 7, 2, true], [-24, -218, 10, 3, false], [23, -214, 11, 4, false], [30, -232, 9, 5, false], [-33, -246, 9, 6, true], [27, -262, 10, 7, false], [-24, -268, 8, 8, true], [38, -250, 12, 9, false], [-13.5, 13, 6, 10, false], [14, 12, 6.5, 11, false], [-40, -206, 10, 12, false], [44, -222, 11, 13, false]] as const) {
     bareTree(b, x, z, h, i, weep);
     await breathe();
   }
   await breathe();
-  fair(b, p, art, steam, t);
+  await fair(b, p, art, steam, t, breathe);
+  // two high rows of white lanterns lead across the yard to the hall
+  await rack(p, b, art.wish, -12.7, -227, -257, Math.PI / 2, 2, 3.75, t, breathe, 1.05);
+  await rack(p, b, art.wish, 12, -227, -249, -Math.PI / 2, 2, 3.75, t, breathe, 1.05);
   await breathe();
   wishes(b, p, art, -8.6, -246, 1.2, false);
   wishes(b, p, art, -8.2, -251, 1.3, false);
