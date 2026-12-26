@@ -149,7 +149,9 @@ export class KingstonWorld implements World {
     if (ctx.card?.world === this.id) {
       // hung over the crossing, one line behind the other
       this.signs = new Signs(space, ctx.card.message || ctx.card.name, 8.2, 0.35);
-      this.signs.group.position.set(-11.5, 0, 10.5);
+      // beside the library; on an upright screen there is no room beside it, so in front
+      if (innerHeight > innerWidth) this.signs.group.position.set(-5.5, 0, 9);
+      else this.signs.group.position.set(-11.5, 0, 10.5);
       this.signs.group.rotation.y = -0.38; // square to you as you come down
       this.signs.onCrumble = (at) => this.cue?.('letters', this.signs!.group.localToWorld(at.clone()), 1);
       this.core.add(this.signs.group);

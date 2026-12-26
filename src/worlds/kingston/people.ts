@@ -73,8 +73,8 @@ export class People {
       },
       // on the far side of the tower, seen from the belfry: the way down to the lake
       {
-        from: -212, to: -999,
-        crowd: await make(2027, 240, {
+        from: -238, to: -999,
+        crowd: await make(2027, 190, {
           sparklers: 0.3,
           paths: [loop(-262, -350, 2.6, 4.2, 1), loop(-262, -350, 20.8, 22, 1)],
           areas: [area(-272, 12, 26, 8, clock, 2.2), area(-300, 12, 22, 7, clock, 1), area(-275, 25.5, 22, 5, clock, 1.6), area(-296, -3.5, 30, 6, clock, 0.9), area(-322, 26, 18, 6, clock, 0.6)],
