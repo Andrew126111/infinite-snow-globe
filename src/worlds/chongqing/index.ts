@@ -104,19 +104,23 @@ export class ChongqingWorld implements World {
     const floor = await ground(space, scope, ctx.breathe);
     this.bed = await riverbed(space, ctx.breathe, low);
     this.plate = plate(space);
-    const wall = quay(space);
+    const wall = await quay(space, ctx.breathe);
     await ctx.breathe();
     const queue = cars(space);
+    await ctx.breathe();
     this.river = new River(space, low);
     await ctx.breathe();
     this.street = new Street(space);
+    await this.street.build(ctx.breathe);
     await ctx.breathe();
     const words = signs(space);
+    await ctx.breathe();
     this.mist = mistBanks(space, low);
     this.drift = new Drift(space, low ? 260 : 620, Math.round(quality.airParticles * 0.06));
     this.giant = new Giant(low ? 22 : 36, [0.16, 0.09, 0.035], (d, colour) => mix(space.haze(d), colour.mul(0.06), sstep(0.3, 0.85, d.y).mul(0.8)));
     this.giant.mesh.scale.setScalar(1.6);
 
+    await ctx.breathe();
     const umbrella = redUmbrella(space as unknown as EgyptSpace, () => 0);
     umbrella.position.set(23, groundAt(23, 26.6), 26.9);
     umbrella.rotation.y = 2.4;

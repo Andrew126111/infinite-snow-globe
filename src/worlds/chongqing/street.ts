@@ -23,23 +23,30 @@ export class Street {
   readonly lanterns: THREE.Vector3[] = [];
   /** pots with steam */
   readonly pots: THREE.Vector3[] = [];
-  private readonly gone: THREE.InstancedBufferAttribute;
+  private gone!: THREE.InstancedBufferAttribute;
   private readonly heat = uniform(new THREE.Vector4(0, -99, 0, 0));
   /** the boat that carries the next globe */
   readonly boat = new THREE.Group();
-  private readonly cargo: THREE.Mesh;
+  private cargo!: THREE.Mesh;
 
-  constructor(private readonly space: RiverSpace) {
+  constructor(private readonly space: RiverSpace) {}
+
+  async build(breathe: () => Promise<void>): Promise<void> {
+    const { space } = this;
     const m = new Mass();
-    this.stalls(m);
+    await this.stalls(m, breathe);
+    await breathe();
     this.terrace(m);
+    await breathe();
     this.carts(m);
+    await breathe();
     const wires = this.wires(m);
     const mesh = new THREE.Mesh(m.geometry(), space.painted());
     mesh.name = 'stalls';
     this.gone = new THREE.InstancedBufferAttribute(new Float32Array(this.lanterns.length).fill(99), 1);
     this.gone.setUsage(THREE.DynamicDrawUsage);
     this.group.add(mesh, this.hanging(wires), this.steam());
+    await breathe();
     const hull = new THREE.Mesh(woodenBoat(), space.painted());
     hull.name = 'berth boat';
     this.cargo = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), this.glassBall());
@@ -90,11 +97,12 @@ export class Street {
     }
   }
 
-  private stalls(m: Mass): void {
+  private async stalls(m: Mass, breathe: () => Promise<void>): Promise<void> {
     // each stall stands on its own level floor beside the steps, against the wall
     const list = [[-1, -4.6, 0], [1, -6.6, 1], [-1, -10.2, 2], [1, -13, 0], [-1, -16.4, 1], [1, -18.8, 2], [-1, -21.6, 0]] as const;
     const random = rng(23);
     for (const [side, z, kind] of list) {
+      await breathe();
       const wall = side < 0 ? STAIR.x0 : STAIR.x1;
       const y = stairAt(z - 1, true) + 0.16;
       const x = (d: number): number => wall - side * d; // d metres out from the wall

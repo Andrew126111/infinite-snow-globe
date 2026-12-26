@@ -163,7 +163,7 @@ export function plate(space: RiverSpace): THREE.Mesh {
 }
 
 /** Quay wall, columns under the road, parapet, lamps, trees and rock: everything hard that does not move. */
-export function quay(space: RiverSpace): THREE.Group {
+export async function quay(space: RiverSpace, breathe: () => Promise<void>): Promise<THREE.Group> {
   const group = new THREE.Group();
   const m = new Mass();
   const y = 0.14, e = ROAD.edge;
@@ -182,7 +182,11 @@ export function quay(space: RiverSpace): THREE.Group {
     for (let x = x0; x < x1; x += 3) m.box(STONE, x - 0.12, y, e - 0.2, x + 0.12, y + 1.2, e + 0.05, 'b');
     for (let x = x0; x < x1; x += 0.25) if (Math.abs(x) < 90) m.box(IRON, x - 0.012, y + 0.16, e - 0.09, x + 0.012, y + 1.04, e - 0.05, 'tb');
   };
-  posts(-290, 290);
+  for (let x = -290; x < 290; x += 145) {
+    posts(x, x + 145);
+    await breathe();
+  }
+  await breathe();
   // street lamps with two arms
   for (let x = -276; x <= 276; x += 23) {
     const z = 19.6;
@@ -192,6 +196,7 @@ export function quay(space: RiverSpace): THREE.Group {
       m.box(WARM, x - 0.12, y + 7.66, z + s * 1.7 - 0.32, x + 0.12, y + 7.74, z + s * 1.7 + 0.32);
     }
   }
+  await breathe();
   // the terrace: beams, a balustrade with a gap where boats land
   const T = TERRACE;
   m.box(TIMBER, T.x0, T.y - 0.5, T.z1 - 0.02, T.x1, T.y + 0.02, T.z1 + 0.18);
@@ -215,6 +220,7 @@ export function quay(space: RiverSpace): THREE.Group {
     for (const [z0, z1] of [[STAIR.foot, a], [b, STAIR.head]] as const) m.bar(IRON, [x, stairAt(z0, true) + 0.95, z0], [x, stairAt(z1, true) + 0.95, z1], 0.05);
     for (let z = STAIR.foot; z > STAIR.head; z -= 1.6) m.bar(IRON, [x, stairAt(z, true), z], [x, stairAt(z, true) + 0.95, z], 0.035);
   }
+  await breathe();
   // the cliff on both sides of the houses: rock, earth, old retaining walls
   for (const [x0, x1] of [[99, 300], [-300, -92]] as const) {
     const g = new THREE.PlaneGeometry(x1 - x0, 1, 64, 18);
@@ -226,6 +232,7 @@ export function quay(space: RiverSpace): THREE.Group {
     g.computeVertexNormals();
     m.add({ color: 0x4b4638 }, g, 0, 0, 0);
   }
+  await breathe();
   // paths through the trees, with small lamps
   for (const [x0, y0, x1, y1] of [[104, 2, 148, 15], [148, 15, 118, 29], [118, 29, 160, 44], [196, 3, 250, 18], [250, 18, 206, 33], [206, 33, 262, 45], [-118, 4, -168, 20], [-168, 20, -128, 34]] as const) {
     const n = 9;
@@ -247,6 +254,7 @@ export function quay(space: RiverSpace): THREE.Group {
   })();
   mesh.name = 'quay';
   mesh.frustumCulled = false;
+  await breathe();
   group.add(mesh, trees(space));
   return group;
 }
@@ -282,7 +290,7 @@ function trees(space: RiverSpace): THREE.Mesh {
     const leaf = noise(c.mul(0.85).add(varying(own).mul(7))).a;
     Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.92));
     const p = varying(a.xyz);
-    const lit = space.gold.mul(space.hillside(p, vec3(0, 0.3, -0.9))).mul(0.55).add(vec3(0.045, 0.055, 0.065)).add(space.throughWater(p, vec3(0, 1, 0)).mul(0.6));
+    const lit = space.gold.mul(space.hillside(p, vec3(0, 0.3, -0.9))).mul(0.55).add(vec3(0.045, 0.055, 0.065)).add(space.throughWater(p, vec3(0, 1, 0)).mul(0.6)).add(space.gold.mul(noise(p.xz.div(29)).r.mul(0.5)));
     return lit.mul(mix(vec3(0.12, 0.17, 0.05), vec3(0.24, 0.24, 0.08), varying(own))).mul(leaf.mul(-1.3).add(1.35)).mul(3.4);
   })();
   const mesh = new THREE.Mesh(g, m);
@@ -340,7 +348,7 @@ export function cars(space: RiverSpace): THREE.Mesh {
   const random = rng(7);
   const spots: [number, number, number][] = [];
   for (const z of [7.3, 10.6])
-    for (let x = -210; x < 230; x += 5.6 + random() * 4) if (Math.abs(x - 36.8) > 6.5) spots.push([x, z + (random() - 0.5) * 0.4, random()]);
+    for (let x = -210; x < 230; x += 5.6 + random() * 4) if (Math.abs(x - 34.5) > 11) spots.push([x, z + (random() - 0.5) * 0.4, random()]);
   const mat = space.painted();
   const tag = varying(attribute('tag', 'vec4'));
   const own = varying(attribute('coat', 'vec3'));
