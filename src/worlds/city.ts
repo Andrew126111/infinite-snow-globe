@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { clamp, lerp, Rail, smoothstep, type Pose } from '../core/math';
+import { lerp, Rail, smoothstep } from '../core/math';
 import { type N, dot, float, max, mix, normalize, positionLocal, pow, smoothstep as sstep, uniform, vec2, vec3 } from '../core/tsl';
 import { AssetScope, disposeTree } from '../materials/assets';
 import { noise } from '../materials/noise';
 import { Giant } from './giant';
-import { apartment, roomGlobe } from './street/apartment';
+import { apartment, roomGlobe, windowInView } from './street/apartment';
 import type { StreetPlan } from './street/buildings';
 import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
+import { Moonlight, patchFor } from './street/moonlight';
 import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents } from './street/props';
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
@@ -175,6 +176,8 @@ export class CityWorld implements World {
     moon.shadow.bias = -0.0012;
     moon.shadow.normalBias = 0.06;
     moon.shadow.radius = 3;
+    moon.intensity = 0.62;
+    this.moonlight = new Moonlight(moon, new THREE.Vector3(55, 92, -62));
     scene.add(moon, moon.target);
 
     this.sky = skyDome((d) => this.skyColor(d), space.presence.mul(2).min(1));
@@ -186,6 +189,9 @@ export class CityWorld implements World {
     await ctx.breathe();
 
     this.room = await apartment(ctx, scope, space.time, newYear(new Date()));
+    scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) this.street.push(o);
+    });
     this.far.add(this.room.group);
   }
   private blizzard!: THREE.Mesh;
@@ -270,7 +276,10 @@ export class CityWorld implements World {
     this.steamBoost.value = this.touch.steam;
 
     this.air.update(dt, f.pose.pos);
-    this.follow(f.pose, p);
+    const bus = p >= 1 && this.tramZ < STREET.zNear ? [this.tramZ] : [];
+    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), bus, `${this.far.visible} ${this.near.visible} ${this.roomShown} ${fold > 0 ? f.time : ''}`);
+    // a shadow that still has to be drawn needs the houses that throw it
+    this.showStreet(p < 1 || windowInView(f.pose) || this.moonlight.due);
     this.room.lamp.intensity = 3.9 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
   }
 
@@ -287,7 +296,7 @@ export class CityWorld implements World {
     // they get louder with every number; at midnight the wave starts just ahead of you
     if (left === 0 && this.since < 0) this.people.cheerFrom(f.pose.pos.z - 14);
     const cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
-    this.people.update(dt, this.space.time.value as number, f.pose.pos, f.presence, cheer, f.calm);
+    if (this.streetShown) this.people.update(dt, this.space.time.value as number, f.pose.pos, f.presence, cheer, f.calm);
     this.space.litter.value = f.presence * (0.1 + 0.3 * smoothstep(0.1, 0.3, t) + 0.35 * smoothstep(0, 6, this.since));
     this.since = left === 0 ? (this.since < 0 ? 0 : this.since + dt) : -1;
     // the room's window is all you see at the end, so the street may go quiet by then
@@ -370,14 +379,18 @@ export class CityWorld implements World {
     });
   }
 
-  /** Keeps the moon's shadow map around the part of the street you can see. */
-  private follow(pose: Pose, presence: number): void {
-    const moon = this.space.moon;
-    const z = presence < 1 ? 0 : clamp(pose.pos.z - 24, STREET.zFar, 40);
-    const snap = 104 / moon.shadow.mapSize.x;
-    moon.target.position.set(0, 0, Math.round(z / snap) * snap);
-    moon.position.copy(moon.target.position).add(new THREE.Vector3(55, 92, -62));
-    moon.intensity = 0.62;
+  private moonlight!: Moonlight;
+  /** everything that is not the room */
+  private readonly street: THREE.Object3D[] = [];
+  private streetShown = true;
+  /** At the desk your back is to the window: then nobody sees the street, and it need not be drawn. */
+  private showStreet(on: boolean): void {
+    if (on === this.streetShown) return;
+    this.streetShown = on;
+    for (const o of this.street) {
+      if (on) o.layers.enable(0);
+      else o.layers.disable(0);
+    }
   }
 
   dispose(): void {
