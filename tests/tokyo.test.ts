@@ -73,6 +73,6 @@ describe('the folded dragon', () => {
   });
 });
 
-it('the new place stands at the end of the list in links', () => {
-  expect(SHARE_WORLDS[4]).toBe('tokyo');
+it('links keep every place at its number', () => {
+  expect(SHARE_WORLDS.slice(0, 6)).toEqual(['city', 'drowned', 'egypt', 'chongqing', 'kingston', 'tokyo']);
 });

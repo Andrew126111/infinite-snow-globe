@@ -15,6 +15,14 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 | ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
 | **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
 
+![A glowing paper dragon flying low over a market street packed with people](docs/dragon.jpg)
+
+**Asakusa, Tokyo.** A paper dragon leaves its poster at the first temple bell of the year.
+
+![Fireworks hanging motionless over a snowy avenue full of people, beside a limestone hall](docs/kingston.jpg)
+
+**Kingston.** The clock strikes twelve and time stops, with the fireworks still in the air.
+
 ![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg)
 
 **Chongqing.** At midnight the river leaves its bed and flows over the roofs.
@@ -81,6 +89,10 @@ New York is modelled on Times Square. [`REFERENCE.md`](src/worlds/newyork/REFERE
 The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose is worked out from the time, so they freeze and move on with everything else. New York has one crowd for each stretch of the street, and only the stretches near you are drawn. The fireworks ([`fireworks/`](src/worlds/fireworks)) are written down in advance, so the same moment always gives the same sky, forwards or backwards. Their sound arrives late, at 343 metres per second.
 
 The drowned city is the same generator with water, silt, kelp and light from above.
+
+Tokyo ([`tokyo/`](src/worlds/tokyo)) follows the real way from Kaminarimon along Nakamise to Sensō-ji. Its [REFERENCE.md](src/worlds/tokyo/REFERENCE.md) says what is measured, estimated and invented. The dragon unfolds crease by crease and leaves a dragon-shaped blank on the poster.
+
+Kingston ([`kingston/`](src/worlds/kingston)) is University Avenue at Queen's University, from Stauffer Library to Grant Hall. Its [REFERENCE.md](src/worlds/kingston/REFERENCE.md) says what is measured, estimated and invented. One clock drives the snow, the crowd, the banners and the fireworks, so all of them can stop on the same stroke.
 
 Chongqing ([`chongqing/`](src/worlds/chongqing)) is the stilt houses of Hongyadong and the river below them. Its [REFERENCE.md](src/worlds/chongqing/REFERENCE.md) says what is measured, estimated and invented. The river has one shape that travels from its bed to the sky, so its boats and lanterns go with it.
 
