@@ -58,7 +58,7 @@ const PARTS: readonly Part[] = [
       { centre: [-8.5, -234], size: [8.5, 14], facing: [-57, -229], weight: 1.3 },
       { centre: [-9, -250], size: [7.5, 14], facing: [0, -300], weight: 1.3 }, { centre: [-38, -228], size: [18, 20], facing: [-57, -229], weight: 0.6 },
       { centre: [-3.4, -256.5], size: [5, 9], facing: [1.2, -258], weight: 1.5 }, { centre: [5.8, -260.5], size: [5, 6], facing: [1.2, -258], weight: 1.5 },
-      { centre: [10.4, -254.5], size: [6, 7], facing: [0, -300], weight: 1.2 }, { centre: [-5, -243], size: [5, 9], facing: [-57, -229], weight: 1 },
+      { centre: [12.4, -254], size: [3.6, 8], facing: [0, -300], weight: 1.2 }, { centre: [-5, -243], size: [5, 9], facing: [-57, -229], weight: 1 },
     ],
   },
   { // the queue on and before the stairs

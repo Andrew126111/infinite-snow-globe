@@ -2,8 +2,8 @@ import * as THREE from 'three/webgpu';
 import { type N, abs, float, fract, mix, positionGeometry, smoothstep, vec3 } from '../../core/tsl';
 import type { TokyoSpace } from './space';
 
-/** Where somebody stands under a red umbrella: beside the way to the hall, just before the lit stairs. */
-export const UMBRELLA = { x: -6.8, z: -276 } as const;
+/** Where somebody stands under a red umbrella: alone in the open part of the yard, between the smoke and the water. */
+export const UMBRELLA = { x: 7.4, z: -253.2 } as const;
 
 /** One small person in a long coat, with a red umbrella in the lightest of snowfalls. Every world has one. */
 export function redUmbrella(space: TokyoSpace, ground: (x: number, z: number) => number): THREE.Group {

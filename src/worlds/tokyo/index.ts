@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { clamp, Rail, smoothstep } from '../../core/math';
-import { type N, mix, positionWorld, smoothstep as sstep, vec3, vec4 } from '../../core/tsl';
+import { type N, mix, positionWorld, smoothstep as sstep, uniform, vec3, vec4 } from '../../core/tsl';
 import { AssetScope, disposeTree } from '../../materials/assets';
 import { GLOW } from '../../materials/glow';
 import { nightAmbience } from '../city';
@@ -83,6 +83,7 @@ export class TokyoWorld implements World {
   private vapours!: Vapours;
   private signs: Signs | null = null;
   private struck = -1;
+  private readonly clear = uniform(1);
 
   async preload(ctx: WorldContext): Promise<void> {
     const { scene, scope, space, near } = this;
@@ -140,6 +141,9 @@ export class TokyoWorld implements World {
 
     this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.12, 0.08, 0.05], (d, colour) => mix(space.haze(d), colour.mul(0.018), sstep(0.3, 0.85, d.y).mul(0.75)));
     this.giant.mesh.scale.setScalar(1.6);
+    // lamp light on the glass far above: it steps back where the dragon has the sky
+    const above = this.giant.mesh.material as THREE.MeshBasicNodeMaterial;
+    above.colorNode = (above.colorNode as N).mul(this.clear);
     scene.add(this.sky.group, this.litAir(), this.town.group, this.dragon.mesh, space.moon, this.giant.mesh, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
   }
@@ -212,6 +216,7 @@ export class TokyoWorld implements World {
     this.town.beyond.visible = f.t < 0.975; // bent over the stall you no longer see the far city
     this.sky.group.visible = p > 0.01;
     this.sky.follow(photo ? this.probe : f.pose.pos, photo ? SKY_NEAR : SKY);
+    this.clear.value = 1 - 0.85 * smoothstep(0.2, 0.3, f.t);
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.04, 0.16, f.t));
     this.giant.mesh.position.copy(photo ? this.probe : f.pose.pos);
     this.snow.update(f.simDt, f.pose.pos, f.storm);

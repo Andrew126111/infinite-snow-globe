@@ -77,6 +77,9 @@ async function row(b: Batch, p: Prints, art: Art, r: Row, index: number, t: Touc
     // the gable end glows with the street's name
     p.sign(s < 0 ? art.nakaL : art.nakaR, 1.7, 0.76, x(1.6), 2.95, z + d * (d > 0 ? -0.12 : 0.12) + d * 0.2, d > 0 ? 0 : Math.PI, 0.9);
   }
+  // the end wall towards you: papers for the new year, crates and a bench
+  for (const [i, inward] of [0.9, 1.75, 3.6].entries()) p.sign([art.post[index % 4]!, art.spring, art.post[(index + 2) % 4]!][i]!, 0.52, i === 1 ? 1.5 : 1.15, x(inward), 1.72, r.from + 0.03, 0, 0.16);
+  for (let i = 0; i < 5; i++) b.box({ c: [0xa9855a, 0x8a6a45, 0x9b8f7a][i % 3]!, rough: 0.9 }, 0.55 + (i % 2) * 0.12, 0.36, 0.5, x(2.7 + (i % 3) * 0.68), i > 2 ? 0.36 : 0, r.from + 0.34);
   for (let i = 0; i < n; i++) {
     await breathe();
     const z = r.from - (i + 0.5) * bay;
@@ -85,7 +88,7 @@ async function row(b: Batch, p: Prints, art: Art, r: Row, index: number, t: Touc
     for (const e of [-1, 1]) b.box(RED, 0.13, 2.55, 0.13, x(0.1), 0, z + (e * bay) / 2);
     p.sign(art.shops[(index * 5 + i * 7) % art.shops.length]!, bay - 0.62, 0.74, x(-0.18), 2.98, z + s * 0.24, turn, 1.35);
     p.sign(art.corner, 0.5, 0.5, x(-0.185), 2.98, z - s * (bay / 2 - 0.3), turn, 1.1);
-    b.box(DARK, 4.5, 2.5, 0.08, x(2.5), 0, z + bay / 2);
+    if (i) b.box(DARK, 4.5, 2.5, 0.08, x(2.5), 0, z + bay / 2);
     if (closed) {
       p.sign(art.shutter[i % 2]!, bay - 0.2, 2.4, x(0.12), 1.28, z, turn, 0.03);
       continue;
@@ -310,7 +313,7 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
   await fair(b, p, art, steam, t, breathe);
   // two high rows of white lanterns lead across the yard to the hall
   await rack(p, b, art.wish, -12.7, -227, -257, Math.PI / 2, 2, 3.75, t, breathe, 1.05);
-  await rack(p, b, art.wish, 12, -227, -249, -Math.PI / 2, 2, 3.75, t, breathe, 1.05);
+  await rack(p, b, art.wish, 12, -227, -238.5, -Math.PI / 2, 2, 3.75, t, breathe, 1.05);
   await breathe();
   wishes(b, p, art, -8.6, -246, 1.2, false);
   wishes(b, p, art, -8.2, -251, 1.3, false);
