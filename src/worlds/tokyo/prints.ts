@@ -131,7 +131,7 @@ export class Prints {
     })();
     const c = texture(map, uv()).rgb.toVar();
     const flicker = noise(vec2(hang.x.mul(0.37).add(space.time.mul(0.045)), hang.z.mul(0.19))).r.sub(0.5).mul(0.3).mul(space.calm.oneMinus()).add(1);
-    const bright = touched(hang.xyz, touches, false).x.mul(hang.w);
+    const bright = Fn(() => touched(hang.xyz, touches, false).x)().mul(hang.w);
     const paper = noise(positionWorld.xy.mul(1.9).add(positionWorld.zx.mul(1.3))).g.mul(0.35).add(0.82);
     const lit = attribute('lit', 'float');
     space.finish(m, { albedo: c.mul(paper).mul(0.8), rough: float(0.78), extra: c.mul(lit).mul(mix(float(1), flicker, hang.w.min(1))).mul(bright.mul(0.9).add(1)).mul(vec3(1, 0.88, 0.68)).mul(paper) });

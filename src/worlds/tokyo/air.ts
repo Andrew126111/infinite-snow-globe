@@ -61,9 +61,9 @@ export class Vapours {
       own.push(i / EACH[v.kind], (v.x * 7.3 + v.z * 3.1 + i * 0.37) % 1);
     }
     const g = new THREE.PlaneGeometry(1, 1);
-    g.setAttribute('from', new THREE.InstancedBufferAttribute(new Float32Array(from), 4));
+    g.setAttribute('rises', new THREE.InstancedBufferAttribute(new Float32Array(from), 4));
     g.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array(own), 2));
-    const f = attribute('from', 'vec4');
+    const f = attribute('rises', 'vec4');
     const o = attribute('own', 'vec2');
     const breath = step(f.w, 0.5);
     const incense = step(1.5, f.w);
