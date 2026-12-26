@@ -8,9 +8,9 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 
 | | |
 | --- | --- |
-| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A crowd fills a snowy street below a tower that shows 2027, with fireworks above it](docs/newyork.jpg) |
+| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A crowd fills a snowy square between big lit signs, below a tower of screens that shows 2027](docs/newyork.jpg) |
 | **The dive.** Every shard bends and splits the light of the city behind it. | **New York.** You are the clock: the seconds only pass while you walk. |
-| ![The street curls up overhead, with its crowd still standing on it](docs/fold.jpg) | ![A room with a lit tree, a bookcase, a paper banner and a snow globe on the desk](docs/room.jpg) |
+| ![The street curls up overhead, with its crowd and its lit signs still standing on it](docs/fold.jpg) | ![A room with a lit tree, a bookcase, a paper banner and a snow globe on the desk](docs/room.jpg) |
 | **The last second.** Everything stops, and the street folds up into the sky. | **The way out.** Through an open window, to the next globe. |
 | ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
 | **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
@@ -71,6 +71,8 @@ Snow in the globe is a compute shader ([`flakes.ts`](src/globe/flakes.ts)). The 
 When you break the glass, the part of the city that did not fit in the globe rises out of the snow, house by house.
 
 The street folds in the vertex shader. Lighting is worked out with the *unfolded* positions, so a lamp keeps lighting its own bit of pavement while both hang above you. The countdown is a function of how far you have walked ([`midnight.ts`](src/worlds/newyork/midnight.ts)). At "1" the world's clock almost stops. Snow, confetti and steam are all formulas of that clock, so they hang in the air and can be walked through. Midnight strikes when the street lies flat again.
+
+New York is modelled on Times Square. [`REFERENCE.md`](src/worlds/newyork/REFERENCE.md) lists what is measured, what is estimated from photographs and what is made up. Every advert on the screens is invented.
 
 The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose is worked out from the time, so they freeze and move on with everything else. New York has one crowd for each stretch of the street, and only the stretches near you are drawn. The fireworks ([`fireworks/`](src/worlds/fireworks)) are written down in advance, so the same moment always gives the same sky, forwards or backwards. Their sound arrives late, at 343 metres per second.
 

@@ -22,7 +22,7 @@ describe('the big screens', () => {
     expect(walls.some((s) => spans(s, 1, landings[0]!.z))).toBe(false);
   });
   it('stay low enough for the street to fold over', () => {
-    for (const s of screens) expect(s.at[1] + s.h / 2).toBeLessThan(60);
+    for (const s of screens.filter((x) => x.on !== 'tower')) expect(s.at[1] + s.h / 2).toBeLessThan(36);
   });
   it('leave the countdown board free', () => {
     for (const s of screens.filter((x) => x.on === 'tower' && x.at[2] > TOWER.z + TOWER.d / 2)) expect(s.at[1] - s.h / 2 > 22 || s.at[1] + s.h / 2 < 17.2).toBe(true);

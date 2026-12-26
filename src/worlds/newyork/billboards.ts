@@ -19,6 +19,9 @@ const TO = TOWER.z - 14;
 /** Screens are cut into this many tiles each way. A big rectangle does not stay flat when the street folds, and its box must bend with it. */
 const TILES = 6;
 
+/** The street curls round a line 37 m above it. Whatever reaches past that line turns inside out, so roof signs end below it. */
+const LOW = 35.6;
+
 /** The front of the tower, from bottom to top; the countdown board has the gap between the first two. */
 export const TOWER_SCREENS: readonly { y0: number; y1: number }[] = [{ y0: 11.0, y1: 16.7 }, { y0: 22.5, y1: 38.7 }, { y0: 39.1, y1: 43.6 }];
 
@@ -33,7 +36,7 @@ export function planScreens(plan: Pick<StreetPlan, 'buildings' | 'landings'>): S
   const used: { ad: Advert; side: number; z: number; slot: number }[] = [];
   const pick = (from: readonly Advert[], side: number, z: number): readonly [Advert, Advert] => {
     const best = (slot: number, not?: Advert): Advert => {
-      const far = (ad: Advert): number => Math.min(400, ...used.filter((o) => o.ad === ad).map((o) => Math.abs(o.z - z) + (o.side === side ? 0 : 3) + (o.slot === slot ? 0 : 14)));
+      const far = (ad: Advert): number => Math.min(400, ...used.filter((o) => o.ad === ad).map((o) => Math.abs(o.z - z) + (o.side === side ? 0 : 3) + (o.slot === slot ? 0 : 2)));
       const ad = from.filter((o) => o !== not).reduce((a, b) => (far(b) > far(a) + 0.01 ? b : a));
       used.push({ ad, side, z, slot });
       return ad;
@@ -69,7 +72,7 @@ export function planScreens(plan: Pick<StreetPlan, 'buildings' | 'landings'>): S
     }
     if (!flightPath && n % 2 === 0) out.push({ at: [b.side * (STREET.front - 1.3), 11.4, b.z1 - 0.7], w: 2.4, h: 5.1, turn: 0, shows: nextTall(), power: 1.05, on: 'blade' });
     if (!hero && n % 2 === (b.side < 0 ? 0 : 1)) {
-      const h = 11 + random() * 8;
+      const h = Math.min(11 + random() * 8, LOW - b.height - 1.6);
       const w = Math.min(h * 0.53, 9);
       out.push({ at: [b.side * (STREET.front + 0.9 + w / 2), b.height + 1.6 + h / 2, mid + 1], w, h, turn: -b.side * 0.32, shows: nextTall(), power: 1.1, on: 'roof' });
     } else if (!hero && random() < 0.6) {
