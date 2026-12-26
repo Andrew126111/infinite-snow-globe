@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { clamp, Rail, smoothstep, type Pose } from '../core/math';
+import { Rail, smoothstep } from '../core/math';
 import { type N, float, mix, smoothstep as sstep, vec3 } from '../core/tsl';
 import { AssetScope, disposeTree } from '../materials/assets';
 import { nightAmbience } from './city';
@@ -9,6 +9,7 @@ import { Whale } from './sea/whale';
 import type { StreetPlan } from './street/buildings';
 import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
+import { Moonlight, patchFor } from './street/moonlight';
 import { AirParticles, clutter, ironwork, lamps, skyDome, tram } from './street/props';
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
@@ -110,6 +111,8 @@ export class DrownedWorld implements World {
     moon.shadow.bias = -0.0012;
     moon.shadow.normalBias = 0.06;
     moon.shadow.radius = 6;
+    moon.intensity = 1.9;
+    this.moonlight = new Moonlight(moon, MOON.clone().multiplyScalar(120));
 
     this.sky = skyDome((d) => surfaceFromBelow(d, space.time, space.fogColor), space.presence.mul(2).min(1));
     this.air = new AirParticles(Math.round(high.airParticles * 0.6), space, true, (p) => vec3(0.075, 0.2, 0.19).mul(space.caustics().mul(0.25).add(0.7)).add(space.air(p).mul(0.5)));
@@ -161,7 +164,7 @@ export class DrownedWorld implements World {
     this.touch.update(f.simDt, f.calm);
     this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.air.update(f.simDt, f.pose.pos);
-    this.follow(f.pose, p);
+    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), p >= 1 && this.whale.group.visible ? [this.whale.centre.z] : [], `${this.far.visible} ${this.near.visible}`);
     if (p < 1) return;
     this.shoal.update(f.simDt, f.pose.pos);
     this.bubbles.update(f.simDt);
@@ -174,14 +177,7 @@ export class DrownedWorld implements World {
     }
   }
 
-  private follow(pose: Pose, presence: number): void {
-    const { moon } = this.space;
-    const z = presence < 1 ? 0 : clamp(pose.pos.z - 24, STREET.zFar, 40);
-    const snap = 104 / moon.shadow.mapSize.x;
-    moon.target.position.set(0, 0, Math.round(z / snap) * snap);
-    moon.position.copy(moon.target.position).addScaledVector(MOON, 120);
-    moon.intensity = 1.9;
-  }
+  private moonlight!: Moonlight;
 
   /** Is the pointer on something round, given its centre and size in metres? */
   private over(t: Tap, at: THREE.Vector3, size: number): boolean {
