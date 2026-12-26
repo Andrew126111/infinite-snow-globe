@@ -94,15 +94,15 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   // shop windows on the ground floor: shelves, things on them, posts between
   const things = noise(floor(vec2(across.mul(4.5), p.y.mul(3.2))).add(seed.mul(83)).add(0.5).div(256)).b;
   const shelf = things.mul(0.95).add(0.12).mul(smoothstep(0.1, 0.16, fract(p.y.mul(1.6)))).mul(smoothstep(0.02, 0.05, abs(fract(across.div(1.3)).sub(0.5))));
-  const shopLight = shop.mul(roof.oneMinus()).mul(smoothstep(0.25, 0.4, p.y)).mul(smoothstep(3.2, 2.7, p.y)).mul(vec3(1, 0.77, 0.52)).mul(shelf).mul(0.62);
+  const shopLight = shop.mul(roof.oneMinus()).mul(smoothstep(0.25, 0.4, p.y)).mul(smoothstep(3.2, 2.7, p.y)).mul(vec3(1, 0.77, 0.52)).mul(shelf).mul(0.95);
   const stain = noise(vec2(across.mul(0.06).add(seed.mul(9)), p.y.mul(0.012))).g.mul(0.5).add(0.62);
   const wall = mix(mix(vec3(0.32, 0.31, 0.3), vec3(0.4, 0.34, 0.27), step(0.6, kind)), vec3(0.22, 0.17, 0.15), step(0.85, kind)).mul(fract(seed.mul(5.7)).mul(0.6).add(0.5));
   const ledge = smoothstep(0.05, 0.02, q.y).add(smoothstep(0.95, 0.98, q.y)).mul(sharp).mul(0.35);
   const rim = min(p.x.add(size.x.mul(0.5)), min(size.x.mul(0.5).sub(p.x), min(p.z.add(size.y.mul(0.5)), size.y.mul(0.5).sub(p.z))));
   const top = mix(vec3(0.13, 0.13, 0.14).mul(noise(p.xz.mul(0.05).add(seed)).r.add(0.5)), vec3(0.3), smoothstep(0.35, 0.3, rim));
-  const albedo = mix(mix(wall.mul(stain).mul(ledge.oneMinus()), vec3(0.05, 0.055, 0.065), panes.mul(sharp)), mix(top, vec3(0.62, 0.66, 0.72), space.dusted(positionWorld, vec3(0, 1, 0), float(0.55)).mul(0.7)), roof);
+  const albedo = mix(mix(wall.mul(stain).mul(ledge.oneMinus()), vec3(0.05, 0.055, 0.065), panes.mul(sharp)), mix(top, vec3(0.64, 0.62, 0.6), space.dusted(positionWorld, vec3(0, 1, 0), float(0.55)).mul(0.7)), roof);
   // the glow of the streets climbs up the walls
-  const street = vec3(1, 0.66, 0.4).mul(smoothstep(17, 0, positionWorld.y)).mul(0.14).mul(roof.oneMinus()).add(vec3(0.011, 0.012, 0.017));
+  const street = vec3(1, 0.66, 0.4).mul(smoothstep(17, 0, positionWorld.y)).mul(0.42).mul(roof.oneMinus()).add(vec3(0.03, 0.021, 0.014));
   space.finish(m, { albedo, normal: n, rough: mix(float(0.85), float(0.25), panes.mul(sharp)), extra: mix(average, light, sharp).add(shopLight).add(albedo.mul(street)).mul(varying(up)) });
   m.normalNode = undefined as never;
   const mesh = new THREE.Mesh(g, m);
@@ -222,9 +222,9 @@ function ground(space: TokyoSpace): THREE.Mesh {
   const under = (x: number, z: number, w: number, d: number): N => smoothstep(w + 1, w - 1.4, abs(p.x.sub(x))).mul(smoothstep(d + 1, d - 1.4, abs(p.z.sub(z))));
   const open = under(0, HOZOMON.z, 13.4, 7.4).max(under(0, 0, 8, 5.2)).max(under(WATER.x, WATER.z, 4.8, 4.8)).oneMinus();
   // street lamps between the houses, one every thirty metres or so
-  const lane = p.xz.div(vec2(27, 31)).add(noise(p.xz.div(410)).rg.mul(1.4)).toVar();
+  const lane = p.xz.div(vec2(17, 19)).add(noise(p.xz.div(410)).rg.mul(1.4)).toVar();
   const pool = smoothstep(0.5, 0, fract(lane).sub(0.5).length()).pow(1.7).mul(noise(floor(lane).add(0.5).div(256)).b.mul(0.8).add(0.45));
-  const lamps = vec3(1, 0.68, 0.4).mul(pool).mul(yard.oneMinus()).mul(0.2).toVar();
+  const lamps = vec3(1, 0.68, 0.4).mul(pool).mul(yard.oneMinus()).mul(1.25).toVar();
   const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(open).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
   const wet = damp.mul(0.62).add(0.38).mul(lying.oneMinus()).toVar();
   const albedo = mix(dry.mul(wet.mul(-0.42).add(1)), vec3(0.62, 0.66, 0.73), lying);
@@ -264,6 +264,15 @@ export class Town {
       const r = 90 + random() * 700;
       lamps.push(Math.sin(a) * r, 5.5, -170 + Math.cos(a) * r, (random() < 0.3 ? 20 : 0) + 0.8 + random() * 0.8);
     }
+    // in the lanes near by, wherever no house stands
+    for (let i = 0; i < 900; i++) {
+      const [x, z] = [(random() - 0.5) * 440, 90 - random() * 420];
+      if (i % 60 === 0) await breathe();
+      if ((Math.abs(x) < 12 && z < 16) || (Math.abs(x) < 70 && z < -178 && z > -330)) continue;
+      if (this.list.some((h) => Math.abs(h.x - x) < 24 && Math.abs(h.z - z) < 24 && Math.hypot(Math.max(Math.abs(h.x - x) - h.w / 2, 0), Math.max(Math.abs(h.z - z) - h.d / 2, 0)) < 0.7)) continue;
+      lamps.push(x, 5, z, 1.1 + random() * 0.7);
+    }
+    await breathe();
     this.beyond.add(blocks(space, lots), tower(space), lampPoints(space, lamps));
   }
 }

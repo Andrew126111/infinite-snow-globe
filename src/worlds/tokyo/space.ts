@@ -60,7 +60,8 @@ export class TokyoSpace {
         put(r.side * (STREET.back + 0.8), z, 2.6, 0.12, warm);
       }
     for (let z = -120; z > -176; z -= 1.6) put(-5, z, 3.2, 0.95, warm);
-    for (const x of [-7, 7]) for (let z = 26; z > 5; z -= 7) put(x * 1.5, z, 3.6, 0.8, warm);
+    for (const x of [-11, 11]) for (let z = 26; z > 3; z -= 5) put(x, z, 3.6, 2.6, warm);
+    for (const z of [6, 13, 20]) put(0, z, 4, 1.5, warm);
     for (const x of [-13, 13]) for (let z = -180; z > -208; z -= 6) put(x, z, 3.2, 1.1, warm);
     for (let z = -226; z > -278; z -= 5) for (const [x, w] of [[-13, 5.5], [13, 5.5], [0, 4.4], [-30, 3], [28, 3]] as const) put(x, z, 3.2, w, warm);
     for (const x of [-2.6, 2.6]) put(x, 0, 3, 1.1, warm);
@@ -79,7 +80,7 @@ export class TokyoSpace {
         const store = (v: number): number => Math.min(255, 255 * Math.sqrt(v / 3));
         this.lampData[o] = store(r); this.lampData[o + 1] = store(g); this.lampData[o + 2] = store(b); this.lampData[o + 3] = 255;
       }
-      if (j % 5 === 0) await breathe();
+      if (j % 2 === 0) await breathe();
     }
     this.lampMap.magFilter = this.lampMap.minFilter = THREE.LinearFilter;
     this.lampMap.needsUpdate = true;

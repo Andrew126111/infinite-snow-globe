@@ -205,7 +205,19 @@ export async function paintSheet(sheet: Sheet, breathe: () => Promise<void>): Pr
           g.fillStyle = '#f6e6cf';
           g.beginPath(); g.ellipse(x + c * 0.7, y + h / 4 - 8 - c * 0.86, c * 0.42, c * 0.27, 0, 0, 7); g.fill();
           g.fillStyle = '#1a1210';
-          for (const e of [0.52, 0.88]) g.fillRect(x + c * e - 1.2, y + h / 4 - 9 - c * 0.9, 2.4, 3);
+          // the same stern face as the ones in front: eyes, slanted brows, a golden mark on the belly
+          const [fx, fy] = [x + c * 0.7, y + h / 4 - 8 - c * 0.86];
+          for (const e of [-1, 1]) {
+            g.fillRect(fx + e * c * 0.17 - c * 0.05, fy - c * 0.02, c * 0.1, c * 0.13);
+            g.lineWidth = c * 0.09;
+            g.strokeStyle = '#1a1210';
+            g.beginPath(); g.moveTo(fx + e * c * 0.07, fy - c * 0.08); g.lineTo(fx + e * c * 0.31, fy - c * 0.17); g.stroke();
+            g.strokeStyle = '#d2a63e';
+            g.lineWidth = c * 0.07;
+            g.beginPath(); g.moveTo(fx + e * c * 0.12, fy + c * 0.36); g.lineTo(fx + e * c * 0.3, fy + c * 0.46); g.stroke();
+          }
+          g.fillStyle = '#d2a63e';
+          g.fillRect(fx - c * 0.04, fy + c * 0.36, c * 0.08, c * 0.26);
         } else {
           g.fillRect(x, y1, c, t);
           g.fillStyle = colours[Math.floor(next() * 5)]!;

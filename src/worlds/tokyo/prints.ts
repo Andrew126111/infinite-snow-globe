@@ -110,10 +110,10 @@ export class Prints {
     this.add(geo, spot, (py) => lit * (0.62 + 0.5 * Math.exp(-(((py / h) * 2.6) ** 2))), m, [x, y + h / 2 + cord, z, swing]);
   }
 
-  mesh(space: TokyoSpace, map: THREE.Texture, touches: N): THREE.Mesh {
+  async mesh(space: TokyoSpace, map: THREE.Texture, touches: N, breathe: () => Promise<void>): Promise<THREE.Mesh> {
     const g = new THREE.BufferGeometry();
     const set = (name: string, a: number[], k: number): void => void g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(a), k));
-    set('position', this.pos, 3); set('normal', this.nor, 3); set('uv', this.st, 2); set('lit', this.lit, 1); set('hang', this.hang, 4);
+    for (const [name, a, k] of [['position', this.pos, 3], ['normal', this.nor, 3], ['uv', this.st, 2], ['lit', this.lit, 1], ['hang', this.hang, 4]] as const) { set(name, a, k); await breathe(); }
     const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
     const hang = attribute('hang', 'vec4');
     m.positionNode = Fn(() => {

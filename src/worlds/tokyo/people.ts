@@ -19,8 +19,17 @@ const PARTS: readonly Part[] = [
     count: 220, from: 60, to: 2,
     paths: [{ points: [[-60, 31], [-24, 32], [0, 33], [24, 32], [60, 31]], width: 5, weight: 0.8 }],
     areas: [
-      { centre: [-11.5, 16], size: [9, 13], facing: [0, 0], weight: 1.5 }, { centre: [11.5, 16], size: [9, 13], facing: [0, 0], weight: 1.5 },
-      { centre: [-24, 21], size: [16, 9], facing: [0, 0], weight: 0.8 }, { centre: [24, 21], size: [16, 9], facing: [0, 0], weight: 0.8 },
+      { centre: [-9.4, 13.4], size: [3.4, 5], facing: [0, 0], weight: 1 }, { centre: [9.4, 13.4], size: [3.4, 5], facing: [0, 0], weight: 1 },
+      { centre: [-24, 21], size: [14, 9], facing: [0, 0], weight: 0.7 }, { centre: [24, 21], size: [14, 9], facing: [0, 0], weight: 0.7 },
+      { centre: [-9, 25], size: [6, 7], facing: [0, 0], weight: 0.8 }, { centre: [9, 25], size: [6, 7], facing: [0, 0], weight: 0.8 },
+    ],
+  },
+  { // two thick queues draw together before the gate; the middle stays free for those who come out, and for you
+    count: 220, from: 14, to: -14,
+    areas: [
+      { centre: [-6.6, 9.4], size: [3.4, 11], facing: [0, -10], weight: 1.5 }, { centre: [6.6, 9.4], size: [3.4, 11], facing: [0, -10], weight: 1.5 },
+      { centre: [-9.6, 7.8], size: [3, 5], facing: [0, 0], weight: 1.1 }, { centre: [9.6, 7.8], size: [3, 5], facing: [0, 0], weight: 1.1 },
+      { centre: [0, -13.4], size: [5.4, 2.6], facing: [0, -400], weight: 1 },
     ],
   },
   ...([[-15, -43.5], [-46, -77], [-79, -112]] as const).map(([a, b], i): Part => ({

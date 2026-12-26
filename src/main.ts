@@ -34,7 +34,7 @@ function route(first: string | undefined): WorldSpec[] {
   const drowned: WorldSpec = { id: 'drowned', make: () => new DrownedWorld(), seconds: 36, engraving: 'What the tide kept' };
   const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
-  const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 60, engraving: 'Where paper learns to fly' };
+  const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 70, engraving: 'Where paper learns to fly' };
   const places = [city, tokyo, drowned, chongqing, egypt];
   const chosen = places.find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];

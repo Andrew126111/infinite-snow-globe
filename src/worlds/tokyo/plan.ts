@@ -76,7 +76,7 @@ export const POSTER = { x: -2.72, y: 2.62, z: -43.2, width: 1.5, height: 2.06 } 
 
 /**
  * Its body begins as a straight strip of paper, so the way it flies begins with a straight line in the
- * plane of the poster. From there: once round in the air before you, down the whole street between the
+ * plane of the poster. From there: up, back over your head, round behind you, low over you again and down the whole street between the
  * lanterns, over the inner gate, and round the pagoda for as long as you stay.
  */
 export const LIFT_ANGLE = 0.72;
@@ -88,8 +88,8 @@ export function dragonWay(start: Vector3): Way {
   const dir = new Vector3(Math.cos(LIFT_ANGLE), Math.sin(LIFT_ANGLE), 0);
   const pts: Vector3[] = [0, 2, 4, 6, 7.6].map((k) => start.clone().addScaledVector(dir, k));
   pts.push(...([
-    [5.5, 8.9, -45.4], [6.3, 9.7, -50], [4, 10.1, -54.6], [-0.6, 10, -56.4], [-5, 9.5, -53.8], [-6.2, 8.8, -49], [-3.6, 8.1, -45], [0.6, 7.4, -46.6], [2.2, 6.6, -53],
-    [1.4, 5.8, -63], [-0.4, 5.5, -75], [-1.6, 5.6, -86], [-0.4, 6, -98], [1.6, 6.2, -110], [1.2, 5.9, -122], [-0.9, 5.9, -134], [-1, 6.4, -146], [0.8, 8.2, -158],
+    [5.6, 9.4, -45.6], [6.2, 10.8, -51], [2.8, 11.8, -56], [-2.8, 12, -56], [-6.2, 11.8, -50.6], [-6.4, 11.8, -42], [-5, 11.8, -33], [-1.4, 11.4, -27.4], [3, 10.2, -27.6], [4.6, 8.9, -33],
+    [2.4, 7.8, -40], [0.2, 7.1, -49], [-0.8, 6.8, -60], [-0.2, 6.6, -73], [1, 6.6, -86], [0.6, 6.8, -98], [-0.8, 6.9, -110], [-0.8, 6.8, -122], [0.7, 6.8, -134], [0.8, 7.4, -146], [0.2, 9.4, -158],
     [1.6, 13, -171], [0, 20.5, -184], [-4, 27.2, -198], [-13, 30.2, -210], [-26, 30, -213.6],
   ] as const).map((p) => new Vector3(...p)));
   // the endless part: whole laps, rising and sinking, that end where they began
@@ -134,5 +134,5 @@ export function flown(time: number): number {
 }
 /** Size of the paper: metres for the height of its flat body. It grows while it unfolds, and on its way. */
 export function dragonSize(time: number): number {
-  return 0.168 + 0.1 * smoothstep(0.8, 4.4, time) + 0.62 * smoothstep(4.6, 9.5, time) + 0.42 * smoothstep(12, 20, time);
+  return 0.168 + 0.1 * smoothstep(0.8, 4.4, time) + 1.12 * smoothstep(4.6, 10, time) + 0.7 * smoothstep(20, 30, time);
 }

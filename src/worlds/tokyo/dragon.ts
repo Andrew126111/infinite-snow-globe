@@ -31,18 +31,25 @@ export class Dragon {
   /** middle of what you should look at, and how much it matters */
   readonly look = new THREE.Vector3();
   weight = 0;
-  private readonly paper: PaperDragon;
-  private readonly start: THREE.Vector3;
   private readonly lit = uniform(0);
   private readonly loose = uniform(0);
   private heard = 0;
+  /** metres it has hurried ahead of (or hung back from) its usual way, to stay in front of you */
+  private extra = 0;
+  private haste = 0;
   private flap = 0;
 
-  constructor(private readonly space: TokyoSpace) {
-    const flat = flatBox(new PaperDragon(null, [0, 0, 0]));
-    const middle = flat.getCenter(new THREE.Vector2());
-    this.start = new THREE.Vector3(POSTER.x - middle.x, POSTER.y - 0.06 - middle.y, LIES);
-    this.paper = new PaperDragon(dragonWay(this.start), this.start.toArray());
+  static async create(space: TokyoSpace, breathe: () => Promise<void>): Promise<Dragon> {
+    const middle = flatBox(new PaperDragon(null, [0, 0, 0])).getCenter(new THREE.Vector2());
+    const start = new THREE.Vector3(POSTER.x - middle.x, POSTER.y - 0.06 - middle.y, LIES);
+    await breathe();
+    const way = dragonWay(start);
+    await breathe();
+    const paper = new PaperDragon(way, start.toArray());
+    await breathe();
+    return new Dragon(space, paper);
+  }
+  private constructor(private readonly space: TokyoSpace, private readonly paper: PaperDragon) {
     const g = new THREE.BufferGeometry();
     const p = this.paper;
     for (const [name, data] of [['position', p.position], ['normal', p.normal]] as const) g.setAttribute(name, new THREE.BufferAttribute(data, 3).setUsage(THREE.DynamicDrawUsage));
@@ -73,10 +80,10 @@ export class Dragon {
     const row = cell.y.floor();
     const q = vec2(cell.x.add(row.mod(2).mul(0.5)).fract().sub(0.5), cell.y.fract());
     const arc = sstep(0.09, 0.02, abs(q.length().sub(0.52))).mul(is(KIND.body)).mul(0.62);
-    const stripes = sstep(0.62, 0.8, sin(at.x.mul(15)).mul(0.5).add(0.5)).mul(is(KIND.belly)).mul(0.4);
+    const stripes = sstep(0.62, 0.8, sin(at.x.mul(15)).mul(0.5).add(0.5)).mul(is(KIND.belly)).mul(0.25);
     const cream = vec3(0.86, 0.79, 0.64);
     const red = vec3(0.68, 0.085, 0.045);
-    const base = mix(mix(mix(cream, vec3(0.86, 0.62, 0.36), is(KIND.belly).mul(0.7)), red, is(KIND.red)), mix(red, vec3(0.84, 0.42, 0.12), sstep(0.2, 1.3, at.x)), is(KIND.tail));
+    const base = mix(mix(mix(cream, vec3(0.88, 0.68, 0.42), is(KIND.belly).mul(0.7)), red, is(KIND.red)), mix(red, vec3(0.84, 0.42, 0.12), sstep(0.2, 1.3, at.x)), is(KIND.tail));
     const ink = vec3(0.04, 0.03, 0.045);
     const colour = mix(mix(base, ink, arc.add(stripes).min(0.7)), ink, is(KIND.ink)).mul(fibres.mul(0.3).add(0.72)).mul(specks.mul(-0.35).add(1)).toVar();
     // the printed drawing keeps its creases faint until the paper has moved
@@ -92,8 +99,11 @@ export class Dragon {
       // the lamp inside: strongest through the middle of the body, weak where paper lies double
       const flicker = noise(vec2(sheet.w.mul(1.7).sub(space.time.mul(0.12)), space.time.mul(0.07))).r.mul(0.5).add(0.72);
       const hollow = is(KIND.red).add(is(KIND.tail)).min(1);
-      const through = facing.mul(0.75).add(0.3).mul(mix(float(1), float(0.62), hollow)).mul(flicker);
-      const glow = colour.mul(vec3(1, 0.72, 0.4)).mul(through).mul(fibres.mul(0.34).add(0.78)).mul(crease.mul(-0.62).add(1)).mul(lit).mul(2.1)
+      const through = facing.pow(1.7).mul(0.85).add(0.2).mul(mix(float(1), float(0.62), hollow)).mul(flicker);
+      // the lamp hangs in the middle: pale gold where you look straight through one sheet, ember red where sheets lie at an angle
+      const core = mix(vec3(1, 0.4, 0.12), vec3(1, 0.76, 0.42), sstep(0.25, 0.95, facing));
+      const close = sstep(34, 7, cameraPosition.sub(positionWorld).length()).mul(0.35).add(1);
+      const glow = colour.mul(core).mul(close).mul(through).mul(fibres.mul(0.34).add(0.78)).mul(crease.mul(-0.72).add(1)).mul(lit).mul(is(KIND.belly).mul(0.9).add(2.8))
         // on the board it is lit like the print round it
         .add(albedo.mul(loose.oneMinus().mul(0.5)));
       return space.warm(positionWorld, n, albedo).mul(0.9).add(glow);
@@ -103,7 +113,7 @@ export class Dragon {
 
   reset(): void {
     this.time = -1;
-    this.heard = 0;
+    this.heard = this.extra = this.haste = 0;
     this.weight = 0;
     this.lit.value = this.loose.value = 0;
     this.pose();
@@ -119,16 +129,23 @@ export class Dragon {
 
   private pose(): void {
     const t = Math.max(this.time, 0);
-    this.paper.pose(t, dragonSize(t), flown(t - TIMES.fly), t);
+    this.paper.pose(t, dragonSize(t), flown(t - TIMES.fly) + this.extra, t);
     for (const name of ['position', 'normal'] as const) this.mesh.geometry.attributes[name]!.needsUpdate = true;
     this.head.fromArray(this.paper.head);
   }
 
-  update(dt: number, calm: boolean, cue?: SoundCue): void {
+  update(dt: number, calm: boolean, eye: THREE.Vector3, cue?: SoundCue): void {
     if (this.time < 0) return;
     const before = this.time;
     this.time += dt;
     const t = this.time;
+    // it keeps the visitor company down the street: hurries when it is behind, takes its time when far ahead
+    const lead = eye.z - this.head.z;
+    const street = smoothstep(8, 9.5, t) * smoothstep(-186, -172, this.head.z);
+    const late = eye.z < -192 && this.head.x > -20 ? 1 : 0;
+    const want = late ? 1.6 : street * (1.5 * smoothstep(20, 6, lead) - 0.5 * smoothstep(26, 44, lead));
+    this.haste = damp(this.haste, want, 2.2, dt);
+    this.extra += this.haste * 8.4 * dt;
     if (dt > 0) this.pose();
     this.loose.value = smoothstep(TIMES.lift, TIMES.lift + 0.8, t);
     // every crease that opens lets a little more light into the paper
@@ -147,11 +164,11 @@ export class Dragon {
     const spine = this.paper.spine;
     for (let i = 0; i < DRAGON_LAMPS; i++) {
       const [x, y, z] = spine[Math.round(((i + 0.75) / DRAGON_LAMPS) * (RINGS - 1))]!.at;
-      (this.space.dragon.array[i] as THREE.Vector4).set(x, y, z, glow * (3 + 16 * smoothstep(5, 11, t)));
+      (this.space.dragon.array[i] as THREE.Vector4).set(x, y, z, glow * (4 + 48 * smoothstep(5, 10, t)));
     }
     const mid = spine[Math.floor(RINGS * 0.55)]!.at;
     this.look.set((this.head.x + mid[0]) / 2, (this.head.y + mid[1]) / 2, (this.head.z + mid[2]) / 2);
-    this.weight = smoothstep(0, 1, t) * (1 - 0.72 * smoothstep(11.5, 15, t)) * clamp((70 - t) / 12);
+    this.weight = smoothstep(0, 1, t) * (1 - 0.5 * smoothstep(20, 25, t)) * clamp((70 - t) / 12);
   }
   dispose(): void {
     this.mesh.geometry.dispose();

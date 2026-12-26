@@ -3,6 +3,7 @@ import { clamp, Rail, smoothstep } from '../../core/math';
 import { type N, mix, positionWorld, smoothstep as sstep, uniform, vec3, vec4 } from '../../core/tsl';
 import { AssetScope, disposeTree } from '../../materials/assets';
 import { GLOW } from '../../materials/glow';
+import { noise } from '../../materials/noise';
 import { nightAmbience } from '../city';
 import { Giant } from '../giant';
 import { Signs } from '../street/sign';
@@ -48,13 +49,15 @@ export class TokyoWorld implements World {
   readonly rail = new Rail([
     { t: 0, pos: [3, 44, 66], look: [-3, 6, -96], fov: 54 },
     { t: 0.07, pos: [1.2, 23, 41], look: [-1.5, 6, -60], fov: 54 },
-    { t: 0.135, pos: [0, 2.6, 17], look: [0, 4.9, 0], fov: 52 },
+    { t: 0.135, pos: [0, 3.2, 23.5], look: [0, 4.6, 0], fov: 50 },
     { t: 0.185, pos: [0, 1.95, 3.6], look: [0, 3.5, -12], fov: 54 },
     { t: 0.235, pos: [0, 3.8, -12], look: [-0.5, 3.4, -46], fov: 52 },
     { t: 0.3, pos: [-0.5, 3.95, -35.2], look: [-2.35, 3, -43.2], fov: 38 },
-    { t: 0.4, pos: [0.3, 4.3, -37], look: [-0.4, 5.4, -56], fov: 54 },
-    { t: 0.55, pos: [0, 4.5, -100], look: [0, 5.2, -150], fov: 54 },
-    { t: 0.66, pos: [0, 4.4, -184], look: [0, 9, -216], fov: 56 },
+    { t: 0.37, pos: [0.2, 4.2, -36.4], look: [-0.4, 5.4, -56], fov: 55 },
+    { t: 0.45, pos: [0.3, 4.3, -39], look: [-0.4, 5.6, -60], fov: 55 },
+    { t: 0.53, pos: [0.2, 4.4, -68], look: [0, 5.8, -100], fov: 54 },
+    { t: 0.61, pos: [0, 4.5, -124], look: [0, 6, -165], fov: 54 },
+    { t: 0.67, pos: [0, 4.4, -184], look: [0, 9, -216], fov: 56 },
     { t: 0.71, pos: [0, 2.35, -211], look: [-1, 3.4, -240], fov: 55 },
     { t: 0.775, pos: [3.6, 3.1, -232], look: [-40, 15, -233], fov: 60 },
     { t: 0.85, pos: [5.4, 3, -243.5], look: [1, 7.4, -285], fov: 56 },
@@ -128,11 +131,11 @@ export class TokyoWorld implements World {
       scene.add(mesh);
       await breathe();
     }
-    scene.add(prints.mesh(space, map, this.touches));
+    scene.add(await prints.mesh(space, map, this.touches, breathe));
     await breathe();
     await this.town.build(space, breathe);
     this.sky = new Sky(space);
-    this.dragon = new Dragon(space);
+    this.dragon = await Dragon.create(space, breathe);
     this.snow = new Snowfall(Math.round(ctx.gpu.quality.airParticles * 0.4), space);
     await breathe();
     const breath = await this.people.build(ctx, space, near);
@@ -155,10 +158,13 @@ export class TokyoWorld implements World {
     // the lines were made to hang one behind the other; pressed together they become a banner
     g.scale.set(1.75, 1.75, 0.06);
     g.position.set(0, 1.5, WORDS);
+    // the poles stand close to the longest line
+    const wide = new THREE.Box3().setFromObject(g);
+    const half = Math.min(13, Math.max(Math.abs(wide.min.x), Math.abs(wide.max.x)) + 0.7);
     const poles = new Batch();
     for (const x of [-1, 1]) {
-      poles.post({ c: 0x6b7a42, rough: 0.5 }, 0.13, 29, x * 13, 0, WORDS - 0.6, 10, 0.05);
-      for (let i = 0; i < 9; i++) poles.bar({ c: 0x4f6a35, rough: 0.8, snow: 0.4 }, [x * 13, 20 + i, WORDS - 0.6], [x * (13 + Math.sin(i * 2.4) * 1.5), 20.7 + i, WORDS - 0.6 + Math.cos(i * 2.4) * 1.5], 0.05);
+      poles.post({ c: 0x6b7a42, rough: 0.5 }, 0.13, 29, x * half, 0, WORDS - 0.6, 10, 0.05);
+      for (let i = 0; i < 9; i++) poles.bar({ c: 0x4f6a35, rough: 0.8, snow: 0.4 }, [x * half, 20 + i, WORDS - 0.6], [x * (half + Math.sin(i * 2.4) * 1.5), 20.7 + i, WORDS - 0.6 + Math.cos(i * 2.4) * 1.5], 0.05);
     }
     this.signs.onCrumble = (at) => this.cue?.('letters', new THREE.Vector3(at.x, at.y * 1.75, WORDS), 1);
     this.near.add(g, new THREE.Mesh(poles.geometry(), painted(this.space)));
@@ -169,9 +175,12 @@ export class TokyoWorld implements World {
     m.fog = false;
     const p = positionWorld;
     const along = sstep(-178, -166, p.z).mul(sstep(-12, -16, p.z));
-    const soft = sstep(4.6, 1.5, p.x.abs());
-    m.colorNode = vec4(vec3(1, 0.86, 0.66).mul(0.15), along.mul(soft).mul(sstep(9, 30, this.space.eye.y)));
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 168).rotateX(-Math.PI / 2).translate(0, 3.3, -94), m);
+    const soft = sstep(5, 3.2, p.x.abs());
+    // heads and shoulders are dark specks in it, the lit signs its two bright banks
+    const specks = sstep(0.62, 0.4, noise(p.xz.mul(0.31)).b).mul(0.55).add(0.45);
+    const banks = sstep(1.1, 0, p.x.abs().sub(3)).mul(sstep(1.8, 2.7, p.x.abs())).mul(0.9);
+    m.colorNode = vec4(vec3(1, 0.8, 0.54).mul(specks.mul(0.42).add(banks)), along.mul(soft).mul(sstep(9, 30, this.space.eye.y)));
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 168).rotateX(-Math.PI / 2).translate(0, 3.3, -94), m);
     mesh.renderOrder = 3;
     return mesh;
   }
@@ -249,14 +258,16 @@ export class TokyoWorld implements World {
         this.cue?.('templebell', BELL, stroke === 0 ? 1 : 0.7);
       }
     }
-    d.update(f.simDt, f.calm, this.cue);
-    attention.point.copy(d.look);
-    // you never bend your neck further back than a person can, and never turn right round
+    d.update(f.simDt, f.calm, f.pose.pos, this.cue);
     const eye = f.pose.pos;
-    const flat = Math.hypot(d.look.x - eye.x, d.look.z - eye.z);
-    attention.point.y = Math.min(d.look.y, eye.y + Math.max(flat, 5) * 0.9);
-    const behind = smoothstep(-2, -9, eye.z - d.look.z);
-    attention.weight = d.weight * (1 - behind) * (1 - smoothstep(0.66, 0.74, f.t) * 0.55) * (1 - smoothstep(0.82, 0.88, f.t));
+    const ahead = eye.z - d.look.z;
+    const behind = smoothstep(5, -4, ahead);
+    // while it turns behind you, you look up the street to where it will come from over your head
+    attention.point.copy(d.look).lerp(new THREE.Vector3(eye.x, eye.y + 3.4, eye.z - 14), behind);
+    // you never bend your neck further back than a person can, and never turn right round
+    const flat = Math.hypot(attention.point.x - eye.x, attention.point.z - eye.z);
+    attention.point.y = Math.min(attention.point.y, eye.y + Math.max(flat, 5) * 0.9);
+    attention.weight = d.weight * (1 - behind * 0.35) * (1 - smoothstep(0.66, 0.74, f.t) * 0.55) * (1 - smoothstep(0.82, 0.88, f.t));
   }
 
   // ------------------------------------------------------------------ touch

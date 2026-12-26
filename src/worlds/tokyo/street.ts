@@ -210,6 +210,7 @@ async function rack(p: Prints, b: Batch, spots: readonly Spot[], x: number, z0: 
 
 /** Fair stalls: a striped cloth roof on pipes, a hot plate or a pot, a lamp, a sign as wide as the stall. */
 export const FAIR = [
+  [-13.6, 9.6, 1], [13.4, 9.6, 5],
   [-14.5, -232, 0], [-14.5, -236.6, 1], [-14.5, -241.2, 2], [-14.5, -245.8, 3], [-14.5, -250.4, 4], [-14.5, -255, 5],
   [15.6, -231.6, 3], [15.6, -236.2, 0], [15.6, -250.4, 1], [-15.5, -186, 1], [-15.5, -190.6, 0], [-15.5, -195.2, 4], [15.5, -186, 2], [15.5, -190.6, 5], [15.5, -195.2, 3],
 ] as const;
@@ -328,7 +329,9 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
     b.box({ c: 0xffe2b0, glow: 0xffb866, power: 1.7 }, 0.42, 0.42, 0.42, x, 1.67, z);
     b.lathe({ c: 0x7d7a74, rough: 0.9, snow: 0.7 }, [[0.62, 0], [0.55, 0.1], [0.2, 0.42], [0.08, 0.5], [0.12, 0.62], [0, 0.78]], x, 2.09, z, 8);
   }
-  for (const [x, z0, z1] of [[-6.1, 9, 22], [6.1, 9, 22], [-7, -181, -207], [7, -181, -207]] as const) for (let z = z0; Math.abs(z - z0) < Math.abs(z1 - z0); z += Math.sign(z1 - z0) * 2.1) {
+  // two-wheeled carriages with a folded red hood wait at the side for guests
+  for (const [x, z, turn] of [[-9.4, 17.6, 0.7], [9.2, 18.4, -0.8], [-12.4, 20.4, 0.9], [12.8, 20.6, -0.6]] as const) { carriage(b, x, z, turn); await breathe(); }
+  for (const [x, z0, z1] of [ [-7, -181, -207], [7, -181, -207]] as const) for (let z = z0; Math.abs(z - z0) < Math.abs(z1 - z0); z += Math.sign(z1 - z0) * 2.1) {
     const c: Paint = { c: 0x4f7f9f, rough: 0.4 };
     b.bar(c, [x, 0.95, z], [x, 0.95, z + 1.9], 0.05);
     b.bar(c, [x, 0.5, z], [x, 0.5, z + 1.9], 0.04);
@@ -336,6 +339,38 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
   }
   steam.push({ x: BURNER.x - 0.4, y: 1.95, z: BURNER.z + 0.2, kind: 2 }, { x: BURNER.x + 0.45, y: 1.95, z: BURNER.z - 0.25, kind: 2 });
   return t;
+}
+
+/** A carriage pulled by one person: two tall spoked wheels, a black seat with a red blanket, a hood, two shafts. */
+function carriage(b: Batch, x: number, z: number, turn: number): void {
+  const black: Paint = { c: 0x14110f, rough: 0.25 };
+  const steel: Paint = { c: 0xb8b4a8, rough: 0.3 };
+  const cloth: Paint = { c: 0x9a1f18, rough: 0.8, snow: 0.2 };
+  b.place(x, 0, z, turn, () => {
+    for (const s of [-0.56, 0.56]) for (let i = 0; i < 18; i++) {
+      const at = (k: number, r: number): [number, number, number] => [s, 0.6 + Math.sin((k / 18) * 6.2832) * r, Math.cos((k / 18) * 6.2832) * r];
+      b.bar({ c: 0x1b1a19, rough: 0.8 }, at(i, 0.58), at(i + 1, 0.58), 0.05);
+      b.bar(steel, at(i, 0.06), at(i, 0.56), 0.012);
+    }
+    b.bar(steel, [-0.6, 0.6, 0], [0.6, 0.6, 0], 0.05);
+    b.box(black, 0.96, 0.34, 0.62, 0, 0.62, -0.06);
+    b.box(cloth, 0.84, 0.12, 0.56, 0, 0.96, -0.02);
+    b.box(cloth, 0.84, 0.6, 0.12, 0, 1.04, -0.36);
+    b.box(black, 0.92, 0.05, 0.5, 0, 0.42, 0.5);
+    for (const s of [-0.46, 0.46]) {
+      b.box(black, 0.05, 0.34, 0.62, s, 0.94, -0.06);
+      b.bar(black, [s, 0.62, 0.2], [s, 0.86, 2.05], 0.045);
+      b.box({ c: 0xffe2b0, glow: 0xffb866, power: 1.6 }, 0.1, 0.16, 0.1, s * 1.14, 1.0, 0.3);
+    }
+    b.bar(black, [-0.46, 0.86, 2.05], [0.46, 0.86, 2.05], 0.04);
+    // the hood: a quarter of a drum over the seat
+    const rib = (k: number): [number, number] => [1.2 + Math.sin((k / 6) * 1.9) * 0.86, -0.46 + (1 - Math.cos((k / 6) * 1.9)) * 0.62];
+    b.paint(cloth);
+    for (let i = 0; i < 6; i++) {
+      const [[y0, z0], [y1, z1]] = [rib(i), rib(i + 1)];
+      b.quad([-0.5, y0, z0], [0.5, y0, z0], [0.5, y1, z1], [-0.5, y1, z1]).quad([0.5, y0, z0], [-0.5, y0, z0], [-0.5, y1, z1], [0.5, y1, z1]);
+    }
+  });
 }
 
 /** Upright name boards on the houses along the side lanes and behind the shops. */
