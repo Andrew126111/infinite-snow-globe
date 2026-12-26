@@ -2,8 +2,11 @@ import { type Sheet, type Spot, write } from './prints';
 
 type G = CanvasRenderingContext2D;
 
-/** Invented shops: a kind of goods, or goods and a made-up name. */
-export const SHOPS = ['飴 あけぼの', '豆菓子 こがらし', '扇子 月待', '和紙 ひいらぎ', 'あられ 風待屋', 'だるま 七転堂', '手ぬぐい みなも', '人形焼', '江戸玩具 千鳥', '羽子板', '縁起物 ゆきうさぎ', '櫛 かんざし'] as const;
+/**
+ * Invented shops: a kind of goods, or goods and a made-up name. Each name was looked up on the web and
+ * no business of that name turned up (see REFERENCE.md).
+ */
+export const SHOPS = ['飴 初霜飴', '豆菓子 こがらし庵', '扇子 月待堂', '和紙 柊紙堂', 'あられ 風待屋', 'だるま 七転堂', '手ぬぐい 水面染', '人形焼', '玩具 千鳥玩具', '羽子板', '縁起物 雪待屋', '櫛 かんざし'] as const;
 /** Wishes on the white lanterns. The real ones carry the names of people and firms who gave them. */
 const WISHES = ['家内安全', '無病息災', '開運招福', '商売繁盛', '心願成就', '五穀豊穣'] as const;
 /** Food stalls in the temple yard. */
@@ -43,7 +46,7 @@ export async function paintSheet(sheet: Sheet, breathe: () => Promise<void>): Pr
   const raimon = big('雷門', '風雷神門', 236, 214);
   const kobuna = big('小舟町', '', 168, 146);
   await breathe();
-  const hall = big('観世音', '', 168, 146);
+  const hall = big('志ん橋', '', 168, 146);
   const side = sheet.add(500, 250, (g, w, h) => {
     g.fillStyle = '#17120e';
     g.fillRect(0, 0, w, h);

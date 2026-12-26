@@ -29,6 +29,8 @@ export class TokyoSpace {
   readonly calm = uniform(0);
   readonly fogStart = uniform(0);
   readonly deskLight = uniform(0);
+  /** where the camera is, for things that must keep a size on screen */
+  readonly eye = uniform(new THREE.Vector3());
   /** a few places along the dragon's body that shine: xyz, w = power */
   readonly dragon = uniformArray(Array.from({ length: DRAGON_LAMPS }, () => new THREE.Vector4(0, -500, 0, 0)));
   readonly dragonColour = vec3(1, 0.66, 0.3);
