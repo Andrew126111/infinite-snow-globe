@@ -2,28 +2,15 @@ import * as THREE from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { rng } from '../../core/math';
 import { STREET, type StreetSpace, TOWER } from '../street/space';
-import { GLYPH, lampWidth, writeLamps } from './font';
+import { lampWidth } from './font';
 import { groundAt } from './kerbside';
-import { Kit, type Paint } from './kit';
+import { Kit, type Paint, words } from './kit';
 
 type Ring = [number, number, number][];
 
-/** Small lamps or painted dots that spell a word, in the plane z = 0, centred on x. */
-function words(kit: Kit, text: string, size: number, paint: Paint, x: number, y: number, z: number, turn = 0): void {
-  const w = lampWidth(text);
-  const board = new Uint8Array(w * GLYPH.h);
-  writeLamps(board, w, GLYPH.h, text, 0, 0);
-  const [c, s] = [Math.cos(turn), Math.sin(turn)];
-  board.forEach((on, i) => {
-    if (!on) return;
-    const u = ((i % w) - (w - 1) / 2) * size;
-    kit.add(new THREE.PlaneGeometry(size * 0.86, size * 0.86), paint, x + u * c, y + (Math.floor(i / w) - 3) * size, z - u * s, [0, turn, 0]);
-  });
-}
-
 /** An ordinary yellow cab, nobody's brand. The front points along +z; it stands on y = 0. */
 function taxi(kit: Kit): void {
-  const yellow: Paint = { color: 0xd98a08, rough: 0.28, snow: 0.45 };
+  const yellow: Paint = { color: 0xe0a200, rough: 0.28, snow: 0.45 };
   const black: Paint = { color: 0x08090a, rough: 0.5 };
   const rubber: Paint = { color: 0x0c0c0d, rough: 0.9 };
   const chrome: Paint = { color: 0x6d7075, rough: 0.25 };
@@ -108,6 +95,16 @@ function stage(kit: Kit): void {
 }
 export const STAGE = { z: TOWER.z + 13, height: 1.05 } as const;
 
+/** Where the steam of the old pipes under the road is led over everybody's head. */
+export const STACKS = [new THREE.Vector3(-3.0, 0, -47), new THREE.Vector3(-1.7, 0, -88)] as const;
+/** An orange and white pipe, taller than a van. */
+function stack(kit: Kit): void {
+  for (let i = 0; i < 6; i++) kit.add(new THREE.CylinderGeometry(0.29, 0.29, 0.38, 22, 1, true), { color: i % 2 ? 0xd2d0c8 : 0xd8480f, rough: 0.55 }, 0, 0.42 + i * 0.38, 0);
+  kit.add(new THREE.CylinderGeometry(0.31, 0.31, 0.05, 22), { color: 0x2a2a2a }, 0, 2.49, 0).add(new THREE.CylinderGeometry(0.42, 0.5, 0.24, 22), { color: 0xd8480f, rough: 0.6, snow: 1 }, 0, 0.12, 0);
+  for (const [x, z] of [[-0.75, 0.75], [0.75, 0.75], [-0.75, -0.75], [0.75, -0.75]] as const) kit.add(new THREE.ConeGeometry(0.15, 0.6, 14), { color: 0xe05210, rough: 0.6, snow: 0.6 }, x, 0.33, z);
+  kit.shade(1.6, 1.6);
+}
+
 const TAXIS: readonly [side: -1 | 1, z: number][] = [[-1, 13.2], [-1, -12.8], [1, 1.2], [1, -27.4], [-1, -38.4], [1, -53.5], [-1, -97], [1, -100], [1, -106.6], [-1, -128]];
 /** z, what it sells and its umbrella. They stand with their backs to the kerb. */
 const CARTS: readonly [side: -1 | 1, z: number, name: string, cloth: readonly [number, number]][] = [
@@ -131,6 +128,7 @@ export function traffic(space: StreetSpace): { core: THREE.Group; far: THREE.Gro
     cart(place(x, z, -side * Math.PI / 2 + (random() - 0.5) * 0.2), name, cloth);
     steam.push(new THREE.Vector3(x + side * 0.26, groundAt(x, z) + 1.3, z - side * 0.6));
   }
+  for (const s of STACKS) stack(place(s.x, s.z, 0.3));
   stage(place(0, STAGE.z, 0));
   return {
     core: kits.core.build(space, false), far: kits.far.build(space, true), steam,

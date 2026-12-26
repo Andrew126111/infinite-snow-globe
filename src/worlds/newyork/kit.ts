@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type N, Fn, abs, attribute, length, mix, positionLocal, smoothstep, uv, vec3, vec4 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import type { StreetSpace } from '../street/space';
+import { GLYPH, lampWidth, writeLamps } from './font';
 
 export interface Paint { color: number; rough?: number; glow?: number; power?: number; snow?: number }
 
@@ -69,14 +70,15 @@ export class Kit {
     return this;
   }
 
-  build(space: StreetSpace, far: boolean): THREE.Group {
+  /** @param move for things that drive: shifts every point before the street folds */
+  build(space: StreetSpace, far: boolean, move: (p: N) => N = (p) => p): THREE.Group {
     const group = new THREE.Group();
     if (this.parts.length) {
       const tint = attribute('tint', 'vec4');
       const shine = attribute('shine', 'vec4');
       const cover: N = space.snowCover(shine.w);
       const m = space.finish(new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), {
-        albedo: mix(tint.rgb, vec3(0.76, 0.82, 0.9), cover), rough: mix(tint.w, 0.8, cover), extra: shine.rgb, far,
+        albedo: mix(tint.rgb, vec3(0.76, 0.82, 0.9), cover), rough: mix(tint.w, 0.8, cover), extra: shine.rgb, far, move,
         reflectivity: smoothstep(0.35, 0.1, tint.w).mul(0.07).add(0.04),
       });
       const mesh = new THREE.Mesh(mergeGeometries(this.parts), m);
@@ -86,7 +88,7 @@ export class Kit {
     if (this.shades.length) {
       const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
       m.fog = false;
-      m.positionNode = Fn(() => space.bendPoint(positionLocal.toVar()))();
+      m.positionNode = Fn(() => space.bendPoint(move(positionLocal).toVar()))();
       m.colorNode = Fn(() => {
         if (far) space.cutOff();
         const q = abs(uv().sub(0.5)).mul(2);
@@ -99,7 +101,7 @@ export class Kit {
     if (this.pools.length) {
       const m = new THREE.MeshBasicNodeMaterial(GLOW);
       m.fog = false;
-      m.positionNode = Fn(() => space.bendPoint(positionLocal.toVar()))();
+      m.positionNode = Fn(() => space.bendPoint(move(positionLocal).toVar()))();
       m.colorNode = Fn(() => {
         if (far) space.cutOff();
         const d = length(uv().sub(0.5)).mul(2);
@@ -111,4 +113,17 @@ export class Kit {
     }
     return group;
   }
+}
+
+/** Small lamps or painted dots that spell a word, in the plane z = 0, centred on x. */
+export function words(kit: Kit, text: string, size: number, paint: Paint, x: number, y: number, z: number, turn = 0): void {
+  const w = lampWidth(text);
+  const board = new Uint8Array(w * GLYPH.h);
+  writeLamps(board, w, GLYPH.h, text, 0, 0);
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  board.forEach((on, i) => {
+    if (!on) return;
+    const u = ((i % w) - (w - 1) / 2) * size;
+    kit.add(new THREE.PlaneGeometry(size * 0.86, size * 0.86), paint, x + u * c, y + (Math.floor(i / w) - 3) * size, z - u * s, [0, turn, 0]);
+  });
 }

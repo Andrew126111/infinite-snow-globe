@@ -8,19 +8,21 @@ import { apartment, roomGlobe } from './street/apartment';
 import type { StreetPlan } from './street/buildings';
 import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
-import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents, tram } from './street/props';
+import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents } from './street/props';
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
 import { alarmLights, StreetTouch } from './street/touch';
 import { Fireworks } from './fireworks';
 import { barriers } from './newyork/barriers';
+import { Billboards, planScreens } from './newyork/billboards';
+import { bus } from './newyork/bus';
 import { Confetti } from './newyork/confetti';
 import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
 import { parkingAllowed } from './newyork/kerbside';
 import { People } from './newyork/people';
 import { skyline } from './newyork/skyline';
 import { TowerLights } from './newyork/tower';
-import { traffic } from './newyork/traffic';
+import { STACKS, traffic } from './newyork/traffic';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from './types';
 
 /** When the street folds, as fractions of this world's track. */
@@ -73,6 +75,7 @@ export class CityWorld implements World {
 
   private readonly scope = new AssetScope();
   private lights!: TowerLights;
+  private billboards!: Billboards;
   private confetti!: Confetti;
   private fireworks!: Fireworks;
   private people!: People;
@@ -119,11 +122,12 @@ export class CityWorld implements World {
     this.signalPhase = iron.phase;
     scene.add(lampSets.core, things.core, iron.core, cars.core);
     this.far.add(lampSets.far, things.far, iron.far, cars.far);
-    this.far.add(tram(space, false));
+    this.far.add(bus(space));
 
     await ctx.breathe();
     this.lights = new TowerLights(space, newYear(new Date()));
-    this.far.add(this.lights.group, skyline(space));
+    this.billboards = new Billboards(scope, space, newYear(new Date()), planScreens(this.plan));
+    this.far.add(this.lights.group, skyline(space), this.billboards.group);
     await ctx.breathe();
     this.fireworks = new Fireworks('new-york', ctx.gpu.level, { origin: [0, 0, -430], scale: 1.4 });
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
@@ -135,7 +139,7 @@ export class CityWorld implements World {
     this.far.add(fence.far);
 
     this.steamBoost = uniform(0);
-    const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(-3.0, 0.02, -47), new THREE.Vector3(1.0, 0.02, -88), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
+    const vents = [new THREE.Vector3(-1.1, 0.02, -9), new THREE.Vector3(3.4, 0.02, 14), new THREE.Vector3(STACKS[0]!.x, 2.45, STACKS[0]!.z), new THREE.Vector3(STACKS[1]!.x, 2.45, STACKS[1]!.z), new THREE.Vector3(-2.2, 0.02, -126), new THREE.Vector3(4.4, 0.1, -152)];
     const hot = cars.steam;
     scene.add(steamVents(space, [...vents.slice(0, 2), ...hot.filter((p) => p.z > -STREET.core)], this.steamBoost));
     this.far.add(steamVents(space, [...vents.slice(2), ...hot.filter((p) => p.z <= -STREET.core)], this.steamBoost));
@@ -209,7 +213,7 @@ export class CityWorld implements World {
   }
 
   enter(): void {
-    this.tramZ = -150;
+    this.tramZ = -134;
     this.left = 60;
   }
   exit(): void {}
@@ -231,6 +235,7 @@ export class CityWorld implements World {
     this.blizzard.visible = f.storm > 0.36 && f.t < 0.9;
     this.setCulling(s.curl.value < 1e-4);
     this.plate.visible = p < 0.9;
+    this.showRoom(p < 1 || t < 0.3 || t > 0.6);
     this.sky.visible = p > 0.01;
     this.air.mesh.visible = p > 0.3;
 
@@ -245,7 +250,7 @@ export class CityWorld implements World {
     s.lean.value = 0.3 * fold;
     s.curlStart.value = f.pose.pos.z - lerp(26, 7, smoothstep(0, 1, fold));
 
-    // the tram comes towards you, passes on the right, then waits out of sight
+    // the last bus comes towards you, passes on the right, then waits out of sight
     if (p >= 1) this.tramZ = Math.min(this.tramZ + dt * 8.5, STREET.zNear + 20);
     s.tram.value.z = this.tramZ;
     this.hums[0]!.point.set(s.tram.value.x, 1.2, this.tramZ);
@@ -283,7 +288,9 @@ export class CityWorld implements World {
     this.since = left === 0 ? (this.since < 0 ? 0 : this.since + dt) : -1;
     // the room's window is all you see at the end, so the street may go quiet by then
     const party = left === 0 ? 1 : 0;
-    this.space.beacon.value.set(1, 0.56, 0.22).multiplyScalar(f.presence * (0.85 + 0.75 * party));
+    this.space.beacon.value.set(1, 0.68, 0.4).multiplyScalar(f.presence * (0.85 + 0.75 * party));
+    this.billboards.update(left === 0, dt);
+    this.space.screens.value.set(0.3, 0.33, 0.4).multiplyScalar(f.presence * (1 + 0.35 * party));
     this.giant.outside.value = lerp(1, 0.35, smoothstep(0.04, 0.2, t));
     this.fireSky(f, t, dt, inside);
     this.space.flash.value.copy(this.flash);
@@ -332,6 +339,19 @@ export class CityWorld implements World {
   }
   touchable(t: Tap): boolean {
     return this.people.find(t) || this.touch.find(t) !== null;
+  }
+
+  private roomShown = true;
+  /** Nothing is culled while the street folds, and the furniture behind the far window cannot be seen then. */
+  private showRoom(on: boolean): void {
+    if (on === this.roomShown) return;
+    this.roomShown = on;
+    // meshes only: switching the lamp off would make every material in the room compile again
+    this.room.group.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      if (on) o.layers.enable(0);
+      else o.layers.disable(0);
+    });
   }
 
   private culled = true;

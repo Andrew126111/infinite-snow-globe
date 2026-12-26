@@ -58,6 +58,21 @@ export function skyline(space: StreetSpace): THREE.Mesh {
   for (let i = 0; i < 7; i++) box(cx, cz, 30 - i * 4, 30 - i * 4, 215 + i * 10, 226 + i * 10, 0.33, 0.55 + i * 0.07);
   box(cx, cz, 1.4, 1.4, 285, 319, 0.33, 0.4);
 
+  // midtown right behind the houses: dark slabs with a few people still at work, 40 to 60 storeys
+  const near = rng(57);
+  for (const side of [-1, 1]) for (let z = -34; z > -372;) {
+    const long = 24 + near() * 26;
+    const wide = 24 + near() * 16;
+    const x = side * (60 + near() * 12 + wide / 2);
+    const h = 120 + near() * 130;
+    const seed = 0.4 + near() * 0.6;
+    const base = h * (0.22 + near() * 0.2);
+    box(x, z - long / 2, wide + 6, long, 0, base, seed, 0);
+    box(x + side * 2, z - long / 2, wide, long * 0.86, base, h, seed + 0.004, near() < 0.3 ? 0.12 : 0);
+    box(x + side * 2, z - long / 2, wide * 0.4, long * 0.4, h, h + 7, seed, 0);
+    z -= long + 3 + near() * 16;
+  }
+
   // everybody else, never in front of the street's own houses
   const taken: [number, number][] = [[ex, ez], [cx, cz]];
   for (let i = 0; i < 900 && taken.length < 120; i++) {
@@ -109,11 +124,15 @@ export function skyline(space: StreetSpace): THREE.Mesh {
     const pane = smoothstep(0.34, 0.27, q.x).mul(smoothstep(0.34, 0.25, q.y));
     const blur = smoothstep(0.25, 0.8, fwidth(p.x).max(fwidth(p.y)));
     const wall = step(abs(n.y), 0.5);
-    const light = mix(pane.mul(lit), float(0.06), blur).mul(wall).toVar();
+    // from close by: a bar in the middle of the window, a blind somebody pulled half down, deep piers
+    const blind = step(fract(p.y).sub(0.18), fract(r.mul(23)).mul(0.9)).mul(0.65).add(0.35);
+    const bars = smoothstep(0.012, 0.03, q.x).mul(smoothstep(0.01, 0.025, abs(fract(p.y).sub(0.56))));
+    const light = mix(pane.mul(lit).mul(mix(blind.mul(bars), float(0.6), blur)), float(0.06), blur).mul(wall).toVar();
+    const relief = mix(mix(float(1.25), float(0.3), pane).mul(smoothstep(0.5, 0.44, q.x).mul(0.45).add(0.55)), float(0.85), blur);
     const tint = mix(vec3(1, 0.62, 0.3), vec3(0.86, 0.92, 1), step(0.86, fract(r.mul(37))));
     const moon = max(dot(n, vec3(0.42, 0.62, -0.55)), 0).mul(0.5).add(max(n.z, 0).mul(0.12)).add(0.16);
     const flood = tag.y.mul(wall).mul(mix(float(0.75), float(0.35), hash(cell.x.add(tag.x.mul(311)).floor())));
-    const own = vec3(0.075, 0.085, 0.115).mul(moon)
+    const own = vec3(0.075, 0.085, 0.115).mul(moon).mul(mix(float(1), relief, wall))
       .add(vec3(0.16, 0.2, 0.28).mul(step(0.5, n.y)).mul(0.5))
       .add(tint.mul(light).mul(fract(r.mul(91)).mul(0.62).add(0.12)))
       .add(vec3(1, 0.8, 0.56).mul(flood));

@@ -19,7 +19,7 @@ type Target =
  *  - a street lamp buzzes, goes dark, and struggles back on
  *  - a parked car's alarm goes off under the snow
  *  - behind a window a light comes on and someone looks out
- *  - steam vents sigh, the tram rings its bell
+ *  - steam vents sigh, the bus honks (under water: bubbles)
  *
  * Nothing here has a collider. Each thing is a point with a size; the tap is compared with where
  * that point lands on screen, after the street's fold has been applied.
@@ -83,7 +83,7 @@ export class StreetTouch {
       this.guestAge = 0;
     } else if (t.kind === 'vent') this.steam = 1.6;
     this.onTouch(t.kind, heard);
-    cue?.(!s.sea ? t.kind : t.kind === 'lamp' ? 'glow' : 'bubbles', heard, 1);
+    cue?.(!s.sea ? (t.kind === 'tram' ? 'bus' : t.kind) : t.kind === 'lamp' ? 'glow' : 'bubbles', heard, 1);
     return true;
   }
 
