@@ -169,7 +169,7 @@ export class River {
     const v = normalize(p.sub(cameraPosition)).toVar();
     // the rims are torn: gaps open and close as they run along with the stream
     const torn = noise(vec2(at.x.sub(t.mul(1.5)).div(23), q.sign().mul(3).add(at.y.div(19)))).r.mul(0.62).add(noise(vec2(at.x.sub(t.mul(1.9)).div(6.1), at.y.div(5.3))).g.mul(0.38)).toVar();
-    Discard(q.abs().sub(0.9).div(0.1).mul(e).greaterThan(torn.mul(1.75).add(0.05)));
+    Discard(q.abs().sub(0.92).div(0.08).mul(e).greaterThan(torn.mul(1.75).add(0.05)));
     const away = length(p.sub(cameraPosition)).toVar();
     // which skin are we looking at? The edges turn from one into the other.
     const sideways = q.abs().sub(0.86).max(0).div(0.14).toVar();

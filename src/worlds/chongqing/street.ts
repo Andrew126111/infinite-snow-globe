@@ -167,8 +167,17 @@ export class Street {
         this.bowls(m, x + 0.35, y + 1, z, 4, 11 + n);
       } else for (let i = 0; i < 12; i++) {
         const w = 0.1 + (i % 3) * 0.02;
-        m.add({ color: [0xff5a1e, 0xffa040, 0xff3a14][i % 3]!, glow: 1.1 }, new THREE.SphereGeometry(w, 10, 8), x - 0.82 + (i % 6) * 0.33, y + 1.95 - Math.floor(i / 6) * 0.42, z + (i % 2 ? 0.42 : -0.42), [0, 0, 0], [1, 1.2, 1]);
+        m.add({ color: [0xd83a12, 0xe2701c, 0xc42410][i % 3]!, glow: 0.7 }, new THREE.SphereGeometry(w, 10, 8), x - 0.82 + (i % 6) * 0.33, y + 1.95 - Math.floor(i / 6) * 0.42, z + (i % 2 ? 0.42 : -0.42), [0, 0, 0], [1, 1.2, 1]);
       }
+    });
+    // the restaurants have put their tables out on the pavement
+    ([12.5, 17, 21.5, 26, 45.4, 49.8, 54.2, 58.6, 63, 67.4] as const).forEach((x, n) => {
+      const z = 1.9 + (n % 3) * 0.25;
+      this.table(m, x, z, n % 2 === 0, 30 + n, y);
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([i, k], c) => {
+        if ((n * 5 + c * 2) % 7) this.guest(m, x + i! * 0.95, y + 0.46, z + k! * 0.95, Math.atan2(-i!, -k!), 200 + n * 5 + c);
+      });
+      if (n % 3 === 1) this.umbrella(m, x + 0.6, y, z + 0.6, [0x9a2415, 0x8d5a1c, 0x27494a][n % 3]!);
     });
     for (const x of [4, 19, 40, 54]) {
       m.box(WOOD, x - 0.9, y + 0.4, 27.3, x + 0.9, y + 0.47, 27.75);
@@ -204,8 +213,14 @@ export class Street {
     }
   }
 
-  private table(m: Mass, x: number, z: number, hot: boolean, seed: number): void {
-    const y = T.y;
+  private umbrella(m: Mass, x: number, y: number, z: number, color: number): void {
+    m.turned({ color, glow: 0.5 }, [[1.55, 2.28], [1.5, 2.36], [0.8, 2.66], [0.05, 2.9], [0, 2.9]], x, y, z, 16);
+    m.turned({ color, glow: 0.9 }, [[0, 2.84], [0.8, 2.61], [1.55, 2.28]], x, y, z, 16);
+    for (let i = 0; i < 16; i += 2) m.bar(BAMBOO, [x, y + 2.8, z], [x + Math.cos(i * 0.3927) * 1.5, y + 2.3, z + Math.sin(i * 0.3927) * 1.5], 0.02);
+    m.bar(BAMBOO, [x, y, z], [x, y + 2.86, z], 0.05);
+  }
+
+  private table(m: Mass, x: number, z: number, hot: boolean, seed: number, y: number = T.y): void {
     m.box(WOOD, x - 0.55, y + 0.68, z - 0.55, x + 0.55, y + 0.74, z + 0.55);
     m.box(DARK, x - 0.49, y + 0.6, z - 0.49, x + 0.49, y + 0.68, z + 0.49);
     for (const i of [-1, 1]) for (const j of [-1, 1]) m.box(WOOD, x + i * 0.46 - 0.035, y, z + j * 0.46 - 0.035, x + i * 0.46 + 0.035, y + 0.62, z + j * 0.46 + 0.035);
@@ -233,10 +248,7 @@ export class Street {
     });
     // big umbrellas of oiled paper over some tables
     for (const [x, z, c] of [[63.4, -8.6, 0x9a2415], [67.2, -12.6, 0x8d5a1c], [56.6, -20.6, 0x9a2415], [44.4, -10.6, 0x8d5a1c], [67.8, -5.4, 0x27494a], [51.6, -16.4, 0x9a2415]] as const) {
-      m.turned({ color: c, glow: 0.5 }, [[1.55, 2.28], [1.5, 2.36], [0.8, 2.66], [0.05, 2.9], [0, 2.9]], x + 0.62, T.y, z + 0.62, 16);
-      m.turned({ color: c, glow: 0.9 }, [[0, 2.84], [0.8, 2.61], [1.55, 2.28]], x + 0.62, T.y, z + 0.62, 16);
-      for (let i = 0; i < 16; i += 2) m.bar(BAMBOO, [x + 0.62, T.y + 2.8, z + 0.62], [x + 0.62 + Math.cos(i * 0.3927) * 1.5, T.y + 2.3, z + 0.62 + Math.sin(i * 0.3927) * 1.5], 0.02);
-      m.bar(BAMBOO, [x + 0.62, T.y, z + 0.62], [x + 0.62, T.y + 2.86, z + 0.62], 0.05);
+      this.umbrella(m, x + 0.62, T.y, z + 0.62, c);
     }
     // two serving counters at the back wall and a rack of paper lanterns
     for (const x of [46.2, 58.6]) {
@@ -285,6 +297,7 @@ export class Street {
       const y = stairAt(z, true) + 4.5;
       bow([STAIR.x0, y, z], [STAIR.x1, y + 0.5, z - 1.4], i % 2 ? 3 : 2, 0.26 + (i % 3) * 0.05, 0.4);
     }
+    for (let x = -46; x < 115; x += 23) bow([x, 6.6, 19.6], [x + 23, 6.6, 19.6], 9, 0.3, 0.9);
     const y = T.y + 4.2;
     bow([40.4, y, -2.6], [71.4, y, -2.6], 11, 0.25, 0.7);
     bow([40.4, y, -13], [71.4, y, -13], 11, 0.28, 0.8);

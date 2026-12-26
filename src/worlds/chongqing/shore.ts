@@ -46,16 +46,18 @@ function wetGround(space: RiverSpace, set: TextureSet, o: { size: number; tint: 
     // the two rows of red lanterns over the terrace, found again along the mirrored ray
     const shine = Fn(() => {
       const sum = vec3(0).toVar();
-      for (const [z, sag, size] of [[-2.6, 0.7, 0.25], [-13, 0.8, 0.28]] as const) {
+      for (const [z, sag, size, x0, span, n, y] of [[-2.6, 0.7, 0.25, 40.4, 31, 11, TERRACE.y + 4.2], [-13, 0.8, 0.28, 40.4, 31, 11, TERRACE.y + 4.2], [19.6, 0.9, 0.3, 0, 23, 9, 6.6]] as const) {
+        const street = y < 10;
         const k = float(z).sub(p.z).div(r.z.add(r.z.sign().mul(0.0001))).toVar();
         const at = p.add(vec3(r.x, abs(r.y), r.z).mul(k)).toVar();
-        const along = at.x.sub(40.4).div(31);
-        const high = along.mul(along.oneMinus()).mul(-4 * sag).add(TERRACE.y + 4.2 - size * 1.25);
+        const run = at.x.sub(x0).div(span);
+        const along = street ? fract(run) : run;
+        const high = along.mul(along.oneMinus()).mul(-4 * sag).add(y - size * 1.25);
         const wide = mix(float(0.55), float(0.24), pool).add(k.mul(0.02));
-        const d = vec2(fract(along.mul(11)).sub(0.5).mul(31 / 11), at.y.sub(high).mul(0.5)).div(wide);
-        sum.addAssign(vec3(1, 0.17, 0.035).mul(exp(dot(d, d).negate())).mul(step(0, k)).mul(smoothstep(-0.01, 0.01, along)).mul(smoothstep(1.01, 0.99, along)));
+        const d = vec2(fract(along.mul(n)).sub(0.5).mul(span / n), at.y.sub(high).mul(0.5)).div(wide);
+        sum.addAssign(vec3(1, 0.17, 0.035).mul(exp(dot(d, d).negate())).mul(step(0, k)).mul(street ? step(-52, at.x).mul(step(at.x, 122)).mul(step(p.y, 1)) : smoothstep(-0.01, 0.01, along).mul(smoothstep(1.01, 0.99, along)).mul(step(1, p.y))));
       }
-      return sum.mul(mix(float(0.35), float(1.2), pool)).mul(f.mul(1.6).add(0.12)).mul(step(TERRACE.y - 0.2, p.y)).mul(flat);
+      return sum.mul(mix(float(0.35), float(1.2), pool)).mul(f.mul(1.6).add(0.12)).mul(flat);
     })();
     extra = extra.add(shine);
   }
@@ -89,7 +91,7 @@ export async function ground(space: RiverSpace, scope: AssetScope, breathe: () =
   const p = positionWorld;
   const lane = (z: number, dash: boolean): N => smoothstep(0.09, 0.06, abs(p.z.sub(z))).mul(dash ? step(fract(p.x.div(9)), 0.45) : 1);
   const paint = max(max(lane(9, true), lane(15.6, true)), max(lane(12.2, false), lane(12.55, false))).mul(smoothstep(0.35, 0.6, noise(p.xz.div(1.7)).g));
-  add(road, flow(wetGround(space, asphalt, { size: 3, tint: [0.62, 0.64, 0.68], wetness: 0.55, extra: space.gold.mul(paint).mul(0.07) })), 'road');
+  add(road, flow(wetGround(space, asphalt, { size: 3, tint: [0.62, 0.64, 0.68], wetness: 0.55, lanterns: true, extra: space.gold.mul(paint).mul(0.07) })), 'road');
   const paved = new Mass();
   strip(paved, 0, ROAD.kerb, 0.14);
   strip(paved, ROAD.far, ROAD.edge, 0.14);
@@ -146,9 +148,9 @@ export async function riverbed(space: RiverSpace, breathe: () => Promise<void>, 
   const p = positionWorld;
   const away = length(p.sub(cameraPosition));
   const v = normalize(p.sub(cameraPosition));
-  const stones = noise(p.xz.div(3.1)).a;
+  const stones = noise(p.xz.div(3.1)).b;
   const gravel = smoothstep(0.45, 0.6, noise(p.xz.div(vec2(61, 23))).r);
-  const pools = smoothstep(0.53, 0.47, noise(p.xz.div(vec2(53, 19)).add(0.4)).r.mul(0.7).add(noise(p.xz.div(9.7)).g.mul(0.3)));
+  const pools = smoothstep(0.55, 0.42, noise(p.xz.div(vec2(160, 47)).add(0.4)).r.mul(0.7).add(noise(p.xz.div(9.7)).g.mul(0.3)));
   const rills = noise(p.xz.div(vec2(17, 5))).rg.sub(0.5).mul(0.3).add(noise(p.xz.div(2.3)).rg.sub(0.5).mul(0.34).mul(exp(away.mul(-0.012))));
   const n = normalize(normalWorld.add(vec3(rills.x, 0, rills.y).mul(mix(float(1), float(0.1), pools))));
   const r = reflect(v, n);
@@ -304,7 +306,7 @@ function trees(space: RiverSpace): THREE.Mesh {
   m.scaleNode = vec2(a.w.mul(space.grown(a.xyz)));
   m.colorNode = Fn(() => {
     const c = varying(positionLocal.xy);
-    const leaf = noise(c.mul(0.85).add(varying(own).mul(7))).a;
+    const leaf = noise(c.mul(0.85).add(varying(own).mul(7))).r;
     Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.92));
     const p = varying(a.xyz);
     const lit = space.gold.mul(space.hillside(p, vec3(0, 0.3, -0.9))).mul(0.55).add(vec3(0.045, 0.055, 0.065)).add(space.throughWater(p, vec3(0, 1, 0)).mul(0.6)).add(space.gold.mul(noise(p.xz.div(29)).r.mul(0.5)));

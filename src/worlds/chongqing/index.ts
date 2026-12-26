@@ -196,20 +196,20 @@ export class ChongqingWorld implements World {
         paths: [{ points: [[46, 13.2], [120, 13.2], [120, 17.6], [46, 17.6]], width: 1.5, closed: true, weight: 0.7 }],
         areas: [
           { centre: [45, 25], size: [28, 5.4], facing: river, weight: 1.6 }, { centre: [82, 25], size: [44, 5.4], facing: river, weight: 0.9 },
-          { centre: [60, 3], size: [26, 3.6], facing: [40, 60], weight: 1 }, { centre: [100, 3], size: [40, 3.4], facing: [90, 60], weight: 0.6 }, { centre: [80, 15.4], size: [60, 1.6], facing: river, weight: 0.6 },
+          { centre: [59, 4.6], size: [27, 1.5], facing: [40, 60], weight: 1 }, { centre: [100, 3], size: [40, 3.4], facing: [90, 60], weight: 0.6 }, { centre: [80, 15.4], size: [60, 1.6], facing: river, weight: 0.6 },
         ] } },
       { from: 0.045, to: 0.6, o: { seed: 32, count: 300, phones: 0.3,
-        paths: [{ points: [[-96, 1.6], [26, 1.6], [26, 4.6], [-96, 4.6]], width: 1.5, closed: true, weight: 1 }],
+        paths: [{ points: [[-96, 1.6], [9, 1.6], [9, 4.6], [-96, 4.6]], width: 1.5, closed: true, weight: 1 }],
         areas: [
           { centre: [-42, 24.4], size: [36, 6], facing: [-20, 160], weight: 1.3 }, { centre: [-80, 24], size: [36, 6], facing: [-40, 160], weight: 0.6 },
           { centre: [-2, 14.6], size: [40, 3.4], facing: [30, 120], weight: 3 }, { centre: [-44, 15.5], size: [34, 5], facing: [-20, 160], weight: 0.9 }, { centre: [36, 24.6], size: [10, 6.4], facing: [90, 130], weight: 1.5 },
         ] } },
       // the street in front of the stairs, seen when you turn towards them
       { from: 0.36, to: 0.7, o: { seed: 34, count: 300, phones: 0.3,
-        paths: [{ points: [[45.5, 1.6], [120, 1.6], [120, 4.4], [45.5, 4.4]], width: 1.5, closed: true, weight: 0.6 }],
+        paths: [{ points: [[72, 1.6], [130, 1.6], [130, 4.4], [72, 4.4]], width: 1.5, closed: true, weight: 0.6 }],
         areas: [
-          { centre: [57, 3], size: [23, 4], facing: [50, 80], weight: 2.2 }, { centre: [17, 3], size: [20, 4], facing: [30, 80], weight: 2.2 },
-          { centre: [58, 14.8], size: [26, 5], facing: [50, 90], weight: 2.4 }, { centre: [10, 13.4], size: [12, 2.4], facing: [30, 90], weight: 0.8 }, { centre: [90, 14.8], size: [34, 5], facing: [60, 90], weight: 1 },
+          { centre: [57, 4.6], size: [27, 1.5], facing: [50, 80], weight: 2.6 }, { centre: [18, 4.6], size: [21, 1.5], facing: [30, 80], weight: 1.8 },
+          { centre: [56, 14.8], size: [24, 6], facing: [50, 90], weight: 4 }, { centre: [10, 13.4], size: [12, 2.4], facing: [30, 90], weight: 0.8 }, { centre: [90, 14.8], size: [34, 5], facing: [60, 90], weight: 1 },
         ] } },
       { from: 0.6, to: 1.01, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
         areas: [
@@ -310,10 +310,11 @@ export class ChongqingWorld implements World {
     const { attention } = this;
     const c = this.clock;
     const a = smoothstep(2.5, 8, c), b = smoothstep(8, 15, c);
-    attention.point.set(210 - 120 * a - 55 * b, 6 + 34 * a + 34 * b, 190 - 80 * a - 74 * b);
+    const eye = f.pose.pos;
+    attention.point.set(210 - 120 * a, 6 + 34 * a, 190 - 80 * a).lerp(new THREE.Vector3(eye.x + 6, eye.y + 44, eye.z - 44), b);
     const flat = Math.hypot(attention.point.x - f.pose.pos.x, attention.point.z - f.pose.pos.z);
-    attention.point.y = Math.min(attention.point.y, f.pose.pos.y + Math.max(flat, 8) * 0.8);
-    const want = c > 0 && f.t < 0.55 ? 0.78 * smoothstep(0, 2.5, c) * (1 - smoothstep(21, 27, c)) * (1 - smoothstep(0.44, 0.54, f.t)) : 0;
+    attention.point.y = Math.min(attention.point.y, f.pose.pos.y + Math.max(flat, 8) * 0.95);
+    const want = c > 0 && f.t < 0.55 ? 0.86 * smoothstep(0, 2.5, c) * (1 - smoothstep(21, 27, c)) * (1 - smoothstep(0.44, 0.54, f.t)) : 0;
     attention.weight = f.dt > 0 ? damp(attention.weight, want, 2.2, f.dt) : want;
     if (want === 0 && attention.weight < 0.002) attention.weight = 0;
   }
