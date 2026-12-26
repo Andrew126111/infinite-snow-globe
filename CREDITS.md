@@ -38,3 +38,7 @@ All outside assets are **CC0** (public domain) from [Poly Haven](https://polyhav
 | coral_mud_01 | https://polyhaven.com/a/coral_mud_01 |
 | sand_03 | https://polyhaven.com/a/sand_03 |
 | sandstone_cracks | https://polyhaven.com/a/sandstone_cracks |
+
+## Map data
+
+The positions and sizes of the houses around the temple in the Tokyo world come from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adapted data is in `src/worlds/tokyo/footprints.ts` and stays under the same licence.
