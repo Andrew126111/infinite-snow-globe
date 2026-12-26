@@ -94,7 +94,7 @@ export function glassDome(space: HomeSpace): THREE.Mesh {
     const turn = d.z.atan(d.x);
     const scratch = pow(noise(vec2(turn.mul(1.9).add(d.y.mul(2.3)), d.y.mul(0.35).sub(turn.mul(0.2)))).g, 7).mul(16).mul(smoothstep(0.6, 0.97, near));
     // frost where the snow lies against it
-    const frost = smoothstep(0.32, -0.02, d.y.add(noise(vec2(turn.mul(4), d.y.mul(1.4))).g.sub(0.5).mul(0.4))).mul(noise(vec2(turn.mul(11), d.y.mul(5))).a);
+    const frost = smoothstep(0.32, -0.02, d.y.add(noise(vec2(turn.mul(4), d.y.mul(1.4))).g.sub(0.5).mul(0.4))).mul(noise(vec2(turn.mul(3), d.y.mul(1.6))).g).mul(smoothstep(0.2, -0.08, d.y));
     const hint = vec3(0.35, 0.45, 0.65).mul(frost.mul(0.045).add(rim.mul(0.02)));
     const seen = vec3(1, 0.72, 0.42).mul(arc.mul(0.2).add(scratch.mul(0.06)).add(rim.mul(0.12))).add(vec3(0.5, 0.65, 0.9).mul(frost).mul(0.09));
     return vec4(mix(hint, seen, space.reveal).mul(space.presence).mul(step(0, positionWorld.y)), 1);

@@ -128,7 +128,7 @@ export class Eye {
     // the lamp: a bright disc in a dark shade
     const lampDir = vec3(LAMP.x, LAMP.y, LAMP.z);
     const l = dot(d, lampDir);
-    const lamp = smoothstep(0.968, 0.98, l).mul(34).add(smoothstep(0.8, 0.99, l).mul(1.1));
+    const lamp = smoothstep(0.962, 0.985, l).mul(smoothstep(0.96, 1, l).mul(20).add(16)).add(smoothstep(0.8, 0.99, l).mul(1.1));
     // the window on the other side
     const w = q.sub(vec2(1.0, 0.72)).toVar();
     const frame = smoothstep(0.36, 0.33, abs(w.x)).mul(smoothstep(0.44, 0.41, abs(w.y))).mul(smoothstep(0.018, 0.034, abs(w.x))).mul(smoothstep(0.018, 0.034, abs(w.y.sub(0.08))));
@@ -202,8 +202,8 @@ export class Eye {
       const st = p.xy.mul(0.03).add(p.z.mul(0.011));
       const bent = st.add(noise(st.mul(1.7)).rg.sub(0.5).mul(0.16)).toVar();
       const thread = (scale: number, w: number): N => smoothstep(w, 0, abs(noise(bent.mul(vec2(scale * 0.55, scale))).r.sub(0.5)));
-      const veins = thread(1.6, 0.011).mul(0.55).add(thread(3.7, 0.014).mul(0.35)).mul(noise(st.mul(2.4)).g.mul(1.6)).mul(cornerness.mul(0.85).add(0.1)).clamp(0, 1);
-      let white: N = mix(vec3(0.83, 0.775, 0.71), vec3(0.8, 0.56, 0.47), cornerness.mul(0.55));
+      const veins = thread(1.6, 0.011).mul(0.55).add(thread(3.7, 0.014).mul(0.35)).mul(noise(st.mul(2.4)).g.mul(2.1)).mul(cornerness.mul(0.85).add(0.2)).clamp(0, 1);
+      let white: N = mix(vec3(0.8, 0.735, 0.69), vec3(0.76, 0.5, 0.42), cornerness.mul(0.55));
       white = mix(white, vec3(0.62, 0.12, 0.08), veins.mul(0.75));
       white = white.mul(this.lit(nG, float(0.45))).mul(1.12);
       const edge = smoothstep(5.35, 6.35, rr.add(noise(vec2(atan(p.y, p.x).div(6.2832).mul(3), 0.3)).g.sub(0.5).mul(0.35)));
@@ -250,7 +250,7 @@ export class Eye {
       const frill = bell(w.sub(wave).div(0.055)).mul(0.4);
       const hollow = smoothstep(0.56, 0.7, noise(vec2(u.mul(5), w.mul(0.42).add(0.31))).g).mul(smoothstep(0.24, 0.36, w)).mul(smoothstep(0.78, 0.5, w));
       const rings = sin(w.mul(34).add(noise(vec2(u.mul(2), 0.4)).r.mul(5))).mul(0.06).mul(smoothstep(0.5, 0.7, w));
-      return strands.add(frill).sub(hollow.mul(0.6)).add(rings);
+      return strands.add(frill).sub(hollow.mul(0.38)).add(rings);
     };
     const h = relief(0, 0).toVar();
     const dr = relief(0.035, 0).sub(h);
@@ -264,7 +264,7 @@ export class Eye {
     const pool = clamp(dot(q.div(6), lamp.xy.negate()).mul(0.75).add(0.62), 0.16, 1.6);
     const patch = noise(vec2(turn.mul(2), k.mul(0.2))).r;
     const near = vec3(0.3, 0.09, 0.025);
-    const amber = mix(vec3(0.42, 0.165, 0.045), vec3(0.52, 0.245, 0.07), patch);
+    const amber = mix(vec3(0.33, 0.118, 0.03), vec3(0.43, 0.185, 0.05), patch);
     const outer = vec3(0.19, 0.075, 0.027);
     let c: N = mix(mix(near, amber, smoothstep(0.12, 0.42, k)), outer, smoothstep(0.55, 0.95, k));
     c = c.mul(pow(clamp(h, 0.05, 1.4), 1.2).mul(1.75).add(0.16));
@@ -479,14 +479,14 @@ export class Eye {
       const up = l.mul(-0.1).add(bow.mul(0.66).mul(more.z));
       const upperY = up.mul(cos(turn)).sub(f.mul(sin(turn)));
       const upperZ = f.mul(cos(turn)).add(up.mul(sin(turn)));
-      const lowerY = l.mul(-0.42).sub(bow.mul(0.12)).add(this.smile.mul(l).mul(0.1));
+      const lowerY = l.mul(-0.62).add(bow.mul(0.26)).add(this.smile.mul(l).mul(0.1));
       const lowerZ = l.mul(0.75).sub(bow.mul(0.25));
       const o = vec3(more.x.mul(l.mul(0.55).add(bow.mul(0.45))), mix(lowerY, upperY, upperSide), mix(lowerZ, upperZ, upperSide));
       return root.add(o.mul(hair.z));
     };
     return this.hairs(n, 9, data, 'lashes', path,
       (l, hair) => mix(vec3(0.012, 0.008, 0.006), vec3(0.11, 0.062, 0.034), smoothstep(0.25, 1, l).mul(hair.w.mul(0.6).add(0.4))),
-      (l, hair) => pow(l.oneMinus().max(0.02), 0.7).mul(hair.y.mul(0.02).add(0.125)));
+      (l, hair) => pow(l.oneMinus().max(0.02), 0.7).mul(hair.y.mul(0.028).add(0.112)));
   }
 
   private brow(low: boolean): THREE.Mesh {

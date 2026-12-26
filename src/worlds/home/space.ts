@@ -43,13 +43,13 @@ export class HomeSpace {
     const d = p.x.sub(this.shadow.x).div(15);
     return exp(d.mul(d).negate()).mul(this.shadow.y).oneMinus();
   }
-  /** Everything that lights a surface outside besides Three's own light. */
-  outdoor(p: N, n: N, albedo: N, gloss: N = float(0), sky: N = float(1)): N {
+  /** Everything that lights a surface outside besides Three's own light. The ground has its lamps in a picture instead. */
+  outdoor(p: N, n: N, albedo: N, gloss: N = float(0), sky: N = float(1), lamps = true): N {
     return Fn(() => {
       const total = this.sky.mul(n.y.mul(0.4).add(0.62)).mul(sky).mul(this.shaded(p)).toVar();
       const v = normalize(cameraPosition.sub(p)).toVar();
       const shine = vec3(0).toVar();
-      LAMPS.forEach((_, i) => {
+      if (lamps) LAMPS.forEach((_, i) => {
         const l = this.lampAt.element(i);
         const to = l.xyz.sub(p).toVar();
         const d2 = dot(to, to).toVar();
