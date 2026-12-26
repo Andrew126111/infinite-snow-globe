@@ -102,7 +102,7 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   const top = mix(vec3(0.13, 0.13, 0.14).mul(noise(p.xz.mul(0.05).add(seed)).r.add(0.5)), vec3(0.3), smoothstep(0.35, 0.3, rim));
   const albedo = mix(mix(wall.mul(stain).mul(ledge.oneMinus()), vec3(0.05, 0.055, 0.065), panes.mul(sharp)), mix(top, vec3(0.64, 0.62, 0.6), space.dusted(positionWorld, vec3(0, 1, 0), float(0.55)).mul(0.7)), roof);
   // the glow of the streets climbs up the walls
-  const street = vec3(1, 0.66, 0.4).mul(smoothstep(17, 0, positionWorld.y)).mul(0.42).mul(roof.oneMinus()).add(vec3(0.03, 0.021, 0.014));
+  const street = vec3(1, 0.6, 0.32).mul(smoothstep(19, 0, positionWorld.y).pow(1.6)).mul(smoothstep(34, 14, abs(positionWorld.x)).mul(smoothstep(-190, -170, positionWorld.z)).mul(0.7).add(1.1)).mul(roof.oneMinus()).add(mix(vec3(0.03, 0.021, 0.014), vec3(0.085, 0.05, 0.026), roof));
   space.finish(m, { albedo, normal: n, rough: mix(float(0.85), float(0.25), panes.mul(sharp)), extra: mix(average, light, sharp).add(shopLight).add(albedo.mul(street)).mul(varying(up)) });
   m.normalNode = undefined as never;
   const mesh = new THREE.Mesh(g, m);
@@ -216,6 +216,8 @@ function ground(space: TokyoSpace): THREE.Mesh {
   const front = smoothstep(14.5, 15, p.z).mul(smoothstep(40, 39.5, p.z));
   const middle = smoothstep(0.1, 0.06, abs(p.z.sub(27))).add(smoothstep(0.08, 0.05, abs(abs(p.z.sub(27)).sub(6))).mul(step(0.5, fract(p.x.div(9)))));
   const zebra = step(abs(abs(p.x).sub(13)), 2.4).mul(step(0.5, fract(p.z.div(0.95)))).mul(step(abs(p.z.sub(27)), 11));
+  // hundreds of feet have trodden the snow away here
+  const trodden = smoothstep(11, 13, p.z).mul(smoothstep(44, 36, p.z)).mul(smoothstep(60, 30, abs(p.x)));
   const asphalt = vec3(0.045, 0.046, 0.05).mul(noise(p.xz.mul(0.8)).g.mul(0.7).add(0.7)).add(middle.add(zebra).min(1).mul(front).mul(0.33).mul(noise(p.xz.mul(1.1)).r.add(0.2)));
   const dry = mix(asphalt, stone, yard);
   // no snow under the roofs of the gates and the water pavilion
@@ -224,8 +226,8 @@ function ground(space: TokyoSpace): THREE.Mesh {
   // street lamps between the houses, one every thirty metres or so
   const lane = p.xz.div(vec2(17, 19)).add(noise(p.xz.div(410)).rg.mul(1.4)).toVar();
   const pool = smoothstep(0.5, 0, fract(lane).sub(0.5).length()).pow(1.7).mul(noise(floor(lane).add(0.5).div(256)).b.mul(0.8).add(0.45));
-  const lamps = vec3(1, 0.68, 0.4).mul(pool).mul(yard.oneMinus()).mul(1.25).toVar();
-  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(open).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
+  const lamps = vec3(1, 0.6, 0.3).mul(trodden.mul(-0.75).add(1)).mul(pool).mul(yard.oneMinus()).mul(1.25).toVar();
+  const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(open).mul(trodden.mul(-0.9).add(1)).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
   const wet = damp.mul(0.62).add(0.38).mul(lying.oneMinus()).toVar();
   const albedo = mix(dry.mul(wet.mul(-0.42).add(1)), vec3(0.62, 0.66, 0.73), lying);
   const wobble = noise(p.xz.mul(0.83)).rg.sub(0.5).mul(0.035).add(vec2(slab.x.sub(0.5), noise(p.xz.mul(0.11)).g.sub(0.5)).mul(0.03));
@@ -270,7 +272,7 @@ export class Town {
       if (i % 60 === 0) await breathe();
       if ((Math.abs(x) < 12 && z < 16) || (Math.abs(x) < 70 && z < -178 && z > -330)) continue;
       if (this.list.some((h) => Math.abs(h.x - x) < 24 && Math.abs(h.z - z) < 24 && Math.hypot(Math.max(Math.abs(h.x - x) - h.w / 2, 0), Math.max(Math.abs(h.z - z) - h.d / 2, 0)) < 0.7)) continue;
-      lamps.push(x, 5, z, 1.1 + random() * 0.7);
+      lamps.push(x, 5, z, 2.4 + random() * 1.4);
     }
     await breathe();
     this.beyond.add(blocks(space, lots), tower(space), lampPoints(space, lamps));

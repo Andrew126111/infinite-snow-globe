@@ -330,7 +330,7 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
     b.lathe({ c: 0x7d7a74, rough: 0.9, snow: 0.7 }, [[0.62, 0], [0.55, 0.1], [0.2, 0.42], [0.08, 0.5], [0.12, 0.62], [0, 0.78]], x, 2.09, z, 8);
   }
   // two-wheeled carriages with a folded red hood wait at the side for guests
-  for (const [x, z, turn] of [[-9.4, 17.6, 0.7], [9.2, 18.4, -0.8], [-12.4, 20.4, 0.9], [12.8, 20.6, -0.6]] as const) { carriage(b, x, z, turn); await breathe(); }
+  for (const [x, z, turn] of [[-5.5, 15.2, 0.9], [5.7, 15.5, -0.9], [-7.9, 16.4, 0.75], [8.1, 16.7, -0.8]] as const) { carriage(b, x, z, turn); await breathe(); }
   for (const [x, z0, z1] of [ [-7, -181, -207], [7, -181, -207]] as const) for (let z = z0; Math.abs(z - z0) < Math.abs(z1 - z0); z += Math.sign(z1 - z0) * 2.1) {
     const c: Paint = { c: 0x4f7f9f, rough: 0.4 };
     b.bar(c, [x, 0.95, z], [x, 0.95, z + 1.9], 0.05);

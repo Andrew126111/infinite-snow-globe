@@ -148,18 +148,20 @@ export class TokyoWorld implements World {
     const above = this.giant.mesh.material as THREE.MeshBasicNodeMaterial;
     above.colorNode = (above.colorNode as N).mul(this.clear);
     scene.add(this.sky.group, this.litAir(), this.town.group, this.dragon.mesh, space.moon, this.giant.mesh, near);
-    if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
+    if (ctx.card?.world === this.id) await this.hangWords(ctx.card.message || ctx.card.name);
   }
 
   /** The words of a made globe, one line under the other between two tall bamboo poles above the gate. */
-  private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 14.2, 1.75);
+  private async hangWords(words: string): Promise<void> {
+    this.signs = await Signs.create({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 14.2, 1.75);
     const g = this.signs.group;
     // the lines were made to hang one behind the other; pressed together they become a banner
     g.scale.set(1.75, 1.75, 0.06);
     g.position.set(0, 1.5, WORDS);
     // the poles stand close to the longest line
-    const wide = new THREE.Box3().setFromObject(g);
+    const wide = new THREE.Box3();
+    // a board and its cables take turns, the bulbs come last; the cables reach right across the street
+    g.children.slice(0, -1).forEach((o, i) => i % 2 || wide.expandByObject(o));
     const half = Math.min(13, Math.max(Math.abs(wide.min.x), Math.abs(wide.max.x)) + 0.7);
     const poles = new Batch();
     for (const x of [-1, 1]) {
@@ -179,7 +181,7 @@ export class TokyoWorld implements World {
     // heads and shoulders are dark specks in it, the lit signs its two bright banks
     const specks = sstep(0.62, 0.4, noise(p.xz.mul(0.31)).b).mul(0.55).add(0.45);
     const banks = sstep(1.1, 0, p.x.abs().sub(3)).mul(sstep(1.8, 2.7, p.x.abs())).mul(0.9);
-    m.colorNode = vec4(vec3(1, 0.8, 0.54).mul(specks.mul(0.42).add(banks)), along.mul(soft).mul(sstep(9, 30, this.space.eye.y)));
+    m.colorNode = vec4(vec3(1, 0.74, 0.44).mul(specks.mul(0.55).add(banks.mul(1.25))), along.mul(soft).mul(sstep(9, 30, this.space.eye.y)));
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 168).rotateX(-Math.PI / 2).translate(0, 3.3, -94), m);
     mesh.renderOrder = 3;
     return mesh;
