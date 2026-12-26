@@ -108,7 +108,10 @@ export class River {
     // tongues of water reach out of the rims and are pulled back
     const rim = q.mul(q).mul(q.abs()).mul(q.sign()).mul(e1).mul(sin(s.mul(460).sub(t.mul(0.55)).add(q.mul(3))).mul(1.9).add(sin(s.mul(1130).sub(t.mul(1.1)).add(q.mul(5))).mul(1.3)));
     const sag = q.mul(q).mul(e.mul(e.oneMinus())).mul(-34);
-    const p = mid.add(side.mul(q.mul(half).add(rim))).add(up.mul(h.mul(thick).add(swell).add(sag))).toVar();
+    // while it tears loose the rims whip: long waves run along them, and water hangs down in tongues
+    const loose = e.mul(e.oneMinus()).mul(4).mul(smoothstep(0.55, 1, q.abs())).toVar();
+    const whip = sin(s.mul(210).sub(t.mul(1.3)).add(q.mul(4))).mul(5).add(sin(s.mul(530).sub(t.mul(2.1))).mul(2.6)).add(sin(s.mul(1210).add(t.mul(1.6)).add(q.mul(9))).mul(1.3)).mul(loose);
+    const p = mid.add(side.mul(q.mul(half).add(rim).add(whip.mul(q).mul(2.4)))).add(up.mul(h.mul(thick).add(swell).add(sag).add(whip))).toVar();
     return { p, up, side, half, thick, e };
   }
 

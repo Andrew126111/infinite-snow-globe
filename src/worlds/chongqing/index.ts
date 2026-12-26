@@ -51,8 +51,8 @@ export class ChongqingWorld implements World {
     { t: 0.07, pos: [10, 30, 150], look: [-6, 22, -10], fov: 55 },
     { t: 0.13, pos: [-10, 9, 52], look: [2, 16, -10], fov: 56 },
     { t: 0.18, pos: [-17, 2.5, 22], look: [8, 11, 0], fov: 57 },
-    { t: 0.25, pos: [-12, 1.86, 21.3], look: [40, 10, 12], fov: 57 },
-    { t: 0.42, pos: [6, 1.86, 21.2], look: [60, 13, 14], fov: 57 },
+    { t: 0.25, pos: [-12, 1.86, 20.9], look: [40, 10, 12], fov: 57 },
+    { t: 0.42, pos: [6, 1.86, 20.8], look: [60, 13, 14], fov: 57 },
     { t: 0.5, pos: [24, 1.8, 17.2], look: [37, 7, -4], fov: 56 },
     { t: 0.56, pos: [35.6, 1.76, 8], look: [36.9, 7, -10], fov: 56 },
     { t: 0.62, pos: [36.9, 0.14 + EYE, -1.2], look: [36.9, 9.5, -14], fov: 56 },
@@ -202,13 +202,13 @@ export class ChongqingWorld implements World {
         paths: [{ points: [[-96, 1.6], [9, 1.6], [9, 4.6], [-96, 4.6]], width: 1.5, closed: true, weight: 1 }],
         areas: [
           { centre: [-42, 24.4], size: [36, 6], facing: [-20, 160], weight: 1.3 }, { centre: [-80, 24], size: [36, 6], facing: [-40, 160], weight: 0.6 },
-          { centre: [-2, 14.6], size: [40, 3.4], facing: [30, 120], weight: 3 }, { centre: [-44, 15.5], size: [34, 5], facing: [-20, 160], weight: 0.9 }, { centre: [-21, 27.9], size: [32, 1], facing: [10, 160], weight: 1.6 }, { centre: [3.7, 27.9], size: [11, 1], facing: [40, 160], weight: 1 }, { centre: [22, 27.9], size: [19, 1], facing: [70, 160], weight: 1.6 }, { centre: [37, 25.6], size: [8, 5], facing: [90, 130], weight: 1.3 },
+          { centre: [-2, 14.6], size: [40, 3.4], facing: [30, 120], weight: 3 }, { centre: [-44, 15.5], size: [34, 5], facing: [-20, 160], weight: 0.9 }, { centre: [-21, 27.7], size: [32, 1.3], facing: [10, 160], weight: 5 }, { centre: [3.7, 27.7], size: [11, 1.3], facing: [40, 160], weight: 9 }, { centre: [22, 27.7], size: [19, 1.3], facing: [70, 160], weight: 9 }, { centre: [37, 25.6], size: [8, 5], facing: [90, 130], weight: 1.3 },
         ] } },
       // the street in front of the stairs, seen when you turn towards them
       { from: 0.36, to: 0.7, o: { seed: 34, count: 300, phones: 0.3,
         paths: [{ points: [[72, 1.6], [130, 1.6], [130, 4.4], [72, 4.4]], width: 1.5, closed: true, weight: 0.6 }],
         areas: [
-          { centre: [57, 4.6], size: [27, 1.5], facing: [50, 80], weight: 2.6 }, { centre: [15, 4.6], size: [17, 1.5], facing: [30, 80], weight: 1.3 }, { centre: [27.4, 3], size: [3.6, 4], facing: [30, 60], weight: 1.3 }, { centre: [45.2, 3], size: [3.4, 4], facing: [40, 60], weight: 1.4 },
+          { centre: [57, 4.6], size: [27, 1.5], facing: [50, 80], weight: 2.6 }, { centre: [15, 4.6], size: [17, 1.5], facing: [30, 80], weight: 1.3 }, { centre: [27.4, 3], size: [3.6, 4], facing: [30, 60], weight: 9 }, { centre: [45.2, 3], size: [3.4, 4], facing: [40, 60], weight: 10 },
           { centre: [56, 14.8], size: [24, 6], facing: [50, 90], weight: 4 }, { centre: [10, 13.4], size: [12, 2.4], facing: [30, 90], weight: 0.8 }, { centre: [90, 14.8], size: [34, 5], facing: [60, 90], weight: 1 },
         ] } },
       { from: 0.6, to: 1.01, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
