@@ -211,7 +211,7 @@ export class ChongqingWorld implements World {
           { centre: [57, 4.6], size: [27, 1.5], facing: [50, 80], weight: 2.6 }, { centre: [15, 4.6], size: [17, 1.5], facing: [30, 80], weight: 1.3 }, { centre: [27.4, 3], size: [3.6, 4], facing: [30, 60], weight: 9 }, { centre: [45.2, 3], size: [3.4, 4], facing: [40, 60], weight: 10 },
           { centre: [56, 14.8], size: [24, 6], facing: [50, 90], weight: 4 }, { centre: [10, 13.4], size: [12, 2.4], facing: [30, 90], weight: 0.8 }, { centre: [90, 14.8], size: [34, 5], facing: [60, 90], weight: 1 },
         ] } },
-      { from: 0.6, to: 1.01, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
+      { from: 0.6, to: 0.968, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
         areas: [
           { centre: [65.6, -9], size: [11, 13], facing: [40, 90], weight: 5 }, { centre: [62.5, -19], size: [16, 9], facing: [40, 90], weight: 4 }, { centre: [42, -5.2], size: [3.4, 5.4], facing: [30, 90], weight: 1.2 }, { centre: [59, -26.2], size: [22, 2.4], facing: [50, 0], weight: 1.4 },
           { centre: [-67, -3.4], size: [11, 3.4], facing: [-10, 90], weight: 3 }, { centre: [-20, -44.8], size: [130, 1.2], facing: [0, 90], weight: 1.2 },

@@ -249,7 +249,7 @@ export async function quay(space: RiverSpace, breathe: () => Promise<void>): Pro
       P.setXYZ(i, x, v * 46, cliffAt(x, v));
     }
     g.computeVertexNormals();
-    m.add({ color: 0x4b4638 }, g, 0, 0, 0);
+    m.add({ color: 0x7a705a }, g, 0, 0, 0);
   }
   await breathe();
   // paths through the trees, with small lamps
@@ -284,18 +284,18 @@ const cliffAt = (x: number, v: number): number => -7 - v * 36 + Math.sin(x * 0.1
 function trees(space: RiverSpace): THREE.Mesh {
   const random = rng(91);
   const spots: [number, number, number, number][] = [];
-  for (let i = 0; i < 104; i++) {
-    const x = i < 74 ? 103 + random() * 185 : -97 - random() * 170;
+  for (let i = 0; i < 210; i++) {
+    const x = i < 140 ? 103 + random() * 185 : -97 - random() * 170;
     const v = random();
     spots.push([x, v * 46 - 1, cliffAt(x, v) + 1.5, 2.8 + random() * 2.8]);
   }
   for (const x of [-52, -29, 63, 86, 109, 132, 155]) spots.push([x, 0, 24.6, 2.3]);
   const at: number[] = [];
-  for (const [x, y, z, s] of spots) for (let k = 0; k < 85; k++) {
+  for (const [x, y, z, s] of spots) for (let k = 0; k < 58; k++) {
     const a = random() * 6.283, h = random() * 2 - 1, r = Math.cbrt(random());
     const c = Math.sqrt(1 - h * h);
     const lobe = 0.8 + 0.3 * Math.sin(a * 3 + x);
-    at.push(x + Math.cos(a) * c * r * s * lobe, y + s * 1.55 + h * r * s * 0.62, z + Math.sin(a) * c * r * s * lobe * 0.9, s * (0.2 + random() * 0.12));
+    at.push(x + Math.cos(a) * c * r * s * lobe, y + s * 1.55 + h * r * s * 0.62, z + Math.sin(a) * c * r * s * lobe * 0.9, s * (0.28 + random() * 0.16));
   }
   const g = new THREE.PlaneGeometry(1, 1);
   g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
@@ -310,7 +310,7 @@ function trees(space: RiverSpace): THREE.Mesh {
     Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.92));
     const p = varying(a.xyz);
     const lit = space.gold.mul(space.hillside(p, vec3(0, 0.3, -0.9))).mul(0.55).add(vec3(0.045, 0.055, 0.065)).add(space.throughWater(p, vec3(0, 1, 0)).mul(0.6)).add(space.gold.mul(noise(p.xz.div(29)).r.mul(0.5)));
-    return lit.mul(mix(vec3(0.12, 0.17, 0.05), vec3(0.24, 0.24, 0.08), varying(own))).mul(leaf.mul(-1.3).add(1.35)).mul(3.4);
+    return lit.mul(mix(vec3(0.06, 0.1, 0.035), vec3(0.17, 0.17, 0.06), varying(own).mul(varying(own)))).mul(leaf.mul(-1.3).add(1.35)).mul(2.3);
   })();
   const mesh = new THREE.Mesh(g, m);
   (mesh as unknown as { count: number }).count = at.length / 4;
