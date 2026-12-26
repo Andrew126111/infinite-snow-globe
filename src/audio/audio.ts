@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), kingston: this.kingston() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -389,6 +389,73 @@ export class GlobeAudio {
     this.burst('white', t, 0.02, loud * 0.5, this.filter('bandpass', 1500, 1.2), to);
   }
   // --- end of Kingston --------------------------------------------------------------------------
+
+  /** Riverside at midnight: a wide slow river, a crowd, wood creaking against wood. A guzheng, and now and then a bamboo flute. */
+  private chongqing(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(1.0);
+    const deep = this.amp(0.42, air);
+    this.wobble(deep.gain, 0.09, 0.14);
+    this.loop('brown', 0.75).connect(this.filter('lowpass', 240)).connect(deep);
+    const lap = this.filter('bandpass', 640, 0.7);
+    this.wobble(lap.frequency, 0.13, 240);
+    const water = this.amp(0.055, air);
+    this.wobble(water.gain, 0.21, 0.03);
+    this.loop('white', 0.5).connect(lap).connect(water);
+    // many people talking: noise in the two bands of a voice, swelling at different speeds
+    for (const [f, q, loud, speed] of [[430, 2.4, 0.075, 0.37], [1050, 3, 0.036, 0.53]] as const) {
+      const g = this.amp(loud, air);
+      this.wobble(g.gain, speed, loud * 0.4);
+      this.wobble(g.gain, speed * 3.7, loud * 0.25);
+      this.loop('white', 0.8).connect(this.filter('bandpass', f, q)).connect(g);
+    }
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void water.gain.setTargetAtTime(0.055 + 0.15 * s.storm + 0.04 * s.speed, at, 0.6),
+      play: (chord, at) => {
+        // a run up the strings, then single notes that bend
+        [0, 1, 2, 3, 4].forEach((k, i) => this.zither(chord[k]! + (k ? 0 : 12), at + i * 0.085, 0.13 + i * 0.012, music));
+        let when = at + BAR * 0.2;
+        for (let i = 0; i < 5; i++) {
+          if (this.random() < 0.8) this.zither(chord[1 + Math.floor(this.random() * 4)]! + 12, when, 0.16 + this.random() * 0.06, music, this.random() < 0.45);
+          when += BAR * (0.1 + this.random() * 0.08);
+        }
+        if (this.random() < 0.45) this.flute(chord[3]! + 12, at + BAR * 0.35, BAR * 0.4, 0.035, music);
+        if (this.random() < 0.7) for (let i = 0; i < 2; i++) this.burst('brown', at + BAR * this.random(), 0.05, 0.3, this.filter('bandpass', 310 + this.random() * 200, 5), air); // hulls touching
+        for (let i = 0; i < 5; i++) this.blip(at + this.random() * BAR, 0.02, air);
+      },
+    };
+  }
+  /** A steel string over a long wooden box. `bend`: the left hand presses it a tone higher and lets go. */
+  private zither(note: number, at: number, loud: number, to: AudioNode, bend = false): void {
+    const f = hz(note);
+    const bright = this.filter('lowpass', f * 11, 0.8);
+    bright.frequency.setValueAtTime(f * 11, at);
+    bright.frequency.exponentialRampToValueAtTime(f * 2, at + 1.1);
+    bright.connect(this.envelope(at, 0.002, loud * 0.42, 0.75, to));
+    for (const [type, k, a] of [['sawtooth', 1, 0.5], ['triangle', 2.002, 0.45], ['sine', 3.01, 0.2]] as const) {
+      const o = this.tone(type, f * k, at, 4);
+      o.detune.setValueAtTime(14, at);
+      o.detune.setTargetAtTime(0, at, 0.02);
+      if (bend) {
+        o.detune.setTargetAtTime(200, at + 0.32, 0.05);
+        o.detune.setTargetAtTime(0, at + 0.75, 0.08);
+      }
+      o.connect(this.amp(a, bright));
+    }
+    this.burst('white', at, 0.004, loud * 0.2, this.filter('bandpass', 3400, 1.6), to);
+  }
+  /** Bamboo flute: nearly a sine, with breath around it. */
+  private flute(note: number, at: number, length: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const g = this.envelope(at, 0.35, loud, length * 0.35, to);
+    const o = this.tone('triangle', f, at, length * 2);
+    const v = this.ctx!.createGain();
+    v.gain.setValueAtTime(0, at);
+    v.gain.linearRampToValueAtTime(f * 0.009, at + length * 0.6);
+    this.tone('sine', 4.8, at, length * 2).connect(v).connect(o.frequency);
+    o.connect(this.filter('lowpass', f * 2.5)).connect(g);
+    this.burst('white', at, length * 0.6, loud * 0.5, this.filter('bandpass', f * 2, 4), to);
+  }
 
   // ------------------------------------------------------------ instruments
 
@@ -654,6 +721,35 @@ export class GlobeAudio {
         s.connect(f).connect(g);
         break;
       }
+      case 'river-rise': { // a whole river lets go of its bed: a long pull upwards, then rain
+        for (const [buffer, from, to, loud] of [['brown', 70, 420, 1.5], ['white', 300, 2600, 0.2]] as const) {
+          const f = this.filter('lowpass', from, 0.9);
+          f.frequency.setValueAtTime(from, t);
+          f.frequency.exponentialRampToValueAtTime(to, t + 7);
+          f.frequency.exponentialRampToValueAtTime(from * 3, t + 15);
+          const g = this.amp(0, this.effects);
+          g.connect(this.amp(0.5, this.echo));
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(loud * 0.45, t + 4.5);
+          g.gain.setTargetAtTime(0, t + 9, 2.8);
+          const s = this.ctx!.createBufferSource();
+          s.buffer = this.buffers.get(buffer)!;
+          s.loop = true;
+          s.start(t);
+          s.stop(t + 20);
+          s.connect(f).connect(g);
+        }
+        for (let i = 0; i < 40; i++) this.blip(t + 2 + this.random() * 12, 0.05 * this.random(), this.effects);
+        break;
+      }
+      case 'drop':
+        for (let i = 0; i < 3; i++) this.blip(t + i * 0.07, 0.4 / (i + 1), out);
+        this.burst('white', t, 0.03, 0.2, this.filter('highpass', 2500), out);
+        break;
+      case 'steam':
+        this.burst('white', t, 1.1, 0.4, this.filter('bandpass', 1900, 0.6), out);
+        for (let i = 0; i < 14; i++) this.blip(t + this.random() * 1.2, 0.12 * this.random(), out);
+        break;
       case 'embers':
         for (let i = 0; i < 24; i++) this.burst('white', t + this.random() ** 1.7 * 1.3, 0.006, 0.6 * this.random(), this.filter('bandpass', 1200 + this.random() * 3000, 2), out);
         break;

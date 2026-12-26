@@ -15,6 +15,10 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 | ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
 | **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
 
+![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg)
+
+**Chongqing.** At midnight the river leaves its bed and flows over the roofs.
+
 ![A giant horse made of sand galloping over a lantern-lit camp near the pyramids](docs/horse.jpg)
 
 **Giza.** Midnight beside the pyramids, until the sand gets up and runs.
@@ -78,6 +82,8 @@ The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose 
 
 The drowned city is the same generator with water, silt, kelp and light from above.
 
+Chongqing ([`chongqing/`](src/worlds/chongqing)) is the stilt houses of Hongyadong and the river below them. Its [REFERENCE.md](src/worlds/chongqing/REFERENCE.md) says what is measured, estimated and invented. The river has one shape that travels from its bed to the sky, so its boats and lanterns go with it.
+
 Giza ([`egypt/`](src/worlds/egypt)) is built from maps and photos of the real plateau; [REFERENCE.md](src/worlds/egypt/REFERENCE.md) says what is measured, what is estimated and what is invented. The horse is 84,000 grains that follow a galloping skeleton.
 
 ### Worlds as modules
@@ -100,9 +106,9 @@ Measured on the development Mac, 1440 × 810, medium quality (what a desktop wit
 
 | | |
 | --- | --- |
-| First picture, empty cache, 25 Mbit/s | 1.5 s, 2.8 MB |
-| First picture, 9 Mbit/s | 3.2 s |
-| City visible in the globe, 25 / 9 Mbit/s | 6–8 s / 13 s, 10.9 MB in total |
+| First picture, empty cache, 25 Mbit/s | 1.7 s, 3.1 MB |
+| First picture, 9 Mbit/s | 3.7 s |
+| City visible in the globe, 25 / 9 Mbit/s | 11 s / 20 s, 12.7 MB in total |
 | Draw calls on the desk / in the streets / in the dive | about 180 / 400–500 / 425 |
 | Triangles in the streets | 2.0–2.9 million |
 | Particles, low / medium / high | 16,000 / 62,000 / 200,000 |

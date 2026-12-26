@@ -13,9 +13,16 @@ import type { CampusSpace } from './space';
  */
 export class Umbrella {
   readonly group = new THREE.Group();
-  private readonly canopy: THREE.Mesh;
+  private canopy!: THREE.Mesh;
 
-  constructor(space: CampusSpace) {
+  private constructor() {}
+  static async create(space: CampusSpace): Promise<Umbrella> {
+    const u = new Umbrella();
+    await u.build(space);
+    return u;
+  }
+
+  private async build(space: CampusSpace): Promise<void> {
     const y = groundAt(FIGURE.x, FIGURE.z).y;
     // the figure's light is worked out where it really stands, so its material uses `matt`
     const cloth = (rgb: readonly [number, number, number], vary = 0.4, side: THREE.Side = THREE.FrontSide): THREE.Material => {
@@ -70,14 +77,14 @@ export class Umbrella {
       const p = spot(i * 3, rings);
       stick.rod([0, -0.1, 0], [p[0] * 0.55, 0.13, p[2] * 0.55], 0.004, 3);
     }
-    const mesh = (m: Mesher, mat: THREE.Material): THREE.Mesh => new THREE.Mesh(m.build(), mat);
-    this.canopy = mesh(red, cloth([0.52, 0.018, 0.016], 0.25, THREE.DoubleSide));
+    const mesh = async (m: Mesher, mat: THREE.Material): Promise<THREE.Mesh> => new THREE.Mesh(await m.build(), mat);
+    this.canopy = await mesh(red, cloth([0.52, 0.018, 0.016], 0.25, THREE.DoubleSide));
     const held = new THREE.Group();
     held.position.set(0.12, 1.86, 0.2);
     held.rotation.set(-0.16, 0, 0.1);
-    held.add(this.canopy, mesh(stick, cloth([0.03, 0.03, 0.03])));
+    held.add(this.canopy, await mesh(stick, cloth([0.03, 0.03, 0.03])));
     const person = new THREE.Group();
-    person.add(mesh(coat, cloth([0.05, 0.052, 0.062])), mesh(dark, cloth([0.022, 0.02, 0.02])), held);
+    person.add(await mesh(coat, cloth([0.05, 0.052, 0.062])), await mesh(dark, cloth([0.022, 0.02, 0.02])), held);
     person.position.set(FIGURE.x, y - 0.03, FIGURE.z);
     person.rotation.y = -0.95; // towards the tower
     this.group.add(person);

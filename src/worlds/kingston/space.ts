@@ -41,9 +41,18 @@ export class CampusSpace extends StreetSpace {
     this.fogDensity.value = 0.0021;
     this.curlStart.value = -9999;
     this.tram.value.set(0, 0, 9999, 0);
+    const data = new Float32Array(W * H * 4).fill(LAMPS.length);
+    this.map = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+    this.map.minFilter = this.map.magFilter = THREE.NearestFilter;
+    this.map.needsUpdate = true;
+  }
+
+  /** Works out the lamp map. */
+  async prepare(rest: () => Promise<void>): Promise<void> {
     const dark = LAMPS.length;
-    const data = new Float32Array(W * H * 4).fill(dark);
-    for (let j = 1; j < H - 1; j++)
+    const data = this.map.image.data as Float32Array;
+    for (let j = 1; j < H - 1; j++) {
+      await rest();
       for (let i = 1; i < W - 1; i++) {
         const x = MAP.x0 + (i + 0.5) * MAP.cell;
         const z = MAP.z0 + (j + 0.5) * MAP.cell;
@@ -53,8 +62,7 @@ export class CampusSpace extends StreetSpace {
         }).filter((b) => b.w > 0).sort((a, b) => b.w - a.w);
         for (let n = 0; n < 4; n++) data[(j * W + i) * 4 + n] = best[n]?.k ?? dark;
       }
-    this.map = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
-    this.map.minFilter = this.map.magFilter = THREE.NearestFilter;
+    }
     this.map.needsUpdate = true;
   }
 

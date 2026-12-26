@@ -33,8 +33,8 @@ export class People {
       return space.bendPoint(vec3(p.x, max(p.y.sub(up.oneMinus().mul(2.6)), -2), p.z).mul(step(0.001, up)).sub(vec3(0, step(up, 0.001).mul(2), 0)));
     };
     const share = { low: 0.4, medium: 1, high: 1.35 }[level];
-    const make = (seed: number, count: number, o: Pick<CrowdOptions, 'areas' | 'paths'> & Partial<CrowdOptions>): Promise<Crowd> =>
-      Crowd.create({
+    const make = async (seed: number, count: number, o: Pick<CrowdOptions, 'areas' | 'paths'> & Partial<CrowdOptions>): Promise<Crowd> => {
+      const crowd = await Crowd.create({
         seed, count: Math.round(count * share), level, outfit: 'winter', breathe, ground: groundAt, phones: 0.2, sparklers: 0.11, hoods: 0.3, snow: 0.7,
         lighting: {
           light: ({ albedo, roughness }) => space.lamps(albedo, roughness),
@@ -43,6 +43,9 @@ export class People {
         },
         ...o,
       });
+      await breathe();
+      return crowd;
+    };
     // a landing of a fire escape is only as wide as the grating, so everybody there has a fixed floor
     const landings = plan.landings.filter((l) => l.z < 24 && l.z > TOWER.z + 20);
     const floor = (x: number, z: number): number => landings.find((l) => l.side === Math.sign(x) && Math.abs(l.z - z) < 1.6)?.y ?? groundAt(x, z);

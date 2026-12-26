@@ -13,14 +13,19 @@ import { row } from './masonry';
  *  5. two long wings: low, with a colonnade of square piers, along Union Street; taller, with buttresses
  *     and slanting tops, along University Avenue.
  */
-export function stauffer(b: Builder): void {
+export async function stauffer(b: Builder, rest: () => Promise<void>): Promise<void> {
   corner(b);
+  await rest();
   unionWing(b, 0, 7);
+  await rest();
   avenueWing(b, 0, 3);
   body(b);
+  await rest();
   b.begin('library', 58, 1);
   unionWing(b, 7, 13);
+  await rest();
   avenueWing(b, 3, 10);
+  await rest();
   farBody(b);
 }
 

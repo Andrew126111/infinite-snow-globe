@@ -10,7 +10,7 @@ import { TOWN } from './town';
 import type { CampusSpace } from './space';
 
 /** Everything that stands on the pavement: posts, signals, seat walls, bins, bicycles, fences, a hydrant. */
-export function furniture(b: Builder): void {
+export async function furniture(b: Builder, rest: () => Promise<void>): Promise<void> {
   const r = rng(51);
   const here = (x: number, z: number): number => {
     const d = Math.hypot(x, z);
@@ -20,6 +20,7 @@ export function furniture(b: Builder): void {
   };
 
   for (const l of LANTERNS) {
+    await rest();
     const y = here(l.x, l.z) - 0.1;
     const top = LANTERN.height;
     b.m('iron').box(l.x - 0.2, l.x + 0.2, y, y + 0.5, l.z - 0.2, l.z + 0.2, 'b');
@@ -56,6 +57,7 @@ export function furniture(b: Builder): void {
       }
   }
   for (const [x, z] of POSTS) {
+    await rest();
     const y = here(x, z) - 0.1;
     b.rod([x, y, z], [x, POST_HEIGHT - 0.25, z], 0.05, 'iron', 8);
     b.drum('iron', x, z, 0.1, 0.12, POST_HEIGHT - 0.32, POST_HEIGHT - 0.2, 8);
@@ -65,9 +67,11 @@ export function furniture(b: Builder): void {
   }
 
   crossing(b, here);
+  await rest();
 
   // low limestone seat walls round the planted beds, and benches of slats between them
   for (const [x0, x1, z] of [[-70, -48, 24.2], [-97, -86, 24.2], [-152, -122, 25], [-64, -44, -2.2], [-114, -94, -2.2], [-180, -157, -2.2], [-218, -190, -2.4], [-214, -207, 27.4]] as const) {
+    await rest();
     here((x0 + x1) / 2, z);
     b.m('rock').box(x0, x1, -0.1, 0.58, z - 0.25, z + 0.25, 'b');
     b.m('dressed').box(x0 - 0.05, x1 + 0.05, 0.58, 0.68, z - 0.3, z + 0.3, 'b');
@@ -90,12 +94,14 @@ export function furniture(b: Builder): void {
   // bicycles nobody came back for
   for (const [x, z, n] of [[-55, -2.4, 7], [-63.5, -2.2, 6], [-90, -2.4, 6], [-96, -2.2, 6], [-143.5, -2.4, 8], [-169.5, 27, 7], [27, -3.4, 6]] as const)
     for (let i = 0; i < n; i++) {
+      await rest();
       const bx = x - i * 0.85 + r() * 0.2;
       const y = here(bx, z);
       bicycle(b, bx, y - 0.06 - r() * 0.08, z + r() * 0.2, r);
     }
   // iron railings in front of Ontario Hall
   for (const [x0, x1, z] of [[-190, -170, 34.2], [-162, -142, 34.2]] as const) {
+    await rest();
     for (let x = x0; x <= x1; x += 0.28) {
       const y = here(x, z) - 0.2;
       const big = Math.round((x - x0) / 0.28) % 9 === 0;
@@ -186,9 +192,9 @@ export interface Trees {
 }
 
 /** Bare maples and dark spruces with snow lying on every branch. */
-export function trees(space: CampusSpace): Trees {
-  const maples = [maple(3), maple(8), maple(21)];
-  const spruceShape = spruce(5);
+export async function trees(space: CampusSpace, rest: () => Promise<void>): Promise<Trees> {
+  const maples = [await maple(rest, 3), await maple(rest, 8), await maple(rest, 21)];
+  const spruceShape = await spruce(rest, 5);
   const bare = uniform(0);
   const loose = TREES[LOOSE_TREE]!;
   const make = (far: boolean): { bark: THREE.Material; needles: THREE.Material } => {
@@ -230,13 +236,13 @@ export function trees(space: CampusSpace): Trees {
   const [mine, theirs] = [make(false), make(true)];
   // two versions of each maple: every twig when you are near, only the boughs further off
   const swaps: { list: typeof TREES; near: THREE.InstancedMesh; far: THREE.InstancedMesh }[] = [];
-  [3, 8, 21].forEach((seed, i) => {
-    place(maple(seed, 5), mine.bark, kind(inside, i), core, true);
+  for (const [i, seed] of [3, 8, 21].entries()) {
+    place(await maple(rest, seed, 5), mine.bark, kind(inside, i), core, true);
     const list = kind(outside, i);
     const a = place(maples[i]!, theirs.bark, list, far, true);
-    const b = place(maple(seed, 4), theirs.bark, list, far, false);
+    const b = place(await maple(rest, seed, 4), theirs.bark, list, far, false);
     if (a && b) swaps.push({ list, near: a, far: b });
-  });
+  }
   place(spruceShape, theirs.needles, kind(outside, 3), far, false);
   const crowns: { inst: THREE.InstancedMesh; spots: THREE.Matrix4[] }[] = [];
   const last = new THREE.Vector3(1e6, 0, 0);
@@ -281,8 +287,9 @@ export function trees(space: CampusSpace): Trees {
   for (const t of TREES) trunks.push({ x: t.x, z: t.z, r: t.kind === 'maple' ? 0.13 * t.size : 0.3 });
   // the trees of the town: simpler, smaller in number of twigs, no shadows
   const r = rng(12);
-  const plain = [maple(31, 3), maple(47, 3)].map((g) => ({ g, spots: [] as THREE.Matrix4[] }));
+  const plain = [await maple(rest, 31, 3), await maple(rest, 47, 3)].map((g) => ({ g, spots: [] as THREE.Matrix4[] }));
   for (const [x, z, w, d] of TOWN) {
+    await rest();
     if (r() < 0.35) continue;
     const a = r() * 7;
     const reach = Math.max(w, d) / 2 + 4 + r() * 4;
@@ -302,13 +309,14 @@ export function trees(space: CampusSpace): Trees {
   return { core, far, trunks, bare, crown: maples[0]!, update };
 }
 
-export function maple(seed: number, twigs = 6): THREE.BufferGeometry {
+export async function maple(rest: () => Promise<void>, seed: number, twigs = 6): Promise<THREE.BufferGeometry> {
   const r = rng(seed);
   const m = new Mesher();
   m.sDir = [1, 0, 0];
   m.oDir = [0, 0, 1];
   const v = new THREE.Vector3();
-  const grow = (from: THREE.Vector3, dir: THREE.Vector3, len: number, radius: number, depth: number): void => {
+  const grow = async (from: THREE.Vector3, dir: THREE.Vector3, len: number, radius: number, depth: number): Promise<void> => {
+    if (depth === 2 || depth === 4) await rest();
     // every limb is two or three bent pieces
     const bits = depth > 3 ? 1 : 2;
     let a = from.clone();
@@ -327,16 +335,16 @@ export function maple(seed: number, twigs = 6): THREE.BufferGeometry {
       const spread = depth === 0 ? 0.55 + r() * 0.25 : 0.42 + r() * 0.35;
       const side = new THREE.Vector3(Math.cos(t), 0, Math.sin(t)).cross(d).normalize();
       const next = d.clone().applyAxisAngle(side, spread);
-      grow(a, next, len * (0.66 + r() * 0.18), radius * 0.52, depth + 1);
+      await grow(a, next, len * (0.66 + r() * 0.18), radius * 0.52, depth + 1);
     }
     // the leader goes on
-    if (depth < 3) grow(a, d.clone().add(v.set(0, 0.35, 0)).normalize(), len * 0.8, radius * 0.62, depth + 1);
+    if (depth < 3) await grow(a, d.clone().add(v.set(0, 0.35, 0)).normalize(), len * 0.8, radius * 0.62, depth + 1);
   };
-  grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), 2.1, 0.125, 0);
-  return m.build();
+  await grow(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0), 2.1, 0.125, 0);
+  return await m.build();
 }
 
-export function spruce(seed: number): THREE.BufferGeometry {
+export async function spruce(rest: () => Promise<void>, seed: number): Promise<THREE.BufferGeometry> {
   const r = rng(seed);
   const m = new Mesher();
   m.sDir = [1, 0, 0];
@@ -345,6 +353,7 @@ export function spruce(seed: number): THREE.BufferGeometry {
   // boughs leave the trunk at every height and hang; each carries a few overlapping sprays of twigs
   const boughs = 230;
   for (let i = 0; i < boughs; i++) {
+    if (i % 20 === 0) await rest();
     const k = i / boughs;
     const y = 0.7 + 10.4 * k ** 0.9;
     const t = i * 2.39996 + r() * 0.5;
@@ -368,7 +377,7 @@ export function spruce(seed: number): THREE.BufferGeometry {
       }
     }
   }
-  return m.build();
+  return await m.build();
 }
 
 // ------------------------------------------------------------------ light you can see
@@ -397,7 +406,7 @@ export function halos(space: CampusSpace): THREE.Mesh {
 }
 
 /** Lenses of the traffic lights. `phase` 0 = the avenue has green, 1 = amber, 2 = Union Street has green. */
-export function lenses(space: CampusSpace): { mesh: THREE.Mesh; phase: { value: number } } {
+export async function lenses(space: CampusSpace): Promise<{ mesh: THREE.Mesh; phase: { value: number } }> {
   const g = new Mesher();
   for (const l of LENSES) {
     g.origin = [l.x, 0, l.z];
@@ -417,5 +426,5 @@ export function lenses(space: CampusSpace): { mesh: THREE.Mesh; phase: { value: 
     const round = smoothstep(0.5, 0.42, length(uv().sub(0.5)));
     return vec4(c.mul(on.mul(2.4).add(0.012)).mul(round).add(vec3(0.006)), 1);
   })();
-  return { mesh: new THREE.Mesh(g.build(), m), phase };
+  return { mesh: new THREE.Mesh(await g.build(), m), phase };
 }

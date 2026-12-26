@@ -51,6 +51,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   for (const z of [-2.2, -0.75, 0.7, 2.15]) beam(inner * 2, 0.18, 0.14, 0, top - 0.09, z);
   beam(2.9, 0.19, 0.19, 0, 4.0, 0.7);
 
+  await breathe();
   // the bell hangs from the head beam and is struck from outside by a hammer
   const hung = new THREE.Group();
   hung.position.set(0, 3.9, 0.7);
@@ -85,6 +86,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   hammer.add(shadowed(arm), shadowed(head));
   g.add(hammer);
 
+  await breathe();
   // the clockkeeper's table
   const t = TOWER.tableTop;
   const plank = new THREE.Mesh(metricBox(1.25, 0.045, 0.8, 0.006), pbr(table, { size: 1.1, tint: 0x9aa39a }));
@@ -113,7 +115,8 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   }
 
   // the log book with tonight's page open, tea gone cold, and the wheels of a clock that is being mended
-  const book = notebook(scope);
+  await breathe();
+  const book = await notebook(scope);
   book.position.set(-0.3, t, 0.98);
   book.rotation.y = 0.35;
   book.scale.setScalar(0.8);
@@ -143,6 +146,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
     const pin = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.09, rad * 0.09, 0.03, 10), iron);
     pin.position.set(x, t + y + 0.015, z);
     g.add(shadowed(wheel), shadowed(pin));
+    await breathe();
   }
   // a stub of candle in a jar lid, for when the bulb fails
   const wax = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, color: 0xd9cba8 });
@@ -180,7 +184,7 @@ export async function belfry(scope: AssetScope, breathe: () => Promise<void>): P
   m.snow(-2.75, 2.75, 0, -2.78, -1.75, 0.2, r, 9);
   m.snow(1.7, 2.78, 0, -1.8, 2.4, 0.15, r, 9);
   m.snow(-2.78, -2.1, 0, -0.4, 2.7, 0.12, r, 9);
-  const drift = new THREE.Mesh(m.build(), new THREE.MeshStandardNodeMaterial({ color: 0xc6d2e2, roughness: 0.75 }));
+  const drift = new THREE.Mesh(await m.build(), new THREE.MeshStandardNodeMaterial({ color: 0xc6d2e2, roughness: 0.75 }));
   drift.receiveShadow = true;
   g.add(drift);
   const hemp = new THREE.MeshStandardNodeMaterial({ color: 0x7a6242, roughness: 1 });

@@ -69,7 +69,7 @@ export class KingstonWorld implements World {
   private breath!: Breath;
   private squall!: THREE.Mesh;
   private plough!: Plough;
-  private twigs!: ReturnType<typeof trees>['update'];
+  private twigs!: Awaited<ReturnType<typeof trees>>['update'];
   private faces!: ClockFaces;
   private room!: Belfry;
   private umbrella!: Umbrella;
@@ -98,27 +98,30 @@ export class KingstonWorld implements World {
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.flash = this.fireworks.lightPower.value as number;
     this.clock = new WorldClock(this.fireworks.show.freezeAt);
+    await ctx.breathe();
     const space = (this.space = new CampusSpace(this.fireworks));
+    await space.prepare(ctx.breathe);
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
     scene.environmentIntensity = 0.8;
+    await ctx.breathe();
 
     const b = new Builder();
     for (const build of [stauffer, halls, furniture, life]) {
-      build(b);
+      await build(b, ctx.breathe);
       await ctx.breathe();
     }
-    const wood = trees(space);
+    const wood = await trees(space, ctx.breathe);
     await ctx.breathe();
     this.twigs = wood.update;
-    const bulbs = smallLights(space, b, wood.crown);
+    const bulbs = await smallLights(space, b, wood.crown, ctx.breathe);
     const materials = await campusMaterials(scope, space);
     const sets = { core: materials(false), far: materials(true) };
     for (const [name, part] of b.parts)
       for (const [key, mesher] of Object.entries(part) as [Key, NonNullable<(typeof part)[Key]>][]) {
         if (mesher.empty) continue;
         const inside = name === 'core';
-        const mesh = new THREE.Mesh(mesher.build(), sets[inside ? 'core' : 'far'][key]);
+        const mesh = new THREE.Mesh(await mesher.build(), sets[inside ? 'core' : 'far'][key]);
         mesh.name = `${name} ${key}`;
         mesh.castShadow = SOLID.has(key) && !name.startsWith('town') && name !== 'beyond';
         mesh.receiveShadow = true;
@@ -130,11 +133,12 @@ export class KingstonWorld implements World {
     const ground = await buildGround(scope, space, ctx.breathe);
     space.setTrunks(wood.trunks);
     await ctx.breathe();
-    const lens = lenses(space);
+    const lens = await lenses(space);
+    await ctx.breathe();
     this.signal = lens.phase;
-    this.faces = new ClockFaces(space);
-    this.umbrella = new Umbrella(space);
-    this.plough = new Plough(space);
+    this.faces = await ClockFaces.create(space, ctx.breathe);
+    this.umbrella = await Umbrella.create(space);
+    this.plough = await Plough.create(space, ctx.breathe);
     const vents = [[-1, 12.6, -26], [27, 18.8, -25], [-66, 14.2, -24], [-98, 9.4, -25], [-192, 12.6, -30], [-236, 13.2, -28], [-30.5, 0.1, 9.5], [-128, 0.1, 15], [STAND.x + 0.3, 1.9, STAND.z - 0.9]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
     this.core.add(ground.core, wood.core, lens.mesh, halos(space), bulbs);
     this.far.add(this.plough.group, steamVents(space, vents, uniform(0)));
@@ -143,6 +147,7 @@ export class KingstonWorld implements World {
     await ctx.breathe();
 
     const powder = new Powder(space);
+    await ctx.breathe();
     this.touch = new CampusTouch(space, powder, wood.bare, b.windows);
     this.far.add(powder.mesh);
     this.room = await belfry(scope, ctx.breathe);

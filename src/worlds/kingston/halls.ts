@@ -38,18 +38,12 @@ const grid = (gap: number, margin: number, rows: readonly Omit<Opening, 's'>[], 
 };
 const sash = (y: number, w = 1.1, h = 1.75): Omit<Opening, 's'> => ({ y, w, h, bars: [2, 4], trim: 0.1 });
 
-export function halls(b: Builder): void {
-  dunning(b);
-  richardson(b);
-  ellis(b);
-  jeffery(b);
-  douglas(b);
-  ontario(b);
-  grant(b);
-  tower(b);
-  kingston(b);
-  jduc(b);
-  beyond(b);
+export async function halls(b: Builder, rest: () => Promise<void>): Promise<void> {
+  for (const build of [dunning, richardson, ellis, jeffery, douglas, ontario, grant, tower, kingston, jduc, beyond]) {
+    build(b);
+    await rest();
+  }
+  await town(b, rest);
 }
 
 /** Dunning Hall, 1960: a plain flat block; smooth stone strips from ground to roof, four rows of small white sashes. */
@@ -380,8 +374,6 @@ function beyond(b: Builder): void {
   }
   b.begin('beyond', 108, 1);
   mass(b, { x0: 94, x1: 184, z0: 54, z1: 150 }, 'pale', 15, { w: band(3, 4.4), s: band(3, 4.4) });
-
-  town(b);
 }
 
 const ball = (x: number, y: number, z: number, r: number): SphereGeometry => new SphereGeometry(r, 12, 8).translate(x, y, z);
@@ -390,9 +382,10 @@ const ball = (x: number, y: number, z: number, r: number): SphereGeometry => new
  * Everything else within 400 metres, one box per real building: right place, size and turn.
  * Roofs, colours and windows are chosen by size: small ones are gabled houses, large ones flat blocks.
  */
-function town(b: Builder): void {
+async function town(b: Builder, rest: () => Promise<void>): Promise<void> {
   const r = rng(1841);
   for (const [cx, cz, w, d, turn, levels] of TOWN) {
+    await rest();
     const [c, n] = [Math.cos(turn), Math.sin(turn)];
     const at = (u: number, v: number): readonly [number, number] => [cx + u * c - v * n, cz + u * n + v * c];
     const far = Math.hypot(cx, cz);

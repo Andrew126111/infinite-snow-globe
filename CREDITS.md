@@ -52,4 +52,9 @@ The layout of the Kingston world is derived from **OpenStreetMap**: © OpenStree
 | src/worlds/kingston/stauffer.ts, halls.ts | Outlines of the library and the halls along the avenue |
 | src/worlds/kingston/furniture.ts, life.ts | Places of bicycle racks, bins and bus stops |
 
-Every other world, and everything else in this one, is drawn without map data.
+## Map of Chongqing
+
+Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License
+(ODbL) 1.0: https://www.openstreetmap.org/copyright . The derived data, positions and sizes of 283 buildings, is in
+`src/worlds/chongqing/map.ts` and stays under the ODbL. The places of Hongyadong, the bridge and the banks in
+`src/worlds/chongqing/plan.ts` come from the same map.

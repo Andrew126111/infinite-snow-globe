@@ -54,7 +54,7 @@ export async function buildGround(scope: AssetScope, space: CampusSpace, breathe
           k += 6;
         }
       }
-      if (i % 6 === 5) await breathe();
+      if (i % 3 === 2) await breathe();
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

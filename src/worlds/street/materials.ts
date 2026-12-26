@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { breathe } from '../../core/slices';
 import { type AssetScope, pbrNodes, type TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import {
@@ -17,7 +18,7 @@ export interface Theme {
 const ao = (): N => attribute('ao', 'float');
 
 /** All house materials, once for the part inside the globe and once for the rest (which can dissolve). */
-export async function streetMaterials(scope: AssetScope, space: StreetSpace, theme: Theme): Promise<(far: boolean) => StreetMaterials> {
+export async function streetMaterials(scope: AssetScope, space: StreetSpace, theme: Theme): Promise<(far: boolean) => Promise<StreetMaterials>> {
   const [brickA, brickB, brickC, plaster, worn, stone] = await Promise.all([
     scope.textures('red_brick_03'),
     scope.textures('red_bricks_04'),
@@ -26,11 +27,12 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
     scope.textures('worn_plaster_wall'),
     scope.textures('sandstone_blocks_05'),
   ]);
-  const signs = scope.own(signAtlas());
-  const murals = scope.own(muralAtlas());
+  await breathe();
+  const signs = scope.own(await signAtlas());
+  const murals = scope.own(await muralAtlas());
   const drowned = theme.kind === 'drowned';
 
-  return (far) => {
+  return async (far) => {
     const home = far ? attribute('home', 'float') : undefined;
     /** Soot, damp and settled snow (or algae) over any base. */
     const weather = (albedo: N, rough: N, snowAmount = 1): { albedo: N; rough: N } => {
@@ -94,7 +96,8 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
     const signTexel = texture(signs, st);
     const signLight = drowned ? vec3(0) : space.lampColor.mul(smoothstep(-0.2, 1, st.y.mul(SHOP_SIGNS.length).fract())).mul(0.18);
 
-    return {
+    await breathe();
+    const walls = {
       brickA: wall(brickA, 1.7, 0xd9c4bc, 1.1),
       brickB: wall(brickB, 1.5, 0xc8b4aa, 1.1),
       brickC: wall(brickC, 1.9, 0xcfc4b8, 1.0),
@@ -102,6 +105,9 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
       plasterB: wall(worn, 2.8, 0xb79488, 1.1),
       plasterC: wall(plaster, 2.4, 0x8d9a9c, 0.9),
       stone: wall(stone, 2.2, 0xb9b1a4, 1.1),
+    };
+    await breathe();
+    const parts = {
       trim: plain(mix(paintTone.mul(grainy.mul(0.5).add(0.75)), vec3(0.2, 0.15, 0.1), flake.mul(0.8)), float(0.5).add(flake.mul(0.4)), { reflect: 0.045 }),
       iron: plain(mix(vec3(0.018, 0.02, 0.022), vec3(0.13, 0.055, 0.025), smoothstep(0.55, 0.75, noise(p.xy.add(p.zz).mul(0.9)).g)), float(0.45), { reflect: 0.06 }),
       slate: plain(vec3(0.07, 0.078, 0.092).mul(slateTone.mul(0.7).add(0.6)).mul(slateEdge.mul(0.7).add(0.3)), float(0.42).add(slateTone.mul(0.2)), { reflect: 0.05 }),
@@ -110,9 +116,9 @@ export async function streetMaterials(scope: AssetScope, space: StreetSpace, the
       sign: plain(mix(mix(vec3(0.025, 0.04, 0.035), vec3(0.06, 0.02, 0.018), step(0.5, houseTone)), vec3(0.62, 0.45, 0.2), signTexel.r), float(0.35), { extra: signTexel.r.mul(vec3(0.9, 0.62, 0.3)).mul(signLight), snow: 0 }),
       mural: plain(muralColor, float(0.85), { snow: 0.6 }),
       skylight: plain(vec3(0.05), float(0.25), { snow: 0, extra: drowned ? vec3(0) : skylightGlow(st, houseTone) }),
-      snow,
-      glass: windowGlass(space, far, drowned),
     };
+    await breathe();
+    return { ...walls, ...parts, snow, glass: windowGlass(space, far, drowned) };
   };
 }
 
@@ -273,7 +279,7 @@ export function windowGlass(space: StreetSpace, far: boolean, drowned: boolean, 
 }
 
 /** Painted shop names, stacked in one texture. */
-function signAtlas(): THREE.CanvasTexture {
+async function signAtlas(): Promise<THREE.CanvasTexture> {
   const c = document.createElement('canvas');
   const rowH = 104;
   c.width = 1024;
@@ -285,19 +291,20 @@ function signAtlas(): THREE.CanvasTexture {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const faces = ['600 {} Didot, "Bodoni MT", Georgia, serif', 'italic 500 {} "Iowan Old Style", Palatino, Georgia, serif', '600 {} "Gill Sans", "Trebuchet MS", sans-serif'];
-  SHOP_SIGNS.forEach((text, i) => {
+  for (const [i, text] of SHOP_SIGNS.entries()) {
     let size = 66;
     do g.font = faces[i % faces.length]!.replace('{}', `${size--}px`);
     while (g.measureText(text).width > 940);
     g.fillText(text, c.width / 2, rowH * (i + 0.5));
-  });
+    await breathe();
+  }
   const t = new THREE.CanvasTexture(c);
   t.anisotropy = 8;
   return t;
 }
 
 /** Two big painted advertisements, side by side. */
-function muralAtlas(): THREE.CanvasTexture {
+async function muralAtlas(): Promise<THREE.CanvasTexture> {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 600;
@@ -328,6 +335,7 @@ function muralAtlas(): THREE.CanvasTexture {
   g.fill();
   text('HOTEL MERIDIAN', 256, 474, '600 44px Didot, Georgia, serif', '#dccfa8', 4);
   text('ROOMS BY THE NIGHT', 256, 530, '500 26px "Gill Sans", sans-serif', '#c9b88d', 5);
+  await breathe();
   // a clockmaker
   g.fillStyle = '#6d2a1d';
   g.fillRect(512, 0, 512, 600);

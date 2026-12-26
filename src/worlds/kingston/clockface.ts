@@ -10,12 +10,20 @@ const HOME = Math.hypot(TOWER.x, TOWER.z);
 /** The four dials: nearly black, pale Roman numerals, a thin red rim, as on the real tower. */
 export class ClockFaces {
   readonly group = new THREE.Group();
-  private readonly hour: THREE.InstancedMesh;
-  private readonly minute: THREE.InstancedMesh;
+  private hour!: THREE.InstancedMesh;
+  private minute!: THREE.InstancedMesh;
   private shown = NaN;
 
-  constructor(space: CampusSpace) {
+  private constructor() {}
+  static async create(space: CampusSpace, rest: () => Promise<void>): Promise<ClockFaces> {
+    const faces = new ClockFaces();
+    await faces.build(space, rest);
+    return faces;
+  }
+
+  private async build(space: CampusSpace, rest: () => Promise<void>): Promise<void> {
     const map = new THREE.CanvasTexture(drawDial());
+    await rest();
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     const g = new Mesher();
@@ -36,9 +44,9 @@ export class ClockFaces {
     const face = new THREE.MeshStandardNodeMaterial();
     const paint = texture(map, uv()).rgb;
     space.finish(face, { albedo: paint, rough: float(0.45), far: true, home: attribute('home', 'float'), extra: paint.mul(0.42) });
-    this.group.add(new THREE.Mesh(g.build(), face));
+    this.group.add(new THREE.Mesh(await g.build(), face));
 
-    const hand = (length: number, width: number, lift: number): THREE.InstancedMesh => {
+    const hand = async (length: number, width: number, lift: number): Promise<THREE.InstancedMesh> => {
       const h = new Mesher();
       h.home = HOME;
       h.sDir = [1, 0, 0];
@@ -53,13 +61,13 @@ export class ClockFaces {
       const m = new THREE.MeshStandardNodeMaterial();
       const pale = float(0.62).toVec3();
       space.finish(m, { albedo: pale, rough: float(0.5), far: true, home: attribute('home', 'float'), extra: pale.mul(0.5) });
-      const mesh = new THREE.InstancedMesh(h.build(), m, 4);
+      const mesh = new THREE.InstancedMesh(await h.build(), m, 4);
       mesh.frustumCulled = false;
       this.group.add(mesh);
       return mesh;
     };
-    this.hour = hand(0.66, 0.062, 0.05);
-    this.minute = hand(1.02, 0.045, 0.085);
+    this.hour = await hand(0.66, 0.062, 0.05);
+    this.minute = await hand(1.02, 0.045, 0.085);
     this.set(0, 0);
   }
 

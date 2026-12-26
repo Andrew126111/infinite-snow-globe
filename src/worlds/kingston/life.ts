@@ -32,16 +32,19 @@ const stand = (b: Builder, x: number, z: number): number => {
  * What people brought and left on New Year's Eve, and what always stands there.
  * On the map: the three bus stops. For the party: the stand, the snowmen, the lights, the lost mittens.
  */
-export function life(b: Builder): void {
+export async function life(b: Builder, rest: () => Promise<void>): Promise<void> {
   const r = rng(3112);
   bus(b, 27, AVENUE.z - 2.5);
+  await rest();
   for (const [x, z] of [[24, 5.6], [-196, 6.2], [-216, 18.1]] as const) stop(b, x, z);
   chocolate(b);
+  await rest();
   snowman(b, -57, 28.5, 1.1, RED, r);
   snowman(b, -236, 27.5, 1.25, [0.03, 0.07, 0.3], r);
   snowman(b, -233.8, 28.3, 0.8, [0.5, 0.33, 0.03], r);
   snowman(b, -8, 24.6, 0.95, [0.5, 0.33, 0.03], r);
   snowman(b, 3, 7.4, 0.9, [0.03, 0.07, 0.3], r);
+  await rest();
   blades(b);
 
   // a sledge against the wall and shovels stuck in the bank where someone gave up
@@ -52,6 +55,7 @@ export function life(b: Builder): void {
   }
   // mittens, paper cups, hats: things you only miss at home
   for (let i = 0; i < 46; i++) {
+    await rest();
     const right = r() < 0.5;
     const x = i < 14 ? 10 - r() * 30 : -30 - r() * 225;
     const z = right ? 18 + r() * 4 : 2 + r() * 4;
@@ -211,7 +215,7 @@ function snowman(b: Builder, x: number, z: number, size: number, scarf: RGB, r: 
  * Strings of bulbs from lantern to lantern and round a few trees, and the lights of the town behind:
  * one draw call for all of them. Each is a point of light with a small halo.
  */
-export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferGeometry): THREE.Mesh {
+export async function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferGeometry, rest: () => Promise<void>): Promise<THREE.Mesh> {
   const r = rng(24);
   const data: number[] = []; // x y z size
   const tone: number[] = []; // r g b twinkle
@@ -225,6 +229,7 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
     for (let i = 0; i < posts.length - 1; i++) {
       const [p, q] = [posts[i]!, posts[i + 1]!];
       if (p.x < -340) continue;
+      await rest();
       const n = 40;
       let last: readonly [number, number, number] | null = null;
       b.begin('street', Math.hypot(p.x, p.z), 1);
@@ -248,6 +253,7 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
     for (const q of [east![i]!, east![i + 1]]) {
       const p = west![i]!;
       if (!q) continue;
+      await rest();
       let last: readonly [number, number, number] | null = null;
       const n = 30;
       for (let k = 0; k <= n; k++) {
@@ -272,6 +278,7 @@ export function smallLights(space: CampusSpace, b: Builder, crown: THREE.BufferG
       add(t.x + px * Math.cos(turn) + pz * Math.sin(turn), y + pos.getY(k) * t.size, t.z - px * Math.sin(turn) + pz * Math.cos(turn), 0.32, warm, 0.8);
     }
   }
+  await rest();
   // street lamps of the town, in rows along streets that follow the real grid
   const cold: RGB = [1, 0.78, 0.52];
   const line = (x0: number, z0: number, x1: number, z1: number): void => {
@@ -328,7 +335,14 @@ export class Plough {
   private readonly beacon = uniform(1);
   private speed = 0;
 
-  constructor(space: CampusSpace) {
+  private constructor() {}
+  static async create(space: CampusSpace, rest: () => Promise<void>): Promise<Plough> {
+    const p = new Plough();
+    await p.build(space, rest);
+    return p;
+  }
+
+  private async build(space: CampusSpace, rest: () => Promise<void>): Promise<void> {
     const m = new Mesher();
     m.sDir = [1, 0, 0];
     m.oDir = [0, 0, 1];
@@ -356,6 +370,7 @@ export class Plough {
       m.rod([s * 0.75, 1.7, 3.0], [s * 0.75, 2.02, 3.0], 0.025, 5);
       c(DARK).box(s * 1.42 - 0.1, s * 1.42 + 0.1, 1.95, 2.35, 1.2, 1.28, '');
     }
+    await rest();
     // curved blade, set at an angle
     const steps = 8;
     for (let i = 0; i < steps; i++) {
@@ -366,7 +381,7 @@ export class Plough {
     }
     m.tag = [0.75, 0.8, 0.88, 0];
     m.snow(-1.9, 1.9, 0.02, 4.3, 5.3, 0.55, rng(9), 6);
-    const body = new THREE.Mesh(m.build(), painted(space, false, (p: N) => p.add(this.offset)));
+    const body = new THREE.Mesh(await m.build(), painted(space, false, (p: N) => space.risen(p.add(this.offset))));
     body.frustumCulled = false;
     this.group.add(body);
 
@@ -378,7 +393,7 @@ export class Plough {
     g.fog = false;
     const spot = attribute('spot', 'vec4');
     const tone = attribute('tone', 'vec4');
-    g.positionNode = spot.xyz.add(this.offset);
+    g.positionNode = space.risen(spot.xyz.add(this.offset)); // under the plate until the dive gets there, like the houses
     g.scaleNode = vec2(spot.w);
     g.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2).toVar();
