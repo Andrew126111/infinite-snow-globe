@@ -3,6 +3,7 @@ import { CONFIG } from './config';
 import { type Gpu, prepareCamera } from './core/gpu';
 import { breathe, nextFrame, setSlice } from './core/slices';
 import { Journey, type Place } from './core/journey';
+import { several, steadyLights } from './core/steady';
 import { clamp, damp, lerp, lookQuat, noise1, Pose, smoothstep, Spring } from './core/math';
 import { Portal } from './core/portal';
 import { DivePath, diveState, type DiveState } from './globe/dive';
@@ -68,6 +69,9 @@ const CALM = 0.12;
 /** How long the giant hand takes to come, shake and leave. */
 const QUAKE = 6;
 
+
+/** How many shadow casters are prepared per frame while a world loads. */
+const SHADOWS_PER_FRAME = 8;
 
 /**
  * Runs the endless shot: keeps the right two worlds loaded, moves the camera along the track,
@@ -158,12 +162,14 @@ export class Engine {
     const rail0 = world.rail.sample(0, new Pose());
     rail0.pos.copy(world.probe);
     world.update({ dt: 0, simDt: 0, time: this.time, pose: rail0, presence: 1, t: 0, storm: 0.12, calm: this.reducedMotion });
+    steadyLights(world.scene);
     const photograph = async (from: THREE.Vector3): Promise<THREE.CubeRenderTarget> => {
       const cube = new THREE.CubeRenderTarget(this.gpu.level === 'low' ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
       const cam = new THREE.CubeCamera(0.02, 900, cube);
       cam.position.copy(from);
       // Build the shaders in the background first, so drawing the cube does not freeze the shot.
       await this.compile(world.scene, cam.children[0] as THREE.PerspectiveCamera);
+      await this.compileShadows(world.scene, cube);
       await nextFrame();
       cam.update(renderer, world.scene);
       return cube;
@@ -184,6 +190,9 @@ export class Engine {
       world.scene.add(globe.group);
       slot.standIn = { globe, scope };
     }
+    // The photographs are not multisampled and the screen is, and that needs its own set of pipelines.
+    // Without this they are all built at once, at the moment the world first shows: in the middle of the dive.
+    if (this.slots.size > 0) await this.compile(world.scene, this.warmCamera(), world.scene, this.main);
     return slot;
   }
 
@@ -220,7 +229,7 @@ export class Engine {
     globe.group.add(...outerShards.parts);
     for (const part of innerShards.parts) part.position.copy(dome.centre);
     inner.world.scene.add(...innerShards.parts);
-    await this.warm(outer, inner, [outerShards, innerShards], globe);
+    await this.warm(outer, inner, [outerShards, innerShards], globe, flakes.sprite);
     // swap the stand-in for the real globe; both are full of the same blizzard at this moment
     outer.world.scene.add(globe.group);
     if (outer.standIn) outer.standIn.globe.group.visible = false;
@@ -237,6 +246,7 @@ export class Engine {
     for (const o of parts) {
       // show it for the instant this takes, wherever it is; no frame is drawn before it is put back
       const { frustumCulled, visible } = o;
+      const full = several(o);
       o.frustumCulled = false;
       o.visible = true;
       const before = renderer.getRenderTarget();
@@ -245,17 +255,84 @@ export class Engine {
       renderer.setRenderTarget(before);
       Object.assign(o, { frustumCulled, visible });
       await done;
+      full();
       await breathe();
     }
   }
 
-  /** Builds the dive's shaders ahead of time; compiling them at the moment of impact would stutter. */
-  private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Gate): Promise<void> {
-    const { renderer } = this.gpu;
+  private warmCamera(): THREE.PerspectiveCamera {
     const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 10);
-    prepareCamera(cam, renderer);
+    prepareCamera(cam, this.gpu.renderer);
+    return cam;
+  }
+
+  /**
+   * Draws everything that throws a shadow into the shadow map, a few things per frame, so that the
+   * first real picture does not have to prepare hundreds of them at once. Nothing is culled here:
+   * what lies outside the light's view now would otherwise stutter when you get there.
+   */
+  private async compileShadows(scene: THREE.Scene, target: THREE.CubeRenderTarget): Promise<void> {
+    const lamps: THREE.Light[] = [];
+    const casters: THREE.Mesh[] = [];
+    let screen: THREE.Mesh | undefined;
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if ((o as THREE.Light).isLight) lamps.push(o as THREE.Light);
+      if (!mesh.isMesh) return;
+      if (mesh.castShadow) casters.push(mesh);
+      if (mesh.receiveShadow && !screen && !Array.isArray(mesh.material) && (mesh.material as THREE.NodeMaterial).lights) screen = mesh;
+    });
+    if (!screen || !casters.length || !lamps.some((l) => l.castShadow)) return;
+    const { renderer } = this.gpu;
+    const cam = this.warmCamera();
+    const receiver = screen;
+    const ONLY = 30; // a layer with one thing on it: shadows are only drawn for something that receives them
+    cam.layers.set(ONLY);
+    const kept = casters.map((m) => m.frustumCulled);
+    const culled = receiver.frustumCulled;
+    const own = lamps.map((l) => (l as THREE.DirectionalLight).shadow?.camera.layers.mask ?? 0);
+    for (let i = 0; i < casters.length; i += SHADOWS_PER_FRAME) {
+      await nextFrame();
+      const batch = new Set(casters.slice(i, i + SHADOWS_PER_FRAME));
+      for (const m of casters) m.castShadow = batch.has(m);
+      for (const m of batch) m.frustumCulled = false;
+      const full = [...batch].map(several);
+      receiver.frustumCulled = false;
+      receiver.layers.enable(ONLY);
+      for (const l of lamps) {
+        l.layers.enable(ONLY);
+        const { shadow } = l as THREE.DirectionalLight;
+        if (!shadow) continue;
+        shadow.camera.layers.mask = 0b11; // its own choice; otherwise it copies the camera's
+        shadow.needsUpdate = true; // also for lamps that draw their shadow only once
+      }
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(target, 0);
+      renderer.render(scene, cam);
+      renderer.setRenderTarget(before);
+      // back to how it was before the next frame is drawn
+      casters.forEach((m, k) => {
+        m.castShadow = true;
+        m.frustumCulled = kept[k]!;
+      });
+      for (const f of full) f();
+      receiver.frustumCulled = culled;
+      receiver.layers.disable(ONLY);
+      lamps.forEach((l, k) => {
+        l.layers.disable(ONLY);
+        const { shadow } = l as THREE.DirectionalLight;
+        if (!shadow) return;
+        shadow.camera.layers.mask = own[k]!;
+        shadow.needsUpdate = true; // the real one, with everything in it
+      });
+    }
+  }
+
+  /** Builds the dive's shaders ahead of time; compiling them at the moment of impact would stutter. */
+  private async warm(outer: Slot, inner: Slot, shards: Shards[], globe: Gate, flakes: THREE.Object3D): Promise<void> {
+    const cam = this.warmCamera();
     await this.compile(globe.group, cam, outer.world.scene, this.main);
-    for (const part of shards[1]!.parts) await this.compile(part, cam, inner.world.scene, this.main);
+    for (const part of [...shards[1]!.parts, flakes]) await this.compile(part, cam, inner.world.scene, this.main);
   }
 
   private dropLink(): void {

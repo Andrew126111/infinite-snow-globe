@@ -80,8 +80,10 @@ export class DrownedWorld implements World {
     const things = await clutter(scope, space, true);
     await ctx.breathe();
     const iron = ironwork(space, true);
+    await ctx.breathe();
     scene.add(lampSets.core, things.core, iron.core, kelp(space, false, 150));
     this.far.add(lampSets.far, things.far, iron.far, tram(space, true), kelp(space, true, 420));
+    await ctx.breathe();
     await this.whale.load(scope);
     await ctx.breathe();
 
