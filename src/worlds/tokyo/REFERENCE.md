@@ -69,4 +69,4 @@ Shown where the real place shows them: 雷門 and 風雷神門 (outer lantern), 
 
 **Invented** shop names: 初霜飴, こがらし庵, 月待堂, 柊紙堂, 風待屋, 七転堂, 水面染, 千鳥玩具, 雪待屋. Each was looked up on the web in December 2026 and no business of that exact name turned up. That is not proof that none exists. Two earlier ideas were dropped because real firms use them. All other signs name kinds of goods (人形焼, 羽子板, かんざし, たこ焼き, 甘酒) or wishes (家内安全, 無病息災, 開運招福, 商売繁盛, 心願成就, 五穀豊穣). The poster says 初夢, the first dream of the year.
 
-**Invented** too: the poster and its dragon, the stall with snow globes, the food stalls' exact places, the insides of the shops, the storeys of houses the map says nothing about, and the city beyond the map data.
+**Invented** too: the poster and its dragon, the stall with snow globes, the food stalls' exact places, the two high rows of white lanterns in the temple yard, the crates and papers on the end walls of the shops, the insides of the shops, the storeys of houses the map says nothing about, and the city beyond the map data.
