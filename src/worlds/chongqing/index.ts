@@ -82,6 +82,12 @@ export class ChongqingWorld implements World {
   private plate!: THREE.Mesh;
   private mist!: THREE.Mesh;
   private drift!: Drift;
+  /** what a globe on a table does not need */
+  private queue!: THREE.Mesh;
+  private trees!: THREE.Mesh & { count: number };
+  private allTrees = 0;
+  /** everything that lies behind you on the last step */
+  private readonly behind: THREE.Object3D[] = [];
   private signs: Signs | null = null;
   private readonly crowds: { crowd: Crowd; from: number; to: number }[] = [];
   private clock = -99;
@@ -106,7 +112,9 @@ export class ChongqingWorld implements World {
     this.plate = plate(space);
     const wall = await quay(space, ctx.breathe);
     await ctx.breathe();
-    const queue = cars(space);
+    const queue = (this.queue = cars(space));
+    this.trees = wall.getObjectByName('trees') as THREE.Mesh & { count: number };
+    this.allTrees = this.trees.count;
     await ctx.breathe();
     this.river = new River(space, low);
     await ctx.breathe();
@@ -126,6 +134,7 @@ export class ChongqingWorld implements World {
     umbrella.rotation.y = 2.4;
     near.add(this.street.group, this.street.boat, this.river.close, this.drift.group, umbrella);
     scene.add(this.sky, houses.group, city, span, floor, this.bed, this.plate, wall, queue, words, this.river.group, this.mist, this.giant.mesh, space.cloud, near);
+    this.behind.push(houses.group, words);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
     await ctx.breathe();
     await this.photograph(renderer, ctx.breathe);
@@ -135,9 +144,9 @@ export class ChongqingWorld implements World {
 
   /** The words of a made globe, on wires over the promenade, facing you as you arrive. */
   private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 7.2, -0.4);
+    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 7.6, -1.5);
     const g = this.signs.group;
-    g.position.set(6, 0.14, 21.5);
+    g.position.set(6, 0.14, 24);
     g.rotation.y = -Math.PI / 2;
     this.signs.onCrumble = (at) => this.cue?.('letters', at.clone().applyMatrix4(g.matrixWorld), 1);
     this.near.add(g);
@@ -267,6 +276,10 @@ export class ChongqingWorld implements World {
     this.bed.visible = this.clock > 0;
     this.near.visible = inside;
     this.mist.visible = p > 0.3;
+    const leaving = inside && f.t > 0.968;
+    for (const o of this.behind) o.visible = !leaving;
+    this.queue.visible = p > 0.2 && !leaving;
+    this.trees.count = p > 0.6 && !leaving ? this.allTrees : Math.round(this.allTrees / 3);
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.03, 0.13, f.t));
     this.giant.mesh.position.copy(photo ? this.probe : f.pose.pos);
     this.river.update(f.simDt, this.clock, f.time);

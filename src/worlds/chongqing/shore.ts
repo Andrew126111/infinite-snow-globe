@@ -297,8 +297,12 @@ function trees(space: RiverSpace): THREE.Mesh {
     const lobe = 0.8 + 0.3 * Math.sin(a * 3 + x);
     at.push(x + Math.cos(a) * c * r * s * lobe, y + s * 1.55 + h * r * s * 0.62, z + Math.sin(a) * c * r * s * lobe * 0.9, s * (0.28 + random() * 0.16));
   }
+  // mixed, so that a third of the leaves is a third of every tree
+  const n = at.length / 4;
+  const mixed = new Float32Array(at.length);
+  for (let i = 0, to = 0; i < 3; i++) for (let k = i; k < n; k += 3, to++) mixed.set(at.slice(k * 4, k * 4 + 4), to * 4);
   const g = new THREE.PlaneGeometry(1, 1);
-  g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
+  g.setAttribute('at', new THREE.InstancedBufferAttribute(mixed, 4));
   const m = new THREE.SpriteNodeMaterial({});
   const a = attribute('at', 'vec4');
   const own = hash(a.x.mul(31).add(a.z.mul(17)).add(9000).abs());
