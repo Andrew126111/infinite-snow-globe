@@ -192,7 +192,7 @@ async function rack(p: Prints, b: Batch, spots: readonly Spot[], x: number, z0: 
   const step = (z1 - z0) / n;
   for (let r = 0; r < rows; r++) {
     for (let i = 0; i < n; i++) {
-      if (i % 8 === 0) await breathe();
+      if (i % 4 === 0) await breathe();
       const at = z0 + (i + 0.5) * step;
       const [px, pz] = across ? [at, x] : [x, at];
       const py = y + r * 0.86;
@@ -232,6 +232,7 @@ async function fair(b: Batch, p: Prints, art: Art, steam: Vapour[], t: Touchable
     p.sign(art.cloth[k % 4]!, 3.9, 0.86, at(-0.02), 0.46, z, turn, 0.12);
     b.box(WOOD, 1.0, 0.9, 3.9, at(0.5), 0, z);
     b.box({ c: 0x2a2a2c, rough: 0.35 }, 0.7, 0.07, 1.8, at(0.5), 0.9, z - 0.6);
+    await breathe();
     const random = rng(Math.round(z * 10 + x));
     for (let i = 0; i < 26; i++) b.lathe({ c: [0xb87432, 0xc23a22, 0xd9a24a][i % 3]!, rough: 0.5 }, [[0, 0], [0.045, 0.03], [0, 0.07]], at(0.25 + random() * 0.5), 0.97, z - 1.4 + random() * 1.6, 6);
     for (let i = 0; i < 8; i++) b.box({ c: [0xf1ead8, 0xc9301f, 0xe2b04a][i % 3]!, rough: 0.6 }, 0.18, 0.1 + random() * 0.16, 0.18, at(0.3 + random() * 0.4), 0.9, z + 0.7 + random() * 1.1);
@@ -316,9 +317,13 @@ export async function dressStreet(b: Batch, p: Prints, art: Art, steam: Vapour[]
   await rack(p, b, art.wish, -12.7, -227, -257, Math.PI / 2, 2, 3.75, t, breathe, 1.05);
   await rack(p, b, art.wish, 12, -227, -238.5, -Math.PI / 2, 2, 3.75, t, breathe, 1.05);
   await breathe();
+  await breathe();
   wishes(b, p, art, -8.6, -246, 1.2, false);
+  await breathe();
   wishes(b, p, art, -8.2, -251, 1.3, false);
+  await breathe();
   wishes(b, p, art, -9.4, -266, 0.5, true);
+  await breathe();
   wishes(b, p, art, 9.2, -268.5, -0.4, true);
   for (const z of [-17, -24, -31]) for (const s of [-1, 1]) p.sign(art.spring, 0.3, 1.1, s * (FRONT - 0.02), 1.3, z - 0.02, s < 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
 

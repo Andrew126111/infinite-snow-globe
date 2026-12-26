@@ -159,6 +159,15 @@ export class Batch {
     return this.add(g);
   }
 
+  /** The same for a big one, with a pause after every copy. */
+  async cut(breathe: () => Promise<void>): Promise<THREE.BufferGeometry> {
+    const g = new THREE.BufferGeometry();
+    for (const [name, data, k] of [['position', this.pos, 3], ['normal', this.nor, 3], ['tint', this.tint, 4], ['shine', this.shine, 4]] as const) {
+      g.setAttribute(name, new THREE.BufferAttribute(data.slice(0, this.count * k), k));
+      await breathe();
+    }
+    return g;
+  }
   geometry(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, this.count * 3), 3));

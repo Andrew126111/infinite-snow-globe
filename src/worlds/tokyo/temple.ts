@@ -21,13 +21,14 @@ const WOOD: Paint = { c: 0x5b3b23, rough: 0.75 };
 type Xs = readonly number[];
 
 /** A row of posts with beams, white panels and brackets between them: the skeleton both gates share. */
-function frame(b: Batch, xs: Xs, zs: Xs, h: number, r: number, open: (bay: number) => boolean, size: number): void {
+async function frame(b: Batch, xs: Xs, zs: Xs, h: number, r: number, open: (bay: number) => boolean, size: number, breathe: () => Promise<void>): Promise<void> {
   for (const z of zs) for (const x of xs) {
     b.post(RED, r, h, x, 0.1, z, 14);
     b.post(DARK, r * 1.1, r * 2.4, x, 0.1, z, 14); // bronze shoes
     b.post({ ...STONE, snow: 0 }, r * 1.6, 0.16, x, 0, z, 10);
   }
   for (const z of [zs[0]!, zs[zs.length - 1]!]) {
+    await breathe();
     const s = Math.sign(z);
     const w = xs[xs.length - 1]! - xs[0]!;
     b.box(RED, w + r * 3, 0.42 * size, 0.3 * size, 0, h - 0.4, z);
@@ -45,6 +46,7 @@ function frame(b: Batch, xs: Xs, zs: Xs, h: number, r: number, open: (bay: numbe
     for (const x of xs) bracket(b, RED, WHITE, x, h, z, 0, s, size);
   }
   for (const x of [xs[0]!, xs[xs.length - 1]!]) {
+    await breathe();
     const s = Math.sign(x);
     const d = zs[zs.length - 1]! - zs[0]!;
     b.box(RED, 0.3 * size, 0.42 * size, d, x, h - 0.4, 0);
@@ -86,8 +88,10 @@ function niche(b: Batch, x: number, w: number, z: number, s: number, h: number, 
 export async function outerGate(b: Batch, p: Prints, art: Art, breathe: () => Promise<void>): Promise<void> {
   const h = 6.75;
   const xs = [-5.1, -2.35, 2.35, 5.1];
-  frame(b, xs, [-2.4, 0, 2.4], h, 0.36, (i) => i === 1, 1);
+  await frame(b, xs, [-2.4, 0, 2.4], h, 0.36, (i) => i === 1, 1, breathe);
+  await breathe();
   for (const x of [-3.72, 3.72]) {
+    await breathe();
     niche(b, x, 2.05, 2.4, 1, 5.3, 1.05, x < 0 ? 0x3f4d42 : 0x54301f);
     niche(b, x, 2.05, -2.4, -1, 5.3, 1.0, 0x4a3b22);
   }
@@ -160,7 +164,8 @@ export async function innerGate(b: Batch, p: Prints, art: Art, breathe: () => Pr
     b.box({ ...STONE, snow: 0 }, 23.6, 0.22, 10.4, 0, -0.22, 0);
     const xs = [-10, -6.3, -2.3, 2.3, 6.3, 10];
     const h = 7.2;
-    frame(b, xs, [-4, 0, 4], h, 0.42, (i) => i > 0 && i < 4, 1.15);
+    await frame(b, xs, [-4, 0, 4], h, 0.42, (i) => i > 0 && i < 4, 1.15, breathe);
+  await breathe();
     for (const x of [-8.15, 8.15]) niche(b, x, 3, 4, 1, 5.7, 1.62, 0x57291a);
     for (const s of [-1, 1]) b.box(DEEP, 0.16, 6, 7.6, s * 6.3, 0.2, 0);
     b.box({ c: 0xa8432a, rough: 0.85 }, 20, 0.12, 8, 0, h - 0.4, 0);
@@ -292,7 +297,8 @@ export async function mainHall(b: Batch, p: Prints, art: Art, breathe: () => Pro
         b.box(GREEN, 3.4, 2.7, 0.08, x, 1.5, front - 4.84);
         for (let i = 0; i < 8; i++) b.box(DEEP, 0.1, 2.7, 0.1, x - 1.6 + i * 0.457, 1.5, front - 4.78);
       }
-      frame(b, xs, [-front + 1, front - 1], h, 0.45, () => true, 1.35);
+      await frame(b, xs, [-front + 1, front - 1], h, 0.45, () => true, 1.35, breathe);
+  await breathe();
       for (const s of [-1, 1]) for (const y of [0.5, 1.0]) b.box(RED, 9.5, 0.1, 0.1, s * 13, y, front + 2.6);
       p.sign(art.plaqueHall, 4, 1.62, 0, 2.4 + h - 0.1, HALL.z + front + 0.35, 0, 0.32, 0.1);
       await breathe();

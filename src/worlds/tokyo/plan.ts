@@ -101,15 +101,16 @@ export function dragonWay(start: Vector3): Way {
     pts.push(new Vector3(PAGODA.x - Math.sin(a) * RING.radius, lerp(RING.low + 3, RING.high, h), PAGODA.z - Math.cos(a) * RING.radius));
   }
   const curve = new CatmullRomCurve3(pts, false, 'centripetal');
-  curve.arcLengthDivisions = 1600;
+  curve.arcLengthDivisions = 1000;
   const length = curve.getLength();
   const count = 1800;
   const point = new Float32Array(count * 3);
   const tangent = new Float32Array(count * 3);
   const p = new Vector3();
+  for (let i = 0; i < count; i++) curve.getPointAt(i / (count - 1), p).toArray(point, i * 3);
   for (let i = 0; i < count; i++) {
-    curve.getPointAt(i / (count - 1), p).toArray(point, i * 3);
-    curve.getTangentAt(i / (count - 1), p).toArray(tangent, i * 3);
+    const [a, b] = [Math.max(i - 1, 0) * 3, Math.min(i + 1, count - 1) * 3];
+    p.set(point[b]! - point[a]!, point[b + 1]! - point[a + 1]!, point[b + 2]! - point[a + 2]!).normalize().toArray(tangent, i * 3);
   }
   const lapLength = RING.laps * Math.hypot(2 * Math.PI * RING.radius, 0) ;
   // the exact place on the curve where it is as it will be at the very end

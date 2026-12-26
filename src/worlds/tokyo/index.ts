@@ -111,12 +111,14 @@ export class TokyoWorld implements World {
     await mainHall(temple, prints, art, breathe);
     await breathe();
     yard(temple);
+    await breathe();
     const street = new Batch();
     const steam: Vapour[] = [];
     this.things = await dressStreet(street, prints, art, steam, breathe);
     await breathe();
     nightSigns(street, prints, art);
     noticeBoard(street, prints, blank);
+    await breathe();
     near.add(stall(street, prints, art, space));
     await breathe();
 
@@ -127,7 +129,7 @@ export class TokyoWorld implements World {
     await breathe();
     const paint = painted(space);
     for (const b of [temple, street]) {
-      const mesh = new THREE.Mesh(b.geometry(), paint);
+      const mesh = new THREE.Mesh(await b.cut(breathe), paint);
       scene.add(mesh);
       await breathe();
     }

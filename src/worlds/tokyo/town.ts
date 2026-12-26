@@ -102,7 +102,7 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
   const top = mix(vec3(0.13, 0.13, 0.14).mul(noise(p.xz.mul(0.05).add(seed)).r.add(0.5)), vec3(0.3), smoothstep(0.35, 0.3, rim));
   const albedo = mix(mix(wall.mul(stain).mul(ledge.oneMinus()), vec3(0.05, 0.055, 0.065), panes.mul(sharp)), mix(top, vec3(0.64, 0.62, 0.6), space.dusted(positionWorld, vec3(0, 1, 0), float(0.55)).mul(0.7)), roof);
   // the glow of the streets climbs up the walls
-  const street = vec3(1, 0.6, 0.32).mul(smoothstep(19, 0, positionWorld.y).pow(1.6)).mul(smoothstep(34, 14, abs(positionWorld.x)).mul(smoothstep(-190, -170, positionWorld.z)).mul(0.7).add(1.1)).mul(roof.oneMinus()).add(mix(vec3(0.03, 0.021, 0.014), vec3(0.085, 0.05, 0.026), roof));
+  const street = vec3(1, 0.6, 0.32).mul(smoothstep(19, 0, positionWorld.y).pow(1.6)).mul(smoothstep(34, 14, abs(positionWorld.x)).mul(smoothstep(-190, -170, positionWorld.z)).mul(0.7).add(1.1)).mul(smoothstep(9, 24, space.eye.y).mul(0.75).add(0.25)).mul(roof.oneMinus()).add(mix(vec3(0.03, 0.021, 0.014), vec3(0.085, 0.05, 0.026), roof));
   space.finish(m, { albedo, normal: n, rough: mix(float(0.85), float(0.25), panes.mul(sharp)), extra: mix(average, light, sharp).add(shopLight).add(albedo.mul(street)).mul(varying(up)) });
   m.normalNode = undefined as never;
   const mesh = new THREE.Mesh(g, m);
@@ -111,11 +111,12 @@ function blocks(space: TokyoSpace, list: readonly House[]): THREE.Mesh {
 }
 
 /** What stands on flat roofs: stair heads, water tanks, cooling units, railings. */
-function roofs(inner: Batch, outer: Batch, list: readonly House[]): number[] {
+async function roofs(inner: Batch, outer: Batch, list: readonly House[], breathe: () => Promise<void>): Promise<number[]> {
   const random = rng(31);
   const lamps: number[] = [];
   const grey: Paint[] = [{ c: 0x8a8a88, snow: 0.6 }, { c: 0x6e7376, snow: 0.6 }, { c: 0xa7a296, snow: 0.6 }];
-  for (const h of list) {
+  for (const [i, h] of list.entries()) {
+    if (i % 50 === 0) await breathe();
     const far = Math.hypot(h.x - DOME.centre.x, h.z - DOME.centre.z);
     if (far > DISC + 60 || h.w * h.d < 40) continue;
     // houses at the rim are still in the ground while the globe is small
@@ -246,15 +247,17 @@ export class Town {
   readonly list = houses();
 
   async build(space: TokyoSpace, breathe: () => Promise<void>): Promise<void> {
-    this.group.add(ground(space), blocks(space, this.list));
+    this.group.add(ground(space));
+    await breathe();
+    this.group.add(blocks(space, this.list));
     await breathe();
     const b = new Batch();
     const rim = new Batch();
-    const red = roofs(b, rim, this.list);
+    const red = await roofs(b, rim, this.list, breathe);
     await breathe();
-    const tops = new THREE.Mesh(b.geometry(), painted(space));
+    const tops = new THREE.Mesh(await b.cut(breathe), painted(space));
     this.group.add(tops);
-    this.beyond.add(new THREE.Mesh(rim.geometry(), tops.material));
+    this.beyond.add(new THREE.Mesh(await rim.cut(breathe), tops.material));
     await breathe();
     const lots = farther();
     const lamps = [...red];
