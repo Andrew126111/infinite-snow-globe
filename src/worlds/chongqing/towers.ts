@@ -109,7 +109,7 @@ function towerMaterial(space: RiverSpace): THREE.MeshBasicNodeMaterial {
     const side = normalWorld.z.mul(0.25).add(0.75);
     // light of the streets climbs the lowest floors, the lit cloud touches the rest
     const p = positionWorld;
-    const street = exp(st.y.mul(s.y).mul(-0.05)).mul(vec3(1, 0.62, 0.3)).mul(0.3);
+    const street = exp(st.y.max(0).mul(s.y).mul(-0.05)).mul(vec3(1, 0.62, 0.3)).mul(0.3);
     const albedo = mix(wall, wall.mul(0.45), pane.mul(melt.oneMinus()));
     const col = albedo.mul(street.add(vec3(0.075, 0.09, 0.115)).mul(side)).add(rooms.mul(step(0.5, varying(attribute('tag', 'vec4')).x).oneMinus())).toVar();
     // some wear a gold crown or thin lines of light, as in the photos; quiet, and only a few

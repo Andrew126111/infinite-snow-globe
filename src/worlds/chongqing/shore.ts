@@ -61,7 +61,7 @@ function wetGround(space: RiverSpace, set: TextureSet, o: { size: number; tint: 
     })();
     extra = extra.add(shine);
   }
-  return space.finish(m, { albedo: albedo.mul(mix(float(0.62), float(0.3), pool)), rough: mix(float(0.5), float(0.12), pool), normal: n, extra, gloss: mix(float(0.12), float(0.5), pool) });
+  return space.finish(m, { albedo: albedo.mul(mix(float(0.62), float(0.3), pool)), rough: mix(float(0.55), float(0.4), pool), normal: n, extra, gloss: mix(float(0.12), float(0.5), pool) });
 }
 
 /** Road, promenade, stairs and terrace: every surface somebody stands on in the foreground. */
@@ -160,7 +160,7 @@ export async function riverbed(space: RiverSpace, breathe: () => Promise<void>, 
   const above = vec3(0.05, 0.075, 0.08).add(vec3(0.14, 0.068, 0.02).mul(noise(p.xz.add(r.xz.mul(60)).div(27).add(space.time.mul(0.008))).r)).mul(smoothstep(0.1, 0.7, r.y)).mul(space.over);
   const mud = mix(vec3(0.075, 0.062, 0.048), vec3(0.15, 0.14, 0.125).mul(stones.mul(0.9).add(0.35)), gravel).mul(noise(p.xz.div(31)).g.mul(0.8).add(0.5));
   const m = new THREE.MeshStandardNodeMaterial();
-  space.finish(m, { albedo: mud, rough: mix(float(0.42), float(0.1), pools), normal: n, extra: seen.mul(f).mul(1.25).add(above.mul(mix(float(0.25), float(0.9), pools))) });
+  space.finish(m, { albedo: mud, rough: mix(float(0.5), float(0.4), pools), normal: n, extra: seen.mul(f).mul(1.25).add(above.mul(mix(float(0.25), float(0.9), pools))) });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false;
   mesh.name = 'riverbed';
@@ -392,7 +392,7 @@ export function cars(space: RiverSpace): THREE.Mesh {
     const v = normalize(positionWorld.sub(cameraPosition));
     return space.mirror(positionWorld, reflect(v, normalWorld), float(2.6)).mul(pow(dot(v, normalWorld).abs().oneMinus(), 3).mul(0.7).add(mix(float(0.05), float(0.13), glass)));
   })();
-  space.finish(mat, { albedo, rough: float(0.3), gloss: float(0.8), extra: tag.rgb.mul(floor(tag.w.add(0.002)).div(10)).add(seen) });
+  space.finish(mat, { albedo, rough: float(0.42), gloss: float(0.8), extra: tag.rgb.mul(floor(tag.w.add(0.002)).div(10)).add(seen) });
   const mesh = new THREE.InstancedMesh(m.geometry(), mat, spots.length);
   const coat = new Float32Array(spots.length * 3);
   const t = new THREE.Matrix4();

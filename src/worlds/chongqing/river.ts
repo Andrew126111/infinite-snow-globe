@@ -110,20 +110,20 @@ export class River {
     const sag = q.mul(q).mul(e.mul(e.oneMinus())).mul(-34);
     // while it tears loose the rims whip: long waves run along them, and water hangs down in tongues
     const loose = e.mul(e.oneMinus()).mul(4).mul(smoothstep(0.55, 1, q.abs())).toVar();
-    const whip = sin(s.mul(210).sub(t.mul(1.3)).add(q.mul(4))).mul(5).add(sin(s.mul(530).sub(t.mul(2.1))).mul(2.6)).add(sin(s.mul(1210).add(t.mul(1.6)).add(q.mul(9))).mul(1.3)).mul(loose);
-    const p = mid.add(side.mul(q.mul(half).add(rim).add(whip.mul(q).mul(2.4)))).add(up.mul(h.mul(thick).add(swell).add(sag).add(whip))).toVar();
+    const whip = sin(s.mul(210).sub(t.mul(1.3)).add(q.mul(4))).mul(3.6).add(sin(s.mul(470).sub(t.mul(1.7)).add(q.mul(3))).mul(1.5)).mul(loose);
+    const p = mid.add(side.mul(q.mul(half).add(rim).add(whip.mul(q).mul(1.3)))).add(up.mul(h.mul(thick).add(swell).add(sag).add(whip))).toVar();
     return { p, up, side, half, thick, e };
   }
 
   // ------------------------------------------------------------------ the skin
 
   private skin(low: boolean): THREE.Mesh {
-    const along = low ? 300 : 460;
+    const along = low ? 300 : 640;
     const around = low ? 28 : 40;
     const pos: number[] = [];
     const index: number[] = [];
     // more rings where the river is in the air
-    const spread = (k: number): number => 0.5 + (k - 0.5) * (0.62 + 0.38 * (2 * Math.abs(k - 0.5)) ** 2);
+    const spread = (k: number): number => 0.5 + (k - 0.5) * (0.45 + 0.55 * (2 * Math.abs(k - 0.5)) ** 2);
     for (let i = 0; i <= along; i++)
       for (let j = 0; j < around; j++) {
         const a = (j / around) * Math.PI * 2;

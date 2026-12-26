@@ -145,7 +145,7 @@ export class RiverSpace {
     // rain and damp darken whatever looks up
     const wet = smoothstep(0.6, 1, normalWorld.y);
     return this.finish(new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), {
-      albedo: tag.rgb.mul(worn).mul(mix(float(1), float(0.62), wet)), rough: mix(mix(float(0.85), float(0.22), polish), float(0.3), wet.mul(0.6)), gloss: polish.mul(1.4).add(wet.mul(0.25)), extra: tag.rgb.mul(glow),
+      albedo: tag.rgb.mul(worn).mul(mix(float(1), float(0.62), wet)), rough: mix(mix(float(0.85), float(0.42), polish), float(0.42), wet.mul(0.6)), gloss: polish.mul(1.4).add(wet.mul(0.25)), extra: tag.rgb.mul(glow),
     });
   }
 

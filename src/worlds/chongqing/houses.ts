@@ -344,7 +344,7 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const wash = down.add(up).mul(across).add(0.1).mul(far.mul(1.3).add(1.2));
   const m = new THREE.MeshStandardNodeMaterial();
   space.finish(m, {
-    albedo, rough: mix(float(0.75), float(0.16), glass), gloss: glass.mul(0.5),
+    albedo, rough: mix(float(0.75), float(0.42), glass), gloss: glass.mul(0.5),
     extra: solid.mul(space.gold).mul(wash).mul(2.1).add(mix(room, inside, open).mul(glass).mul(far.mul(0.8).add(0.85))),
   });
   m.positionNode = risen(space);
@@ -364,7 +364,7 @@ function tileMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const shade = mix(float(0.62), round.oneMinus().mul(0.85).add(0.2), near).mul(mix(float(1), lap.mul(0.3).add(0.75), near));
   const albedo = mix(vec3(0.17, 0.16, 0.15), vec3(0.1, 0.11, 0.07), moss.mul(0.6)).mul(own.mul(0.35).add(0.8)).mul(shade);
   const patch = noise(positionWorld.xz.div(19)).r.mul(1.2).add(0.35);
-  const rake = exp(st.y.mul(-0.5)).mul(0.85).add(0.5).mul(patch);
+  const rake = exp(st.y.max(0).mul(-0.5)).mul(0.85).add(0.5).mul(patch);
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
   // from underneath you see rafters and boards, lit by the lamps along the edge
   const toEye = cameraPosition.sub(positionWorld);
@@ -373,7 +373,7 @@ function tileMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const boards = mix(vec3(0.06, 0.021, 0.009), vec3(0.15, 0.056, 0.02), rafter).mul(noise(st.div(vec2(3, 1.4))).r.add(0.5));
   const far = smoothstep(45, 260, length(toEye));
   const gold = vec3(0.9, 0.4, 0.08).mul(shade).mul(rake).mul(far.mul(1.1).add(0.8));
-  space.finish(m, { albedo: mix(albedo, boards, under), rough: float(0.42), gloss: under.oneMinus().mul(0.3), extra: mix(gold, boards.mul(space.gold).mul(exp(st.y.mul(-1.1)).mul(4.5).add(0.7)), under) });
+  space.finish(m, { albedo: mix(albedo, boards, under), rough: float(0.42), gloss: under.oneMinus().mul(0.3), extra: mix(gold, boards.mul(space.gold).mul(exp(st.y.max(0).mul(-1.1)).mul(4.5).add(0.7)), under) });
   m.positionNode = risen(space);
   return m;
 }

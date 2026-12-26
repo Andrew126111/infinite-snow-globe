@@ -80,7 +80,7 @@ export class Drift {
       const calm = sin(t.mul(3).add(own.mul(900))).mul(0.3).add(0.7);
       const light = this.space.gold.mul(this.space.hillside(at, vec3(0, 0.2, -0.8))).mul(0.4).add(vec3(0.045, 0.055, 0.065));
       const a = smoothstep(1, 0.1, length(uv().sub(0.5)).mul(2)).mul(smoothstep(9, 5, away)).mul(smoothstep(0.4, 1.2, away));
-      return vec4(mix(light, vec3(1.5, 0.45, 0.1).mul(calm), e).mul(a), 1);
+      return vec4(mix(light, vec3(0.8, 0.24, 0.05).mul(calm), e).mul(a), 1);
     })();
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
     (mesh as unknown as { count: number }).count = count;
