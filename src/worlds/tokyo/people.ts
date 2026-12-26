@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
 import { Crowd, type CrowdOptions } from '../crowd/crowd';
-import type { Pose } from '../../core/math';
+import { type Pose, clamp } from '../../core/math';
 import type { WorldContext } from '../types';
 import type { Vapour } from './air';
 import { groundAt } from './plan';
@@ -125,7 +125,7 @@ export class People {
     this.view.setFromProjectionMatrix(this.m.multiplyMatrices(this.wide.projectionMatrix, this.wide.matrixWorldInverse));
     for (const { crowd, from: a, to: b, box } of this.crowds) {
       const gap = eye.z > a ? eye.z - a : eye.z < b ? b - eye.z : 0;
-      const seen = all || (gap < (eye.z > a ? 64 + Math.max(0, eye.y - 6) * 5 : 18) && this.view.intersectsBox(box));
+      const seen = all || (gap < (eye.z > a ? 64 + clamp((eye.y - 6) * 5, 0, 56) : 18) && this.view.intersectsBox(box));
       crowd.group.visible = seen;
       if (!seen) continue;
       crowd.calm = calm;
