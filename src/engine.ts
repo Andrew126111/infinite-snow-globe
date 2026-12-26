@@ -3,7 +3,7 @@ import { CONFIG } from './config';
 import { type Gpu, prepareCamera } from './core/gpu';
 import { breathe, nextFrame, setSlice } from './core/slices';
 import { Journey, type Place } from './core/journey';
-import { several, steadyLights } from './core/steady';
+import { steadyLights } from './core/steady';
 import { clamp, damp, lerp, lookQuat, noise1, Pose, smoothstep, Spring } from './core/math';
 import { Portal } from './core/portal';
 import { DivePath, diveState, type DiveState } from './globe/dive';
@@ -169,7 +169,7 @@ export class Engine {
       cam.position.copy(from);
       // Build the shaders in the background first, so drawing the cube does not freeze the shot.
       await this.compile(world.scene, cam.children[0] as THREE.PerspectiveCamera);
-      await this.compileShadows(world.scene, cube);
+      if (from === world.probe) await this.compileShadows(world.scene, cube);
       await nextFrame();
       cam.update(renderer, world.scene);
       return cube;
@@ -246,7 +246,6 @@ export class Engine {
     for (const o of parts) {
       // show it for the instant this takes, wherever it is; no frame is drawn before it is put back
       const { frustumCulled, visible } = o;
-      const full = several(o);
       o.frustumCulled = false;
       o.visible = true;
       const before = renderer.getRenderTarget();
@@ -255,7 +254,6 @@ export class Engine {
       renderer.setRenderTarget(before);
       Object.assign(o, { frustumCulled, visible });
       await done;
-      full();
       await breathe();
     }
   }
@@ -267,63 +265,59 @@ export class Engine {
   }
 
   /**
-   * Draws everything that throws a shadow into the shadow map, a few things per frame, so that the
-   * first real picture does not have to prepare hundreds of them at once. Nothing is culled here:
-   * what lies outside the light's view now would otherwise stutter when you get there.
+   * Draws everything that throws a shadow into the shadow maps, a few things per frame, so that the
+   * first real picture does not have to prepare hundreds of them at once. Nothing is hidden or culled
+   * here: what the light cannot see now would otherwise stutter when you get there.
    */
   private async compileShadows(scene: THREE.Scene, target: THREE.CubeRenderTarget): Promise<void> {
-    const lamps: THREE.Light[] = [];
+    const lights: THREE.Light[] = [];
+    const lamps: THREE.DirectionalLight[] = [];
     const casters: THREE.Mesh[] = [];
-    let screen: THREE.Mesh | undefined;
+    // A shadow is only drawn for something that is lit by its lamp, so take one thing for every set of lamps.
+    const receivers = new Map<unknown, THREE.Mesh>();
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if ((o as THREE.Light).isLight) lamps.push(o as THREE.Light);
+      if ((o as THREE.Light).isLight) lights.push(o as THREE.Light);
+      if ((o as THREE.Light).isLight && o.castShadow) lamps.push(o as THREE.DirectionalLight);
       if (!mesh.isMesh) return;
       if (mesh.castShadow) casters.push(mesh);
-      if (mesh.receiveShadow && !screen && !Array.isArray(mesh.material) && (mesh.material as THREE.NodeMaterial).lights) screen = mesh;
+      const material = mesh.material as THREE.NodeMaterial;
+      if (mesh.receiveShadow && material.lights && !receivers.has(material.lightsNode)) receivers.set(material.lightsNode, mesh);
     });
-    if (!screen || !casters.length || !lamps.some((l) => l.castShadow)) return;
+    if (!receivers.size || !casters.length || !lamps.length) return;
     const { renderer } = this.gpu;
-    const cam = this.warmCamera();
-    const receiver = screen;
-    const ONLY = 30; // a layer with one thing on it: shadows are only drawn for something that receives them
-    cam.layers.set(ONLY);
-    const kept = casters.map((m) => m.frustumCulled);
-    const culled = receiver.frustumCulled;
-    const own = lamps.map((l) => (l as THREE.DirectionalLight).shadow?.camera.layers.mask ?? 0);
+    const ONLY = 30; // a layer with nothing but the receivers on it
     for (let i = 0; i < casters.length; i += SHADOWS_PER_FRAME) {
       await nextFrame();
       const batch = new Set(casters.slice(i, i + SHADOWS_PER_FRAME));
+      const show = new Set([...batch, ...receivers.values()]);
+      const kept = [...show].map((m) => [m, m.visible, m.frustumCulled] as const);
+      const masks = lamps.map((l) => l.shadow.camera.layers.mask);
       for (const m of casters) m.castShadow = batch.has(m);
-      for (const m of batch) m.frustumCulled = false;
-      const full = [...batch].map(several);
-      receiver.frustumCulled = false;
-      receiver.layers.enable(ONLY);
-      for (const l of lamps) {
-        l.layers.enable(ONLY);
-        const { shadow } = l as THREE.DirectionalLight;
-        if (!shadow) continue;
-        shadow.camera.layers.mask = 0b11; // its own choice; otherwise it copies the camera's
-        shadow.needsUpdate = true; // also for lamps that draw their shadow only once
+      for (const m of show) {
+        m.visible = true;
+        m.frustumCulled = false;
       }
+      for (const m of receivers.values()) m.layers.enable(ONLY);
+      for (const l of lights) l.layers.enable(ONLY); // all of them, they are part of the shader
+      for (const l of lamps) {
+        l.shadow.camera.layers.mask = 0b11; // its own choice; otherwise it copies the camera's
+        l.shadow.needsUpdate = true; // also for lamps that draw their shadow only once
+      }
+      const cam = this.warmCamera(); // a new one each time: shadows are drawn once per camera and frame
+      cam.layers.set(ONLY);
       const before = renderer.getRenderTarget();
       renderer.setRenderTarget(target, 0);
       renderer.render(scene, cam);
       renderer.setRenderTarget(before);
       // back to how it was before the next frame is drawn
-      casters.forEach((m, k) => {
-        m.castShadow = true;
-        m.frustumCulled = kept[k]!;
-      });
-      for (const f of full) f();
-      receiver.frustumCulled = culled;
-      receiver.layers.disable(ONLY);
+      for (const m of casters) m.castShadow = true;
+      for (const [m, visible, frustumCulled] of kept) Object.assign(m, { visible, frustumCulled });
+      for (const m of receivers.values()) m.layers.disable(ONLY);
+      for (const l of lights) l.layers.disable(ONLY);
       lamps.forEach((l, k) => {
-        l.layers.disable(ONLY);
-        const { shadow } = l as THREE.DirectionalLight;
-        if (!shadow) return;
-        shadow.camera.layers.mask = own[k]!;
-        shadow.needsUpdate = true; // the real one, with everything in it
+        l.shadow.camera.layers.mask = masks[k]!;
+        l.shadow.needsUpdate = true; // the real one, with everything in it
       });
     }
   }

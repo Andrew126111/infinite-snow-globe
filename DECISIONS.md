@@ -33,3 +33,5 @@
 - **Crowd pens stand in the parking lanes**, with taxis and food carts between them: an empty road filled the lower half of most pictures.
 - **Six small crowds instead of one big one**: only the stretches of street near the camera are drawn and updated.
 - **After midnight, a tap on the sky sends up a firework.** Before midnight it calls the giant hand; `Space` always does.
+- **Lights always hang directly in the scene** (`src/core/steady.ts`): a world must never switch a light on or off with `visible`, or put it in a group that is; set its intensity to 0 instead. The set of lights is part of every shader, so changing it rebuilds the whole world in one frame.
+- **Shaders are prepared twice, and shadows a few casters per frame**: the screen is multisampled and the photographs for the glass are not, so each world needs a second set. Loading takes a little longer, but the flight stays smooth.
