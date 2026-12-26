@@ -298,7 +298,7 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const beams = max(bar(y.sub(FLOOR), 0.24, py), max(bar(y, 0.16, py), bar(y.sub(1.0), 0.07, py)));
   const lintel = bar(y.sub(3.35), 0.07, py);
   // most bays are windows, some are plaster with a carved lozenge
-  const plaster = step(0.76, r1).mul(shop.oneMinus());
+  const plaster = step(0.87, r1).mul(shop.oneMinus());
   const inWindow = smoothstep(1.0, 1.05, y).mul(smoothstep(3.35, 3.3, y)).mul(plaster.oneMinus());
   const open = shop.mul(smoothstep(0.05, 0.1, y)).mul(smoothstep(3.3, 3.2, y));
   // lattice: close bars at the sides, a wide pane in the middle
@@ -317,15 +317,15 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const people = smoothstep(0.36, 0.2, length(vec2(fract(x.mul(0.8).add(r1.mul(9))).sub(0.5), y.sub(1.35).mul(0.9)))).mul(step(0.45, r1));
   const room = mix(vec3(1, 0.4, 0.09), vec3(1, 0.6, 0.26), r3.mul(r2)).mul(r2.mul(0.5).add(0.22)).mul(depth.mul(0.8).add(0.35)).mul(noise(vec2(x.mul(0.16).add(r1), y.mul(0.13).add(r2))).r.mul(1.3).add(0.3)).mul(people.mul(0.6).oneMinus()).mul(lit.mul(0.95).add(0.05));
   // open shops: shelves of jars and boxes at the back, a dark counter, somebody behind it, a lamp
-  const box = vec2(x.div(0.34), y.div(0.56));
+  const box = vec2(x.div(0.19), y.div(0.47));
   const good = hash(floor(box.x).add(floor(box.y).mul(19)).add(cell.x.mul(311)).add(seed.mul(7)).add(60000));
-  const ware = step(0.16, good).mul(smoothstep(0.5, 0.42, abs(fract(box.x).sub(0.5)))).mul(step(fract(box.y), good.mul(0.45).add(0.42))).mul(step(0.12, fract(box.y)));
-  const tint = mix(mix(vec3(0.75, 0.16, 0.06), vec3(0.95, 0.62, 0.22), fract(good.mul(7))), vec3(0.3, 0.42, 0.24), step(0.78, fract(good.mul(13))));
-  const wallBack = mix(vec3(0.5, 0.24, 0.08), vec3(0.62, 0.4, 0.2), r3);
+  const ware = step(0.22, good).mul(smoothstep(0.5, 0.4, abs(fract(box.x).sub(0.5)))).mul(step(fract(box.y), good.mul(0.5).add(0.3))).mul(step(0.1, fract(box.y)));
+  const tint = mix(mix(vec3(0.42, 0.07, 0.03), vec3(0.72, 0.36, 0.09), fract(good.mul(7))), vec3(0.16, 0.13, 0.06), step(0.8, fract(good.mul(13))));
+  const wallBack = mix(vec3(0.34, 0.12, 0.03), vec3(0.42, 0.21, 0.07), r3);
   const keeper = smoothstep(0.03, -0.03, length(vec2(middle.sub(r1.sub(0.5).mul(1.6)), y.sub(1.62)).div(vec2(0.13, 0.16))).sub(1)).add(smoothstep(0.03, -0.03, max(abs(middle.sub(r1.sub(0.5).mul(1.6))).sub(0.26), abs(y.sub(1.1)).sub(0.36)))).clamp(0, 1).mul(step(0.35, r2));
   const counter = step(y, 0.98).mul(step(r3, 0.8));
   const bulb = exp(length(vec2(middle, y.sub(2.85))).mul(-3.2));
-  const inside = mix(mix(mix(wallBack.mul(0.5), tint.mul(0.6), ware.mul(fine)), vec3(0.05, 0.026, 0.014), keeper), vec3(0.17, 0.06, 0.025), counter).mul(bulb.mul(2.6).add(0.62)).add(vec3(1, 0.62, 0.26).mul(pow(bulb, 3)).mul(1.6));
+  const inside = mix(mix(mix(wallBack.mul(0.5), tint.mul(0.6), ware.mul(fine)), vec3(0.05, 0.026, 0.014), keeper), vec3(0.17, 0.06, 0.025), counter).mul(bulb.mul(3.2).add(0.34)).add(vec3(1, 0.55, 0.18).mul(pow(bulb, 3)).mul(1.8));
 
   const grain = noise(vec2(st.x.mul(bay).mul(0.9), st.y.mul(FLOOR).mul(0.11))).g.mul(0.7).add(0.55);
   const wood = mix(vec3(0.075, 0.028, 0.016), vec3(0.12, 0.05, 0.028), r3).mul(grain);
@@ -339,11 +339,13 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const down = exp(float(FLOOR).sub(y).mul(-1.0)).mul(0.95);
   const up = exp(y.mul(-0.9)).mul(exp(min(x, bay.sub(x)).mul(-2.6))).mul(1.15);
   const across = noise(vec2(st.x.mul(0.21).add(seed), cell.y.mul(0.31))).r.mul(1.1).add(0.35);
-  const wash = down.add(up).mul(across).add(0.1).mul(1.45);
+  // from far away thousands of small lamps add up to more than their average colour: the eye sees gold
+  const far = smoothstep(45, 260, length(positionWorld.sub(cameraPosition)));
+  const wash = down.add(up).mul(across).add(0.1).mul(far.mul(1.3).add(1.2));
   const m = new THREE.MeshStandardNodeMaterial();
   space.finish(m, {
     albedo, rough: mix(float(0.75), float(0.16), glass), gloss: glass.mul(0.5),
-    extra: solid.mul(space.gold).mul(wash).mul(2.1).add(mix(room, inside, open).mul(glass)),
+    extra: solid.mul(space.gold).mul(wash).mul(2.1).add(mix(room, inside, open).mul(glass).mul(far.mul(0.8).add(0.85))),
   });
   m.positionNode = risen(space);
   return m;
@@ -364,7 +366,14 @@ function tileMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const patch = noise(positionWorld.xz.div(19)).r.mul(1.2).add(0.35);
   const rake = exp(st.y.mul(-0.5)).mul(0.85).add(0.5).mul(patch);
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
-  space.finish(m, { albedo, rough: float(0.42), gloss: float(0.3), extra: vec3(0.9, 0.44, 0.105).mul(shade).mul(rake).mul(0.95) });
+  // from underneath you see rafters and boards, lit by the lamps along the edge
+  const toEye = cameraPosition.sub(positionWorld);
+  const under = step(normalWorld.mul(normalWorld.y.sign()).dot(toEye), 0);
+  const rafter = smoothstep(0.3, 0.36, abs(fract(st.x.div(0.62)).sub(0.5))).mul(smoothstep(0.6, 0.2, px));
+  const boards = mix(vec3(0.06, 0.021, 0.009), vec3(0.15, 0.056, 0.02), rafter).mul(noise(st.div(vec2(3, 1.4))).r.add(0.5));
+  const far = smoothstep(45, 260, length(toEye));
+  const gold = vec3(0.9, 0.4, 0.08).mul(shade).mul(rake).mul(far.mul(1.1).add(0.8));
+  space.finish(m, { albedo: mix(albedo, boards, under), rough: float(0.42), gloss: under.oneMinus().mul(0.3), extra: mix(gold, boards.mul(space.gold).mul(exp(st.y.mul(-1.1)).mul(4.5).add(0.7)), under) });
   m.positionNode = risen(space);
   return m;
 }
@@ -390,8 +399,8 @@ export function lanternLight(power: N): N {
   const face = abs(normalize(normalWorld).dot(v));
   const ribs = abs(sin(p.z.atan(p.x).mul(8))).mul(0.25).add(0.75);
   const core = pow(face, 1.6).mul(0.85).add(0.15).mul(smoothstep(1.15, 0.2, abs(p.y)).mul(0.75).add(0.25));
-  const silk = mix(vec3(0.75, 0.035, 0.012), vec3(1.4, 0.36, 0.09), pow(face, 3)).mul(core).mul(ribs);
-  return mix(vec3(0.25, 0.09, 0.02), silk.mul(1.9), body).mul(power.mul(0.93).add(0.07));
+  const silk = mix(vec3(0.7, 0.02, 0.008), vec3(1.25, 0.19, 0.035), pow(face, 3)).mul(core).mul(ribs);
+  return mix(vec3(0.25, 0.09, 0.02), silk.mul(1.5), body).mul(power.mul(0.93).add(0.07));
 }
 
 /** All houses of Hongyadong with what hangs on them. */

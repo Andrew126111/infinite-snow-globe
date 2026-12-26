@@ -280,10 +280,10 @@ function trees(space: RiverSpace): THREE.Mesh {
   m.colorNode = Fn(() => {
     const c = varying(positionLocal.xy);
     const leaf = noise(c.mul(0.85).add(varying(own).mul(7))).a;
-    Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.62));
+    Discard(leaf.mul(0.9).add(length(c).mul(0.95)).greaterThan(0.92));
     const p = varying(a.xyz);
     const lit = space.gold.mul(space.hillside(p, vec3(0, 0.3, -0.9))).mul(0.55).add(vec3(0.045, 0.055, 0.065)).add(space.throughWater(p, vec3(0, 1, 0)).mul(0.6));
-    return lit.mul(mix(vec3(0.12, 0.17, 0.05), vec3(0.24, 0.24, 0.08), varying(own))).mul(leaf.mul(-1.1).add(1.3)).mul(3);
+    return lit.mul(mix(vec3(0.12, 0.17, 0.05), vec3(0.24, 0.24, 0.08), varying(own))).mul(leaf.mul(-1.3).add(1.35)).mul(3.4);
   })();
   const mesh = new THREE.Mesh(g, m);
   (mesh as unknown as { count: number }).count = at.length / 4;

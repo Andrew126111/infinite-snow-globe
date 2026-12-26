@@ -183,7 +183,7 @@ export class Street {
   }
 
   private terrace(m: Mass): void {
-    for (const [x, z, hot, s] of [[46.2, -5.6, true, 2], [59.4, -5.2, false, 3], [63.4, -8.6, true, 4], [44.4, -10.6, false, 5], [59.2, -11.4, true, 6], [67.8, -5.4, false, 7], [67.2, -12.6, true, 8], [63, -15.6, false, 9], [46.4, -21.4, true, 10], [56.6, -20.6, true, 11], [62.6, -21, false, 12]] as const) this.table(m, x, z, hot, s);
+    for (const [x, z, hot, s] of [[59.4, -5.2, false, 3], [63.4, -8.6, true, 4], [44.4, -10.6, false, 5], [59.2, -11.4, true, 6], [67.8, -5.4, false, 7], [67.2, -12.6, true, 8], [63, -15.6, false, 9], [46.4, -21.4, true, 10], [56.6, -20.6, true, 11], [62.6, -21, false, 12], [51.4, -16.8, true, 13], [55.8, -13.6, false, 14], [42.6, -6.2, true, 15], [47.2, -6.8, false, 16], [58.6, -8.2, true, 17], [52.2, -22, false, 18]] as const) this.table(m, x, z, hot, s);
     // pots with bamboo and camellias
     const random = rng(61);
     for (const [x, z] of [[41, -3.1], [41, -8], [71.2, -3], [71.2, -9.5], [55.4, -2.8], [50.8, -2.8], [71.2, -17], [41.1, -14.5]] as const) {

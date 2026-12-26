@@ -189,7 +189,7 @@ export class RiverSpace {
     const d = max(length(positionView).sub(this.fogStart), 0);
     // thickest over the river, thin above the roofs
     const thin = exp(max(positionWorld.y.sub(WATER), 0).mul(-0.011)).mul(0.8).add(0.2);
-    const density = this.storm.mul(this.storm).mul(0.003).add(0.0025).mul(this.presence.mul(0.85).add(0.15)).mul(thin);
+    const density = this.storm.mul(this.storm).mul(0.003).add(0.0019).mul(this.presence.mul(0.85).add(0.15)).mul(thin);
     return fog(this.haze(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(d.mul(density).negate())));
   }
 

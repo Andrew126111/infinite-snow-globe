@@ -175,7 +175,7 @@ export class River {
 
     // mirrored city
     const facing = clamp(abs(dot(v, n)), 0, 1);
-    const f = pow(facing.oneMinus(), 5).mul(0.95).add(mix(float(0.045), float(0.2), below)).toVar();
+    const f = pow(facing.oneMinus(), 5).mul(0.95).add(mix(float(0.045), float(0.3), below)).toVar();
     const r = reflect(v, n).toVar();
     const blur = mix(float(1.2), float(2.6), smoothstep(20, 300, away));
     const mirrored = space.mirror(p, r, blur).toVar();
@@ -227,16 +227,21 @@ export class River {
     const tail = smoothstep(0.05, -0.02, wy.sub(w.x.negate().sub(long.mul(0.9)).mul(0.75))).mul(step(w.x, long.mul(-0.9))).mul(step(long.mul(-1.38), w.x));
     const fish = max(trunk, tail).mul(shoal).mul(below).mul(e).mul(smoothstep(150, 60, away)).toVar();
 
-    // light that ripples focus: bright moving threads
-    const c1 = noise(halfway.div(vec2(83, 52)).add(vec2(t.mul(0.006), 0))).r;
-    const c2 = noise(halfway.div(vec2(61, 43)).sub(vec2(t.mul(0.005), t.mul(0.004))).add(c1.mul(0.05))).g;
-    const threads = pow(float(1).sub(abs(c1.add(c2).sub(1)).mul(3.2)).clamp(0, 1), 5).mul(smoothstep(0.4, 0.66, noise(halfway.div(vec2(190, 120))).b)).toVar();
+    // light that ripples focus: smooth bright loops that open, close and slide, in two sizes
+    const loops = (size: number, speed: number, thin: number): N => {
+      const w = halfway.add(mid.mul(1.6)).div(size).toVar();
+      const k = t.mul(speed);
+      const a = sin(w.x.add(sin(w.y.mul(1.3).add(k)).mul(1.15)).add(sin(w.y.mul(0.37)).mul(2.1))).add(sin(w.y.mul(1.12).add(sin(w.x.mul(0.83).sub(k.mul(0.8))).mul(1.25)).add(sin(w.x.mul(0.29)).mul(1.7))));
+      return exp(abs(a).mul(-thin));
+    };
+    const calmPatch = smoothstep(0.38, 0.66, noise(halfway.div(vec2(230, 150))).b);
+    const threads = loops(3.4, 0.34, 7).mul(0.65).add(loops(1.55, 0.47, 5).mul(0.4)).mul(calmPatch.mul(0.85).add(0.15)).mul(smoothstep(330, 60, away)).toVar();
 
     // colour of the water itself: grey-green like the Jialing, thinner and paler towards the edges
     const thin = smoothstep(0.55, 1, q.abs());
     const patch = noise(st.div(vec2(90, 40))).r;
-    const murk = mix(vec3(0.012, 0.024, 0.026), vec3(0.026, 0.05, 0.052), patch).mul(mix(float(0.55), float(1.15), below));
-    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.5).add(0.13)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.6).add(0.12))).mul(below).mul(mix(float(0.75), float(1.5), thin));
+    const murk = mix(vec3(0.012, 0.024, 0.026), vec3(0.026, 0.05, 0.052), patch).mul(mix(float(0.55), float(0.8), below));
+    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.25).add(0.1)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.6).add(0.12))).mul(below).mul(mix(float(0.75), float(1.5), thin));
     const wash = space.gold.mul(noise(onTop.div(vec2(38, 17))).r.mul(0.075)).mul(below); // hundreds of far lanterns together
     const through = murk.add(glowing).add(wash).add(lanterns).add(vec3(0.9, 0.42, 0.12).mul(wake).mul(0.5)).mul(hull.mul(0.86).oneMinus()).mul(fish.mul(0.74).oneMinus()).toVar();
 
@@ -244,7 +249,7 @@ export class River {
     const lace = noise(vec2(at.x.sub(t.mul(pace)).div(9), at.y.div(5)).add(mid.mul(0.3))).g.mul(0.6).add(noise(vec2(at.x.sub(t.mul(pace)).div(2.3), at.y.div(1.7))).r.mul(0.5));
     const edge = smoothstep(0.8, 0.99, q.abs()).mul(e.mul(0.8).add(0.2));
     const streak = smoothstep(0.66, 0.78, noise(vec2(st.x.div(31), st.y.div(3.3)).add(mid.mul(0.2))).r).mul(0.3).mul(e);
-    const foam = smoothstep(0.62, 0.86, lace.add(edge.mul(0.42))).mul(edge.mul(0.9).add(streak)).clamp(0, 1).toVar();
+    const foam = smoothstep(0.6, 0.84, lace.add(edge.mul(0.4))).mul(edge.mul(0.9).add(streak)).clamp(0, 1).toVar();
     const lit = vec3(0.2, 0.225, 0.235).add(space.gold.mul(space.hillside(vec3(p.x, p.y.mul(0.25), p.z), face).mul(0.55))).toVar();
     // a sharp glint of the lit cloud on the ripples
     const glint = pow(clamp(r.y.mul(below.oneMinus()), 0, 1), 6).mul(0.02);
