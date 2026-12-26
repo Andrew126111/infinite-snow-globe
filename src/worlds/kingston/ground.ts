@@ -19,11 +19,12 @@ const TO = 100;
 const CORE = 50;
 
 /** Snow, paving and road of the whole campus, cut in strips so what is behind you is not drawn. */
-export async function buildGround(scope: AssetScope, space: CampusSpace, breathe: () => Promise<void>): Promise<{ core: THREE.Group; far: THREE.Group }> {
+export async function buildGround(scope: AssetScope, space: CampusSpace, breathe: () => Promise<void>): Promise<{ core: THREE.Group; far: THREE.Group; reach: { o: THREE.Object3D; from: number }[] }> {
   const [asphalt, snow] = await Promise.all([scope.textures('asphalt_02'), scope.textures('snow_02')]);
   const material = groundMaterial(space, asphalt, snow);
   const core = new THREE.Group();
   const far = new THREE.Group();
+  const reach: { o: THREE.Object3D; from: number }[] = [];
   const strip = async (x0: number, x1: number, gap: number, rows: readonly number[]): Promise<THREE.Mesh> => {
     const xs = [...steps(x0, x1, gap), x1];
     const n = xs.length * rows.length;
@@ -63,6 +64,10 @@ export async function buildGround(scope: AssetScope, space: CampusSpace, breathe
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     const mesh = new THREE.Mesh(geo, material);
     mesh.receiveShadow = true;
+    mesh.renderOrder = 1; // the dearest pixels of the picture, so after whatever stands in front of them
+    // its nearest point to the middle of the globe; the ground reaches 8 m further out than houses do
+    const away = (a: number, b: number): number => (a > 0 ? a : b < 0 ? -b : 0);
+    reach.push({ o: mesh, from: Math.hypot(away(x0, x1), away(rows[0]!, rows[rows.length - 1]!)) - 8 });
     return mesh;
   };
   const inside = ROWS.filter((z) => Math.abs(z) < CORE + 2);
@@ -83,7 +88,8 @@ export async function buildGround(scope: AssetScope, space: CampusSpace, breathe
   sheet.computeVertexNormals();
   sheet.setAttribute('kind', new THREE.BufferAttribute(new Float32Array(p.count * 2), 2));
   far.add(new THREE.Mesh(sheet, material), lake(space));
-  return { core, far };
+  for (const o of far.children) o.renderOrder = 1;
+  return { core, far, reach };
 }
 
 function groundMaterial(space: CampusSpace, asphalt: { map: THREE.Texture; normal: THREE.Texture }, snow: { map: THREE.Texture; normal: THREE.Texture }): THREE.Material {

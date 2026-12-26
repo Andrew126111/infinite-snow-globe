@@ -20,10 +20,9 @@ export class Flakes {
   readonly mesh: THREE.Sprite;
   private readonly drift = uniform(new THREE.Vector3());
   private readonly centre = uniform(new THREE.Vector3());
-  readonly amount = uniform(1);
   private readonly offset = new THREE.Vector3();
 
-  constructor(count: number, space: CampusSpace) {
+  constructor(private readonly most: number, space: CampusSpace) {
     const box = vec3(38, 22, 38);
     const i = instanceIndex;
     const seed = vec3(hash(i.add(3)), hash(i.add(40009)), hash(i.add(80021))).toVar();
@@ -37,12 +36,11 @@ export class Flakes {
     m.scaleNode = vec2(random.mul(random).mul(0.034).add(0.014).mul(smoothstep(0.3, 1.4, space.storm).mul(0.7).add(1)));
     m.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
-      const keep = step(hash(i.add(555)), this.amount);
       const away = length(p.sub(this.centre)).toVar();
-      return vec4(light(space, p), smoothstep(1, 0.25, d).mul(keep).mul(smoothstep(19, 13, away)).mul(smoothstep(0.12, 0.6, away)).mul(space.presence).mul(0.92));
+      return vec4(light(space, p), smoothstep(1, 0.25, d).mul(smoothstep(19, 13, away)).mul(smoothstep(0.12, 0.6, away)).mul(space.presence).mul(0.92));
     })();
     this.mesh = new THREE.Sprite(m);
-    this.mesh.count = count;
+    this.mesh.count = most;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 9;
   }
@@ -50,7 +48,8 @@ export class Flakes {
     this.offset.add(new THREE.Vector3(-0.3 - storm * storm * 6, -(0.75 + storm * 1.7), 0.25 + storm * storm * 5).multiplyScalar(dt));
     this.drift.value.copy(this.offset);
     this.centre.value.copy(eye);
-    this.amount.value = Math.min(1, 0.4 + storm * 0.8) * (1 - indoors);
+    // every flake has a random place, so any first part of them is an even, thinner snowfall
+    this.mesh.count = Math.ceil(this.most * Math.min(1, 0.4 + storm * 0.8) * (1 - indoors));
     this.mesh.visible = indoors < 0.99;
   }
 }

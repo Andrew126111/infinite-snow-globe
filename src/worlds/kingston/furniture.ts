@@ -181,8 +181,8 @@ export interface Trees {
   bare: { value: number };
   /** one bare crown, to hang lights in */
   crown: THREE.BufferGeometry;
-  /** gives the maples round you all their twigs */
-  update(eye: THREE.Vector3, ahead: THREE.Vector3 | null): void;
+  /** gives the maples round you all their twigs; draws none further than `risen` from the middle of the globe */
+  update(eye: THREE.Vector3, ahead: THREE.Vector3 | null, risen: number): void;
 }
 
 /** Bare maples and dark spruces with snow lying on every branch. */
@@ -241,7 +241,10 @@ export function trees(space: CampusSpace): Trees {
   const crowns: { inst: THREE.InstancedMesh; spots: THREE.Matrix4[] }[] = [];
   const last = new THREE.Vector3(1e6, 0, 0);
   const way = new THREE.Vector3();
-  const update = (eye: THREE.Vector3, ahead: THREE.Vector3 | null): void => {
+  let limit = -1;
+  const update = (eye: THREE.Vector3, ahead: THREE.Vector3 | null, risen: number): void => {
+    if (Math.abs(limit - risen) > 1 || (risen === Infinity) !== (limit === Infinity)) last.set(1e6, 0, 0);
+    limit = risen;
     if (last.distanceTo(eye) < 4 && (!ahead || way.dot(ahead) > 0.998)) return;
     last.copy(eye);
     if (ahead) way.copy(ahead);
@@ -250,7 +253,8 @@ export function trees(space: CampusSpace): Trees {
       for (const m of spots) {
         const [dx, dz] = [m.elements[12]! - eye.x, m.elements[14]! - eye.z];
         const d = Math.hypot(dx, dz);
-        if (!ahead || (d < 330 && dx * way.x + dz * way.z > d * Math.hypot(way.x, way.z) * 0.35)) inst.setMatrixAt(n++, m);
+        if (ahead ? !(d < 330 && dx * way.x + dz * way.z > d * Math.hypot(way.x, way.z) * 0.35) : Math.hypot(m.elements[12]!, m.elements[14]!) - 6 > risen) continue;
+        inst.setMatrixAt(n++, m);
       }
       inst.count = n;
       inst.visible = n > 0;
@@ -263,7 +267,8 @@ export function trees(space: CampusSpace): Trees {
         const d = Math.hypot(dx, dz);
         // well outside the picture: only trees close by may still throw a shadow into it
         if (ahead && d > 22 && dx * way.x + dz * way.z < d * Math.hypot(way.x, way.z) * 0.35) continue;
-        if (d < 28) s.near.setMatrixAt(n++, matrix(t));
+        if (!ahead && Math.hypot(t.x, t.z) - 6 > risen) continue;
+        if (d < 28 && ahead) s.near.setMatrixAt(n++, matrix(t));
         else s.far.setMatrixAt(f++, matrix(t));
       }
       for (const [m, count] of [[s.near, n], [s.far, f]] as const) {

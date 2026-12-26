@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { noise } from '../../materials/noise';
 import {
-  type N, Fn, abs, clamp, cross, dot, exp, float, fog, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionView, positionWorld, pow, reflect, smoothstep, texture, uniformArray, vec2, vec3,
+  type N, Fn, If, abs, clamp, cross, dot, exp, float, fog, length, max, min, mix, normalLocal, normalWorld, normalize, positionLocal, positionView, positionWorld, pow, reflect, smoothstep, texture, uniformArray, vec2, vec3,
 } from '../../core/tsl';
 import type { Fireworks } from '../fireworks';
 import { StreetSpace } from '../street/space';
@@ -89,6 +89,10 @@ export class CampusSpace extends StreetSpace {
   private reachOut(): N {
     return float(DISC).div(this.presence.oneMinus().max(0.0005));
   }
+  /** What stands further out than this is still wholly under the plate. */
+  risenTo(presence: number): number {
+    return presence >= 1 ? Infinity : DISC / (1 - presence) - 8;
+  }
   override grown(distance: N): N {
     return smoothstep(this.reachOut().sub(8), this.reachOut().sub(28), distance);
   }
@@ -155,6 +159,19 @@ export class CampusSpace extends StreetSpace {
     return lamp.w.mul(fade.mul(fade)).mul(cap).mul(flood.select(float(95).div(d2.add(30)), float(30).div(d2.add(0.8))));
   }
 
+  /** Light of the fireworks. Until the first fuse burns there is none, and nothing is worked out. */
+  private bursts(p: N, n: N | null = null, wrap = 0.15): N {
+    return Fn(() => {
+      const c = vec3(0).toVar();
+      If(this.fireworks.fade.greaterThan(0.001), () => {
+        c.assign(this.fireworks.light(p, n, wrap));
+        // red and gold bursts together would turn limestone pink: a good part of it arrives as plain light
+        c.assign(mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.25));
+      });
+      return c;
+    })();
+  }
+
   /** @param shadows trunks between a lamp and this point throw shadows; for the ground */
   override lamps(albedo: N, rough: N, reflectivity: N = float(0.04), shadows = false): N {
     return Fn(() => {
@@ -170,31 +187,34 @@ export class CampusSpace extends StreetSpace {
         const tree = this.lampTree.element(id).toVar();
         const to = lamp.xyz.sub(p).toVar();
         const d2 = dot(to, to).toVar();
-        const l = to.div(d2.sqrt()).toVar();
-        const nl = clamp(dot(n, l), 0, 1).toVar();
-        const h = normalize(l.add(v));
-        const nh = clamp(dot(n, h), 0, 1);
-        const denom = nh.mul(nh).mul(a2.sub(1)).add(1);
-        const spec = a2.div(denom.mul(denom).mul(3.1416)).mul(0.25).div(max(nl.max(dot(n, v)).mul(0.9), 0.08)).min(30);
-        const fresnel = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(h, v)), 0, 1), 5)));
-        let power = this.reach(lamp, kind.w, tree.w, d2, l);
-        if (shadows) {
-          // how far is this point from the line that runs from the lamp through the trunk?
-          const ray = p.xz.sub(lamp.xz).toVar();
-          const len = length(ray).toVar();
-          const dir = ray.div(len.max(0.01));
-          const to2 = tree.xy.sub(lamp.xz).toVar();
-          const along = dot(to2, dir).toVar();
-          const off = abs(to2.x.mul(dir.y).sub(to2.y.mul(dir.x)));
-          const soft = len.sub(along).max(0).mul(0.03).add(0.02).toVar();
-          const shade = smoothstep(tree.z.add(soft), tree.z.sub(soft).max(0), off).mul(smoothstep(0, 0.3, len.sub(along))).mul(smoothstep(0, 0.5, along));
-          power = power.mul(shade.mul(0.8).oneMinus());
-        }
-        total.addAssign(kind.rgb.mul(albedo.mul(0.318).add(spec.mul(fresnel)).mul(nl).mul(power)));
+        // most of the four are out of reach or behind the surface: then there is nothing to work out
+        If(lamp.w.greaterThan(0).and(d2.lessThan(tree.w.mul(tree.w))).and(dot(n, to).greaterThan(0)), () => {
+          const l = to.div(d2.sqrt()).toVar();
+          const nl = clamp(dot(n, l), 0, 1).toVar();
+          const h = normalize(l.add(v));
+          const nh = clamp(dot(n, h), 0, 1);
+          const denom = nh.mul(nh).mul(a2.sub(1)).add(1);
+          const spec = a2.div(denom.mul(denom).mul(3.1416)).mul(0.25).div(max(nl.max(dot(n, v)).mul(0.9), 0.08)).min(30);
+          const fresnel = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(h, v)), 0, 1), 5)));
+          let power = this.reach(lamp, kind.w, tree.w, d2, l);
+          if (shadows) {
+            // how far is this point from the line that runs from the lamp through the trunk?
+            const ray = p.xz.sub(lamp.xz).toVar();
+            const len = length(ray).toVar();
+            const dir = ray.div(len.max(0.01));
+            const to2 = tree.xy.sub(lamp.xz).toVar();
+            const along = dot(to2, dir).toVar();
+            const off = abs(to2.x.mul(dir.y).sub(to2.y.mul(dir.x)));
+            const soft = len.sub(along).max(0).mul(0.03).add(0.02).toVar();
+            const shade = smoothstep(tree.z.add(soft), tree.z.sub(soft).max(0), off).mul(smoothstep(0, 0.3, len.sub(along))).mul(smoothstep(0, 0.5, along));
+            power = power.mul(shade.mul(0.8).oneMinus());
+          }
+          total.addAssign(kind.rgb.mul(albedo.mul(0.318).add(spec.mul(fresnel)).mul(nl).mul(power)));
+        });
       }
       total.mulAssign(this.lampPower);
       // every burst in the sky colours the snow and the walls
-      total.addAssign(albedo.mul(this.fireworks.light(p, n, 0.3)));
+      total.addAssign(albedo.mul(this.bursts(p, n, 0.3)));
       const f = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(n, v)), 0, 1), 5))).mul(rough.oneMinus().mul(rough.oneMinus()));
       total.addAssign(this.mirror(p, reflect(v.negate(), n), rough).mul(f));
       // the desk lamp of the room outside shines into the globe
@@ -218,7 +238,7 @@ export class CampusSpace extends StreetSpace {
         const l = to.div(d2.sqrt()).toVar();
         total.addAssign(kind.rgb.mul(this.reach(lamp, kind.w, this.lampTree.element(id).w, d2, l)).mul(clamp(dot(n, l).mul(0.85).add(0.15), 0, 1)));
       }
-      return albedo.mul(total.mul(0.318).mul(this.lampPower).add(this.fireworks.light(p, n, 0.35)).add(vec3(1, 0.66, 0.38).mul(this.deskLight).mul(0.3)));
+      return albedo.mul(total.mul(0.318).mul(this.lampPower).add(this.bursts(p, n, 0.35)).add(vec3(1, 0.66, 0.38).mul(this.deskLight).mul(0.3)));
     })();
   }
 
@@ -233,7 +253,7 @@ export class CampusSpace extends StreetSpace {
         const d2 = dot(to, to).toVar();
         total.addAssign(kind.rgb.mul(this.reach(lamp, kind.w, this.lampTree.element(id).w, d2, to.div(d2.sqrt()))).mul(0.107));
       }
-      return total.mul(this.lampPower).add(this.fireworks.light(p).mul(0.4));
+      return total.mul(this.lampPower).add(this.bursts(p).mul(0.4));
     })();
   }
 

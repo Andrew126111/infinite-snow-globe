@@ -69,7 +69,7 @@ export class KingstonWorld implements World {
   private breath!: Breath;
   private squall!: THREE.Mesh;
   private plough!: Plough;
-  private twigs!: (eye: THREE.Vector3, ahead: THREE.Vector3 | null) => void;
+  private twigs!: ReturnType<typeof trees>['update'];
   private faces!: ClockFaces;
   private room!: Belfry;
   private umbrella!: Umbrella;
@@ -82,6 +82,10 @@ export class KingstonWorld implements World {
   private readonly beacon = uniform(0);
   /** real seconds, for the one thing that does not stop */
   private real = 0;
+  /** everything outside the globe, with the distance of its nearest point: not drawn until the dive gets there */
+  private readonly buried: { o: THREE.Object3D; from: number }[] = [];
+  /** for which place the moon's shadows were last drawn, and how many frames ago */
+  private readonly shade = { key: '', age: 0 };
   private warm = false;
   /** the show's own strength of light */
   private flash = 1;
@@ -119,6 +123,7 @@ export class KingstonWorld implements World {
         mesh.castShadow = SOLID.has(key) && !name.startsWith('town') && name !== 'beyond';
         mesh.receiveShadow = true;
         (inside ? this.core : this.far).add(mesh);
+        if (!inside) this.buried.push({ o: mesh, from: (mesh.geometry.attributes.home!.array as Float32Array).reduce((a, h) => Math.min(a, h), Infinity) });
         await ctx.breathe();
       }
 
@@ -134,6 +139,7 @@ export class KingstonWorld implements World {
     this.core.add(ground.core, wood.core, lens.mesh, halos(space), bulbs);
     this.far.add(this.plough.group, steamVents(space, vents, uniform(0)));
     this.far.add(ground.far, wood.far, this.faces.group, this.umbrella.group);
+    this.buried.push(...ground.reach, { o: this.faces.group, from: 190 }, { o: this.umbrella.group, from: 190 });
     await ctx.breathe();
 
     const powder = new Powder(space);
@@ -239,20 +245,25 @@ export class KingstonWorld implements World {
     // While time stands still the current in the lamps runs low too, and the street is lit by the sparks.
     const spell = p < 1 ? 0 : this.clock.still;
     s.lampPower.value = 1 - 0.55 * spell;
-    this.fireworks.lightPower.value = this.flash * lerp(3, 7, spell);
+    this.fireworks.lightPower.value = this.flash * lerp(3, 4.5, spell);
     s.time.value = time;
     s.presence.value = p;
     s.storm.value = f.storm;
     s.deskLight.value = 0.62 * (1 - smoothstep(0.15, 0.95, p));
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 46) : 0;
+    // bent so close over the next globe that it fills the picture: the town behind it is not needed
+    const lost = p >= 1 && f.pose.pos.distanceTo(this.gateProbe) < this.gate.radius * 1.35;
     this.far.visible = p > 0.02;
+    const risen = s.risenTo(p);
+    for (const { o, from } of this.buried) o.visible = from < risen && !lost;
     this.plate.visible = p < 0.9;
-    this.sky.visible = p > 0.01;
+    this.core.visible = !lost;
+    this.sky.visible = p > 0.01 && !lost;
     this.sky.position.copy(f.pose.pos); // the lake is further away than the sky dome is wide
     const indoors = p < 1 ? 0 : smoothstep(0.9, 0.935, t);
     this.squall.visible = p >= 1 && f.storm > 0.36 && indoors < 0.5;
     this.flakes.update(dt, f.pose.pos, f.storm, indoors);
-    if (p < 0.3) this.flakes.mesh.visible = false;
+    if (p < 0.5) this.flakes.mesh.visible = false; // until then the globe's own flakes are the snow
 
     // fireworks only exist from the fuse on; the show then runs on for as long as you stay
     this.fireworks.fade.value = p < 1 || this.clock.phase === 'before' ? 0 : smoothstep(0, 0.7, show - (this.clock.freezeAt - FUSE));
@@ -265,7 +276,7 @@ export class KingstonWorld implements World {
     const a = handAngles(minutesAt(t));
     const shiver = 0.16 * Math.exp(-this.touch.clockAge * 1.3) * Math.sin(this.touch.clockAge * (calm ? 4 : 11));
     this.faces.set(a.hour, a.minute + shiver);
-    this.twigs(f.pose.pos, p < 1 ? null : this.ahead.set(0, 0, -1).applyQuaternion(f.pose.quat));
+    this.twigs(f.pose.pos, p < 1 ? null : this.ahead.set(0, 0, -1).applyQuaternion(f.pose.quat), risen);
     this.plough.update(p < 1 ? 0 : dt, time, f.pose.pos.x, calm);
     this.room.ring(Math.min(this.clock.ringing, this.touch.clockAge));
     // shown once at the very start too, so its materials and shadow are ready before you arrive
@@ -279,7 +290,7 @@ export class KingstonWorld implements World {
     this.signal.value = cycle < 17 ? 0 : cycle < 20 ? 1 : 2;
 
     const joy = this.clock.phase === 'after' ? 1 : this.clock.phase === 'fuse' ? 0.75 : t > MIDNIGHT.first ? 0.25 : 0;
-    this.people.update(dt, time, f.pose.pos, p < 1, joy, calm);
+    this.people.update(dt, time, f.pose.pos, p < 1, joy, calm, p >= 1 && t > 0.96);
     this.breath.mesh.visible = p >= 1 && indoors < 1;
     this.breath.update(dt, this.people.near(f.pose.pos.x), f.pose.pos);
     this.signs?.update(f.simDt, p >= 1 ? this.signs.group.worldToLocal(f.pose.pos.clone()) : null);
@@ -305,11 +316,22 @@ export class KingstonWorld implements World {
   private follow(pose: Pose, presence: number): void {
     const { moon, moonDir } = this.space;
     this.ahead.set(0, 0, -1).applyQuaternion(pose.quat).setY(0).normalize().multiplyScalar(34).add(pose.pos);
-    const snap = 116 / moon.shadow.mapSize.x;
+    // Nothing that throws a moon shadow moves, so the map is only drawn again every few steps, and the
+    // light goes on by a whole number of its texels: the shadows themselves stay where they are.
+    const snap = (116 / moon.shadow.mapSize.x) * 48;
     const x = presence < 1 ? 0 : clamp(this.ahead.x, -340, 60);
     const z = presence < 1 ? 0 : clamp(this.ahead.z, -40, 50);
-    moon.target.position.set(Math.round(x / snap) * snap, 0, Math.round(z / snap) * snap);
-    moon.position.copy(moon.target.position).addScaledVector(moonDir, 130);
+    const [i, j] = [Math.round(x / snap), Math.round(z / snap)];
+    const key = `${i} ${j} ${presence < 1 ? Math.floor(presence * 12) : 1}`;
+    const { shade } = this;
+    moon.shadow.autoUpdate = false;
+    if (key !== shade.key || shade.age++ > 40) {
+      shade.key = key;
+      shade.age = 0;
+      moon.shadow.needsUpdate = true;
+      moon.target.position.set(i * snap, 0, j * snap);
+      moon.position.copy(moon.target.position).addScaledVector(moonDir, 130);
+    }
     moon.intensity = 0.62;
   }
 

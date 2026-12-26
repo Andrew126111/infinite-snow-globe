@@ -16,11 +16,11 @@ import { row } from './masonry';
 export function stauffer(b: Builder): void {
   corner(b);
   unionWing(b, 0, 7);
-  avenueWing(b, 0, 5);
+  avenueWing(b, 0, 3);
   body(b);
   b.begin('library', 58, 1);
   unionWing(b, 7, 13);
-  avenueWing(b, 5, 15);
+  avenueWing(b, 3, 10);
   farBody(b);
 }
 
@@ -78,14 +78,22 @@ function corner(b: Builder): void {
       const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const n = [((p[1] - q[1]) / len) * side, 0, (q[0] - p[0]) / len] as const;
       const c = b.m('curtain');
-      c.tag = [0.3 + i * 0.2, i === 0 ? 0.35 : 0.75, 0, 0];
+      c.tag = [0.3 + i * 0.2, i === 0 ? 0.07 : 0.16, 1, 0];
       c.quad([p[0] * side, 5.3, p[1]], [q[0] * side, 5.3, q[1]], [q[0] * side, 16.7, q[1]], [p[0] * side, 16.7, p[1]], n, [0, 0, len, 0, len, 11.4, 0, 11.4]);
+      // the shaft is as much sheet metal as glass: a dark band at every transom
+      for (let k = 0; k <= 8; k++) {
+        const [y, h] = [5.3 + k * 1.36, k === 8 ? 0.5 : 0.52];
+        const [ox, oz] = [n[0] * 0.06, n[2] * 0.06];
+        b.m('metal').quad([p[0] * side + ox, y, p[1] + oz], [q[0] * side + ox, y, q[1] + oz], [q[0] * side + ox, y + h, q[1] + oz], [p[0] * side + ox, y + h, p[1] + oz], n, [0, 0, len, 0, len, h, 0, h]);
+      }
       b.rod([q[0] * side, 4.9, q[1] + 0.05], [q[0] * side, 18.6, q[1] + 0.05], 0.09, 'metal', 6);
     }
     b.poly('metal', [3.7 * side, 16.7, 6.5], [5.7 * side, 16.7, 5.4], [6.9 * side, 16.7, 3.4], [3.7 * side, 16.7, 2], [0, 1, 0]);
     b.poly('snow', [3.7 * side, 16.82, 6.4], [5.65 * side, 16.82, 5.3], [6.8 * side, 16.82, 3.4], [3.7 * side, 16.82, 2], [0, 1, 0]);
     // the thinner chimneys, standing free from the ground up
-    chimney(b, side * 7.9, 1.75, 1.6, 3.6, 0, side < 0 ? 23.4 : 24, 2.1);
+    b.m('pale').box(side * 7.9 - 0.95, side * 7.9 + 0.95, 0, 16.2, 1.2, 3.6, 'b');
+    b.m('snow').box(side * 7.9 - 0.92, side * 7.9 + 0.92, 16.2, 16.32, 1.23, 3.57, 'b');
+    chimney(b, side * 7.9, 1.25, 1.9, 3.5, 16.2, side < 0 ? 23.6 : 24.4, 2.4);
   }
   // drum of dark mesh round the air plant
   const n = 26;
@@ -206,27 +214,29 @@ function unionWing(b: Builder, from: number, to: number): void {
 function avenueWing(b: Builder, from: number, to: number): void {
   if (from === 0) b.begin('core', 0, 1);
   const f = (): Builder => b.face(86, -11.9, 21, -11.9);
-  const bay = 4.3;
+  const bay = 6.45;
   const S = (i: number): number => 65 - i * bay; // bays are counted from the corner, so they run against s
   for (let i = from; i < to; i++) {
     f();
     const s1 = S(i);
     const s0 = s1 - bay;
     const p = b.m('pale');
-    p.box(s0 - 0.5, s0 + 0.5, 0, 13.0, 0, 1.0, 'kbt');
-    b.poly('snow', [s0 - 0.52, 13.0, 1.02], [s0 + 0.52, 13.0, 1.02], [s0 + 0.52, 14.1, -0.1], [s0 - 0.52, 14.1, -0.1], [0, 1, 0.6]);
-    for (const k of [-0.5, 0.5]) b.poly('pale', [s0 + k, 13, 1], [s0 + k, 13, -0.1], [s0 + k, 14.1, -0.1], [s0 + k, 14.1, -0.1], [k, 0, 0]);
-    for (const k of [-0.2, 0.2]) b.rod([s0 + k, 6.4, 1.08], [s0 + k, 15.6, 1.08], 0.045, 'metal', 5);
-    // panel with one big window, open ground floor under it
+    // a deep fin of stone; its top climbs outwards to a thin post. Seen along the street the fins are the wall
+    p.box(s0 - 0.45, s0 + 0.45, 0, 13.2, -2.2, 1.0, 'kbt');
+    for (const k of [-0.45, 0.45]) b.poly('pale', [s0 + k, 13.2, -2.2], [s0 + k, 13.2, 1], [s0 + k, 14.8, 1], [s0 + k, 14.8, 1], [k, 0, 0]);
+    b.poly('pale', [s0 - 0.45, 13.2, 1], [s0 + 0.45, 13.2, 1], [s0 + 0.45, 14.8, 1], [s0 - 0.45, 14.8, 1], [0, 0, 1]);
+    b.poly('snow', [s0 - 0.47, 14.85, 1.02], [s0 + 0.47, 14.85, 1.02], [s0 + 0.47, 13.25, -2.2], [s0 - 0.47, 13.25, -2.2], [0, 1, -0.5]);
+    b.rod([s0 + 0.3, 5.2, 1.08], [s0 + 0.3, 16.6, 1.08], 0.06, 'metal', 5);
+    // between two fins a panel that stands well back, with one window
     const w = b.random() < 0.55 ? 0.75 : 0.05;
-    b.wall('pale', s0 + 0.5, s1 - 0.5, 5.1, 12.2, [{ s: (s0 + s1) / 2, y: 7.7, w: 2.1, h: 2.7, deep: 0.4, fill: 'curtain', trim: 0, lit: w }], 0.25);
-    b.poly('snow', [s0 + 0.5, 12.2, 0.27], [s1 - 0.5, 12.2, 0.27], [s1 - 0.5, 12.7, -0.6], [s0 + 0.5, 12.7, -0.6], [0, 1, 0.3]);
-    b.m('dressed').box(s0 + 0.5, s1 - 0.5, 5.0, 5.15, -2.2, 0.35, 'klr');
+    b.wall('pale', s0 + 0.45, s1 - 0.45, 5.1, 12.2, [{ s: (s0 + s1) / 2, y: 7.4, w: 2.7, h: 3.4, deep: 0.4, fill: 'curtain', trim: 0, lit: w }], -0.8);
+    b.poly('snow', [s0 + 0.45, 12.2, -0.78], [s1 - 0.45, 12.2, -0.78], [s1 - 0.45, 12.7, -1.6], [s0 + 0.45, 12.7, -1.6], [0, 1, 0.3]);
+    b.m('dressed').box(s0 + 0.45, s1 - 0.45, 5.0, 5.15, -2.2, -1.05, 'klr');
     const low = b.m('curtain');
     low.tag = [b.random(), 0.7, 0, 0];
     low.wall(s0, s1, 0.1, 5.0, -2.2);
     // sloping glass roof over the reading rooms
-    b.poly('curtain', [s0, 12.4, -0.6], [s1, 12.4, -0.6], [s1, 14.6, -3.4], [s0, 14.6, -3.4], [0, 0.6, 1]);
+    b.poly('curtain', [s0, 12.4, -1.7], [s1, 12.4, -1.7], [s1, 14.6, -3.4], [s0, 14.6, -3.4], [0, 0.6, 1]);
   }
   f();
   const [a, c] = [S(to), S(from)];
@@ -238,13 +248,13 @@ function avenueWing(b: Builder, from: number, to: number): void {
 function body(b: Builder): void {
   b.begin('core', 0, 0.97);
   b.block('pale', 10, 31, -34, -15, 0, 12.4);
-  b.block('metal', 17, 30, -31, -20, 12.4, 18.6, 0.35);
+  b.block('metal', 14, 40, -31, -18.5, 12.4, 20.6, 0.35);
 }
 function farBody(b: Builder): void {
   b.block('pale', 31, 84, -60, -18, 0, 12.4);
-  b.block('metal', 31, 40, -33, -20, 12.4, 18.6, 0.35);
   b.block('pale', 8, 31, -76, -34, 0, 13);
-  b.block('metal', 58, 78, -36, -21, 12.4, 18.2, 0.35);
+  b.block('metal', 53, 70, -36, -18.5, 12.4, 21.2, 0.35);
+  b.block('metal', 70, 80, -36, -21, 12.4, 18.6, 0.35);
   b.facing(47, -20, 0, 1);
   tower(b, -3, 2.6, -6, 0.6, 10, 25, 1.5);
   tower(b, 5, 9.4, -7, 0, 10, 24, 1.5);

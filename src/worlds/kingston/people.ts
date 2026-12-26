@@ -92,9 +92,10 @@ export class People {
     const by = this.blocks.filter((b) => b.crowd.group.visible);
     return (x > -28 ? by.slice(0, 2) : by.slice(0, 3)).flatMap((b) => b.crowd.people);
   }
-  update(dt: number, time: number, eye: THREE.Vector3, inGlobe: boolean, cheer: number, calm: boolean): void {
+  /** @param upstairs you bend over the globe in the belfry, where the street is out of sight */
+  update(dt: number, time: number, eye: THREE.Vector3, inGlobe: boolean, cheer: number, calm: boolean, upstairs: boolean): void {
     this.blocks.forEach(({ crowd, from, to }, i) => {
-      const seen = inGlobe ? i === 0 : eye.x < from && eye.x > to;
+      const seen = inGlobe ? i === 0 : !upstairs && eye.x < from && eye.x > to;
       crowd.group.visible = seen;
       if (!seen) return;
       crowd.calm = calm;

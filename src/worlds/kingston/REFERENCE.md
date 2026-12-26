@@ -34,7 +34,7 @@ Footprints and distances are **M** and **nothing on the route is shortened or mo
 
 ## Buildings
 
-**Stauffer Library** (1994, Kuwabara Payne McKenna Blumberg, 5 storeys, Bruce Peninsula limestone, **M**). Heights **E**: canopy 5 m, corner block 17.5, split chimney 26 with thin metal rods to 29, side chimneys 24, mesh drum 17.5 to 23, two big shafts 28, colonnade on Union Street 10, avenue wing 14. Pale buff split-faced stone in fine courses; two tall slot windows in the corner block; gridded glass shafts beside it; green glass canopy round the corner.
+**Stauffer Library** (1994, Kuwabara Payne McKenna Blumberg, 5 storeys, Bruce Peninsula limestone, **M**). Heights **E**: canopy 5 m, corner block 17.5, split chimney 26 with thin metal rods to 29, side chimneys 24, mesh drum 17.5 to 23, two big shafts 28, colonnade on Union Street 10, avenue wing 14. Pale buff split-faced stone in fine courses; two tall slot windows in the corner block; dark blue-grey shafts of sheet metal and glass in horizontal bands beside it, nearly unlit; one slim pier with rods on each side; green glass canopy round the corner. Avenue wing: ten deep stone fins whose tops climb outwards, a thin post on each, one window set back between two fins, and dark metal boxes (20 to 21 m, **E**) standing behind and above.
 
 **Dunning Hall** (1960, Queenston limestone, **M**). Flat roof 14 m, four rows of small white sashes, the lowest half sunk, bays of 2.3 m between smooth strips of stone (**E**). Entrance a third of the way along (**E**).
 
