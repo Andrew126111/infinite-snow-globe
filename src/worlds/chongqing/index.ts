@@ -192,7 +192,7 @@ export class ChongqingWorld implements World {
     };
     const river = [70, 160] as const;
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number }[] = [
-      { from: 0.1, to: 0.78, o: { seed: 31, count: 300, phones: 0.34,
+      { from: 0.1, to: 0.5, o: { seed: 31, count: 300, phones: 0.34,
         paths: [{ points: [[46, 13.2], [120, 13.2], [120, 17.6], [46, 17.6]], width: 1.5, closed: true, weight: 0.7 }],
         areas: [
           { centre: [45, 25], size: [28, 5.4], facing: river, weight: 1.6 }, { centre: [82, 25], size: [44, 5.4], facing: river, weight: 0.9 },
@@ -204,9 +204,16 @@ export class ChongqingWorld implements World {
           { centre: [-42, 24.4], size: [36, 6], facing: [-20, 160], weight: 1.3 }, { centre: [-80, 24], size: [36, 6], facing: [-40, 160], weight: 0.6 },
           { centre: [-2, 14.6], size: [40, 3.4], facing: [30, 120], weight: 3 }, { centre: [-44, 15.5], size: [34, 5], facing: [-20, 160], weight: 0.9 }, { centre: [36, 24.6], size: [10, 6.4], facing: [90, 130], weight: 1.5 },
         ] } },
-      { from: 0.1, to: 1.01, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
+      // the street in front of the stairs, seen when you turn towards them
+      { from: 0.36, to: 0.7, o: { seed: 34, count: 300, phones: 0.3,
+        paths: [{ points: [[45.5, 1.6], [120, 1.6], [120, 4.4], [45.5, 4.4]], width: 1.5, closed: true, weight: 0.6 }],
         areas: [
-          { centre: [64.4, -7.4], size: [12, 9], facing: [40, 90], weight: 4 }, { centre: [61, -17.5], size: [15, 9], facing: [40, 90], weight: 4 }, { centre: [42.6, -4.6], size: [4, 4], facing: [40, 90], weight: 0.8 },
+          { centre: [57, 3], size: [23, 4], facing: [50, 80], weight: 2.2 }, { centre: [17, 3], size: [20, 4], facing: [30, 80], weight: 2.2 },
+          { centre: [58, 14.8], size: [26, 5], facing: [50, 90], weight: 2.4 }, { centre: [10, 13.4], size: [12, 2.4], facing: [30, 90], weight: 0.8 }, { centre: [90, 14.8], size: [34, 5], facing: [60, 90], weight: 1 },
+        ] } },
+      { from: 0.6, to: 1.01, o: { seed: 33, count: 260, phones: 0.36, paths: [{ points: [[-80, -45.6], [60, -46.6], [60, -49], [-80, -48]], width: 1.5, closed: true, weight: 0.35 }],
+        areas: [
+          { centre: [65.6, -9], size: [11, 13], facing: [40, 90], weight: 5 }, { centre: [62.5, -19], size: [16, 9], facing: [40, 90], weight: 4 }, { centre: [42, -5.2], size: [3.4, 5.4], facing: [30, 90], weight: 1.2 }, { centre: [59, -26.2], size: [22, 2.4], facing: [50, 0], weight: 1.4 },
           { centre: [-67, -3.4], size: [11, 3.4], facing: [-10, 90], weight: 3 }, { centre: [-20, -44.8], size: [130, 1.2], facing: [0, 90], weight: 1.2 },
         ] } },
     ];

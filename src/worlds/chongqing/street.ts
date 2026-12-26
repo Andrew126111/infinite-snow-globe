@@ -15,6 +15,8 @@ const STEEL: Paint = { color: 0x8d9195, gloss: 0.7 };
 const BROTH: Paint = { color: 0x8c1406, gloss: 0.95, glow: 0.2 };
 const BOWL: Paint = { color: 0xd8d6cf, gloss: 0.6 };
 const T = TERRACE;
+/** Where the visitor's feet go on the terrace. */
+const WAY = [[37.1, -24.9], [40, -22], [43, -18.4], [46.6, -14], [50.6, -9], [52, -6], [53, -3.2]] as const;
 
 /** Food stalls on the stairs, tables on the terrace, lanterns across the air, and the steam of all the pots. */
 export class Street {
@@ -174,6 +176,34 @@ export class Street {
     }
   }
 
+  /** Somebody in a winter coat on a stool, leaning over the table. `turn`: the way they face. */
+  private guest(m: Mass, x: number, y: number, z: number, turn: number, seed: number): void {
+    const random = rng(seed * 31 + 5);
+    const pick = (list: readonly number[]): number => list[Math.floor(random() * list.length)]!;
+    const coat: Paint = { color: pick([0x1d2430, 0x5b1b1a, 0x39412d, 0x6d4b2b, 0x2b2b2e, 0x74706a, 0x243c4c, 0x8a6a34]) };
+    const skin: Paint = { color: pick([0xc08a63, 0xb27b56, 0xcb9a74]) }, hair: Paint = { color: 0x0f0c0b }, legs: Paint = { color: pick([0x16181d, 0x23242b, 0x2f2a25]) };
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    const p = (side: number, up: number, front: number): V3 => [x + side * c + front * s, y + up, z - side * s + front * c];
+    const bend = 0.04 + random() * 0.12, look = (random() - 0.5) * 0.9;
+    const put = (paint: Paint, g: THREE.BufferGeometry, at: V3, size: V3, tilt = 0): void => void m.add(paint, g, ...at, [tilt, turn, 0], size);
+    put(coat, new THREE.CapsuleGeometry(0.5, 0.75, 4, 10), p(0, 0.3, bend * 0.5), [0.4, 0.33, 0.29], bend * 1.6);
+    put(coat, new THREE.SphereGeometry(0.5, 10, 6), p(0, 0.52, bend), [0.47, 0.2, 0.28]);
+    put(pick([0, 1, 2]) ? { color: pick([0x8a2a22, 0xb9ac94, 0x2c4a55, 0x33302e]) } : coat, new THREE.TorusGeometry(0.075, 0.04, 6, 10).rotateX(Math.PI / 2), p(0, 0.62, bend + 0.02), [1, 1.1, 1]);
+    const head = p(look * 0.04, 0.78, bend + 0.05);
+    put(skin, new THREE.SphereGeometry(0.105, 10, 8), head, [0.86, 1.1, 0.96]);
+    put(random() < 0.4 ? { color: pick([0x7a2320, 0x2b3442, 0xa89a80]) } : hair, new THREE.SphereGeometry(0.115, 10, 6, 0, 6.2832, 0, 1.75), [head[0] - s * 0.018, head[1] + 0.022, head[2] - c * 0.018], [0.92, 1.08, 1.02]);
+    for (const k of [-1, 1]) {
+      m.bar(legs, p(k * 0.1, 0.05, 0.02), p(k * 0.12, 0.04, 0.42), 0.15, 0.15);
+      m.bar(legs, p(k * 0.12, 0.08, 0.42), p(k * 0.12, -0.42, 0.4 + random() * 0.08), 0.11, 0.11);
+      m.box({ color: 0x141210 }, p(k * 0.12, 0, 0.45)[0] - 0.07, y - 0.46, p(k * 0.12, 0, 0.45)[2] - 0.07, p(k * 0.12, 0, 0.45)[0] + 0.07, y - 0.38, p(k * 0.12, 0, 0.45)[2] + 0.07);
+      const elbow = p(k * 0.25, 0.26, 0.16 + bend);
+      m.bar(coat, p(k * 0.21, 0.52, bend), elbow, 0.105, 0.105);
+      const hand = p(k * 0.1, 0.33 + random() * 0.12, 0.42);
+      m.bar(coat, elbow, hand, 0.085, 0.085);
+      put(skin, new THREE.SphereGeometry(0.042, 6, 5), hand, [1, 1, 1]);
+    }
+  }
+
   private table(m: Mass, x: number, z: number, hot: boolean, seed: number): void {
     const y = T.y;
     m.box(WOOD, x - 0.55, y + 0.68, z - 0.55, x + 0.55, y + 0.74, z + 0.55);
@@ -191,7 +221,35 @@ export class Street {
   }
 
   private terrace(m: Mass): void {
-    for (const [x, z, hot, s] of [[59.4, -5.2, false, 3], [63.4, -8.6, true, 4], [44.4, -10.6, false, 5], [59.2, -11.4, true, 6], [67.8, -5.4, false, 7], [67.2, -12.6, true, 8], [63, -15.6, false, 9], [46.4, -21.4, true, 10], [56.6, -20.6, true, 11], [62.6, -21, false, 12], [51.4, -16.8, true, 13], [55.8, -13.6, false, 14], [42.6, -6.2, true, 15], [47.2, -6.8, false, 16], [58.6, -8.2, true, 17], [52.2, -22, false, 18]] as const) this.table(m, x, z, hot, s);
+    const tables = [[59.4, -5.2, false], [63.4, -8.6, true], [44.4, -10.6, false], [59.2, -11.4, true], [67.8, -5.4, false], [67.2, -12.6, true], [63, -15.6, false], [46.4, -22.2, true], [56.6, -20.6, true], [62.6, -21, false], [51.6, -16.4, true], [55.6, -14.6, false], [42.6, -6.2, true], [46.4, -5.4, false], [58.4, -8.2, true], [51.6, -20.6, false], [67.4, -17.6, true], [67.6, -21.8, true], [62.8, -4.4, true], [43.4, -13.8, true]] as const;
+    tables.forEach(([x, z, hot], n) => {
+      this.table(m, x, z, hot, n + 2);
+      // guests sit where you never come nearer than six metres
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([i, k], c) => {
+        const [gx, gz] = [x + i! * 0.95, z + k! * 0.95];
+        const near = Math.min(...WAY.map(([a, b]) => Math.hypot(gx - a, gz - b)));
+        if (near > 6 && (n * 7 + c * 3) % 9 !== 0) this.guest(m, gx, T.y + 0.46, gz, Math.atan2(-i!, -k!), n * 5 + c);
+      });
+    });
+    // big umbrellas of oiled paper over some tables
+    for (const [x, z, c] of [[63.4, -8.6, 0x9a2415], [67.2, -12.6, 0x8d5a1c], [56.6, -20.6, 0x9a2415], [44.4, -10.6, 0x8d5a1c], [67.8, -5.4, 0x27494a], [51.6, -16.4, 0x9a2415]] as const) {
+      m.turned({ color: c, glow: 0.5 }, [[1.55, 2.28], [1.5, 2.36], [0.8, 2.66], [0.05, 2.9], [0, 2.9]], x + 0.62, T.y, z + 0.62, 16);
+      m.turned({ color: c, glow: 0.9 }, [[0, 2.84], [0.8, 2.61], [1.55, 2.28]], x + 0.62, T.y, z + 0.62, 16);
+      for (let i = 0; i < 16; i += 2) m.bar(BAMBOO, [x + 0.62, T.y + 2.8, z + 0.62], [x + 0.62 + Math.cos(i * 0.3927) * 1.5, T.y + 2.3, z + 0.62 + Math.sin(i * 0.3927) * 1.5], 0.02);
+      m.bar(BAMBOO, [x + 0.62, T.y, z + 0.62], [x + 0.62, T.y + 2.86, z + 0.62], 0.05);
+    }
+    // two serving counters at the back wall and a rack of paper lanterns
+    for (const x of [46.2, 58.6]) {
+      const z = -23.7;
+      m.box(WOOD, x - 1.7, T.y, z - 0.35, x + 1.7, T.y + 0.95, z + 0.35);
+      m.box(DARK, x - 1.8, T.y + 0.95, z - 0.42, x + 1.8, T.y + 1.02, z + 0.42);
+      m.box({ color: 0xffcf90, glow: 2.6 }, x - 1.5, T.y + 2.3, z - 0.03, x + 1.5, T.y + 2.35, z + 0.03);
+      for (const i of [-1.7, 1.7]) m.bar(WOOD, [x + i, T.y, z - 0.35], [x + i, T.y + 2.4, z - 0.35], 0.06);
+      this.steamer(m, x - 1.1, T.y + 1.02, z, 5);
+      this.steamer(m, x - 0.5, T.y + 1.02, z, 3);
+      this.pot(m, x + 0.4, T.y + 1.02, z, 0.28);
+      this.bowls(m, x + 1.1, T.y + 1.02, z, 6, 77);
+    }
     // pots with bamboo and camellias
     const random = rng(61);
     for (const [x, z] of [[41, -3.1], [41, -8], [71.2, -3], [71.2, -9.5], [55.4, -2.8], [50.8, -2.8], [71.2, -17], [41.1, -14.5]] as const) {

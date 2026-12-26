@@ -17,7 +17,7 @@ const WARM: Paint = { color: 0xffb566, glow: 3 };
  * Wet ground: scanned stone or asphalt, water standing in its low places, and in the water the houses,
  * looked up in the pictures the space keeps. `wetness` 0..1 raises the water.
  */
-function wetGround(space: RiverSpace, set: TextureSet, o: { size: number; tint: V3; wetness: number; joints?: number; extra?: N }): THREE.MeshStandardNodeMaterial {
+function wetGround(space: RiverSpace, set: TextureSet, o: { size: number; tint: V3; wetness: number; joints?: number; lanterns?: boolean; extra?: N }): THREE.MeshStandardNodeMaterial {
   const p = positionWorld;
   const n0 = normalWorld;
   const flat = smoothstep(0.5, 0.9, n0.y);
@@ -42,6 +42,23 @@ function wetGround(space: RiverSpace, set: TextureSet, o: { size: number; tint: 
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
   let extra: N = seen.mul(f).mul(mix(float(0.6), float(1.15), pool)).mul(flat);
   if (o.extra) extra = extra.add(o.extra);
+  if (o.lanterns) {
+    // the two rows of red lanterns over the terrace, found again along the mirrored ray
+    const shine = Fn(() => {
+      const sum = vec3(0).toVar();
+      for (const [z, sag, size] of [[-2.6, 0.7, 0.25], [-13, 0.8, 0.28]] as const) {
+        const k = float(z).sub(p.z).div(r.z.add(r.z.sign().mul(0.0001))).toVar();
+        const at = p.add(vec3(r.x, abs(r.y), r.z).mul(k)).toVar();
+        const along = at.x.sub(40.4).div(31);
+        const high = along.mul(along.oneMinus()).mul(-4 * sag).add(TERRACE.y + 4.2 - size * 1.25);
+        const wide = mix(float(0.55), float(0.24), pool).add(k.mul(0.02));
+        const d = vec2(fract(along.mul(11)).sub(0.5).mul(31 / 11), at.y.sub(high).mul(0.5)).div(wide);
+        sum.addAssign(vec3(1, 0.17, 0.035).mul(exp(dot(d, d).negate())).mul(step(0, k)).mul(smoothstep(-0.01, 0.01, along)).mul(smoothstep(1.01, 0.99, along)));
+      }
+      return sum.mul(mix(float(0.35), float(1.2), pool)).mul(f.mul(1.6).add(0.12)).mul(step(TERRACE.y - 0.2, p.y)).mul(flat);
+    })();
+    extra = extra.add(shine);
+  }
   return space.finish(m, { albedo: albedo.mul(mix(float(0.62), float(0.3), pool)), rough: mix(float(0.5), float(0.12), pool), normal: n, extra, gloss: mix(float(0.12), float(0.5), pool) });
 }
 
@@ -81,7 +98,7 @@ export async function ground(space: RiverSpace, scope: AssetScope, breathe: () =
   const y = TERRACE.y;
   paved.quad([STAIR.x0, y, -28], [TERRACE.x1, y, -28], [TERRACE.x1, y, TERRACE.z0], [STAIR.x0, y, TERRACE.z0], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0, 0], [0, 1, 0]);
   paved.quad([TERRACE.x0, y, TERRACE.z0], [TERRACE.x1, y, TERRACE.z0], [TERRACE.x1, y, TERRACE.z1], [TERRACE.x0, y, TERRACE.z1], [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 0, 0, 0], [0, 1, 0]);
-  add(paved, flow(wetGround(space, paving, { size: 2.6, tint: [0.6, 0.6, 0.6], wetness: 0.62, joints: 0.8 })), 'paving');
+  add(paved, flow(wetGround(space, paving, { size: 2.6, tint: [0.6, 0.6, 0.6], wetness: 0.62, joints: 0.8, lanterns: true })), 'paving');
   await breathe();
 
   // stairs: worn slabs, a little uneven, with a gutter at each side
@@ -347,7 +364,7 @@ export function cars(space: RiverSpace): THREE.Mesh {
   m.box({ color: 0xd9dcdf }, -2.275, 0.52, -0.22, -2.24, 0.63, 0.22);
   const random = rng(7);
   const spots: [number, number, number][] = [];
-  for (const z of [7.3, 10.6])
+  for (const z of [7.4, 10.4])
     for (let x = -210; x < 230; x += 5.6 + random() * 4) if (Math.abs(x - 34.5) > 11) spots.push([x, z + (random() - 0.5) * 0.4, random()]);
   const mat = space.painted();
   const tag = varying(attribute('tag', 'vec4'));

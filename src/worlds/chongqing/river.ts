@@ -63,11 +63,11 @@ export class River {
     this.group.add(this.skin(low), this.lanterns(low ? 260 : 620));
     this.boats = this.wooden();
     this.group.add(this.boats);
-    this.drops = this.spray(low ? 900 : 2600);
+    this.drops = this.spray(low ? 1100 : 3400);
     const beads = this.hanging();
     this.hung = beads.mesh;
     this.burstAt = beads.age;
-    this.close.add(this.drops, this.hung);
+    this.close.add(this.drops, this.hung, this.mist(low ? 110 : 260));
   }
 
   // ------------------------------------------------------------------ where the water is
@@ -75,6 +75,16 @@ export class River {
   /** How far the water at s has risen, 0..1. */
   private rise(s: N): N {
     return clamp(this.space.clock.sub(clamp(s.sub(0.2).div(0.6), 0, 1).mul(LAG)).div(LIFT), 0, 1);
+  }
+  /** Long swells on the skin: height in metres, and its slope along and across. `x` metres along, `q` -1..1. */
+  private swell(x: N, q: N): N {
+    const t = this.space.time;
+    const sum = vec3(0).toVar();
+    for (const [k, w, across, high] of [[0.05, 0.5, 1.2, 1.1], [0.093, 0.83, -3.1, 0.75], [0.17, 1.24, 4.6, 0.42], [0.31, 1.7, -7.5, 0.2]] as const) {
+      const a = x.mul(k).add(q.mul(across)).sub(t.mul(w)).toVar();
+      sum.addAssign(vec3(sin(a).mul(high), cos(a).mul(high * k), cos(a).mul((high * across) / 37)));
+    }
+    return sum;
   }
   /** Position and directions at s (0..1 downstream), q (-1..1 across, towards the far bank), h (metres up from the middle). */
   private frame(s: N, q: N, h: N): { p: N; up: N; side: N; half: N; thick: N; e: N } {
@@ -94,9 +104,11 @@ export class River {
     const thick = mix(float(1), b.w, e1).add(sin(e.mul(3.1416)).mul(4)).toVar();
     // slow swell, and edges that hang and curl while it rises
     const t = this.space.time;
-    const swell = sin(s.mul(150).add(t.mul(0.5))).mul(0.9).add(sin(s.mul(61).sub(t.mul(0.31)).add(q.mul(2))).mul(1.3)).mul(e1);
+    const swell = this.swell(s.mul(REACH * 2), q).x.mul(e1);
+    // tongues of water reach out of the rims and are pulled back
+    const rim = q.mul(q).mul(q.abs()).mul(q.sign()).mul(e1).mul(sin(s.mul(460).sub(t.mul(0.55)).add(q.mul(3))).mul(1.9).add(sin(s.mul(1130).sub(t.mul(1.1)).add(q.mul(5))).mul(1.3)));
     const sag = q.mul(q).mul(e.mul(e.oneMinus())).mul(-34);
-    const p = mid.add(side.mul(q.mul(half))).add(up.mul(h.mul(thick).add(swell).add(sag))).toVar();
+    const p = mid.add(side.mul(q.mul(half).add(rim))).add(up.mul(h.mul(thick).add(swell).add(sag))).toVar();
     return { p, up, side, half, thick, e };
   }
 
@@ -155,10 +167,18 @@ export class River {
     const e = at.w.toVar();
     const q = at.z.toVar();
     const v = normalize(p.sub(cameraPosition)).toVar();
+    // the rims are torn: gaps open and close as they run along with the stream
+    const torn = noise(vec2(at.x.sub(t.mul(1.5)).div(23), q.sign().mul(3).add(at.y.div(19)))).r.mul(0.62).add(noise(vec2(at.x.sub(t.mul(1.9)).div(6.1), at.y.div(5.3))).g.mul(0.38)).toVar();
+    Discard(q.abs().sub(0.9).div(0.1).mul(e).greaterThan(torn.mul(1.75).add(0.05)));
     const away = length(p.sub(cameraPosition)).toVar();
     // which skin are we looking at? The edges turn from one into the other.
     const sideways = q.abs().sub(0.86).max(0).div(0.14).toVar();
-    const face = mix(up.mul(step(0, body.y).mul(2).sub(1)), side.mul(q.sign()), sideways.mul(sideways)).toVar();
+    const top = step(0, body.y);
+    const along = normalize(cross(side, up)).toVar();
+    // the belly is round: thick in the middle, thin at the rims
+    const hang = q.mul(mix(float(0.62), float(0.12), top)).add(sideways.mul(q.sign()).mul(1.6));
+    const roll = this.swell(at.x, q).mul(e).toVar();
+    const face = normalize(up.mul(top.mul(2).sub(1)).add(side.mul(hang)).add(along.mul(roll.y).add(side.mul(roll.z)).mul(1.5))).toVar();
     const below = step(dot(v, up), 0).oneMinus().toVar(); // 1 = seen from underneath
     const ng = normalize(mix(face, v.negate(), 0.02)).toVar();
 
@@ -168,9 +188,10 @@ export class River {
     const wide = noise(st.div(vec2(47, 31)).add(vec2(0, t.mul(0.012)))).rg.sub(0.5);
     const mid = noise(st.div(vec2(13.7, 8.3)).add(wide.mul(0.35)).add(vec2(t.mul(-0.03), t.mul(0.02)))).rg.sub(0.5).toVar();
     const small = noise(st.div(vec2(4.1, 2.9)).add(vec2(t.mul(0.07), t.mul(-0.05)))).rg.sub(0.5);
+    const strand = vec2(at.x.sub(t.mul(pace)).div(71).add(mid.x.mul(0.05)), at.y.div(5.7).add(wide.y.mul(1.3)));
+    const lines = noise(strand).rg.sub(0.5).toVar();
     const calmDown = exp(away.mul(-0.006)).mul(0.75).add(0.25);
-    const slope = wide.mul(0.34).add(mid.mul(0.5)).add(small.mul(0.32).mul(exp(away.mul(-0.02)))).mul(calmDown).mul(mix(float(0.3), float(1), e)).toVar();
-    const along = normalize(cross(side, up));
+    const slope = wide.mul(0.34).add(vec2(lines.x.mul(0.1), lines.y.mul(0.62))).add(mid.mul(0.5)).add(small.mul(0.32).mul(exp(away.mul(-0.02)))).mul(calmDown).mul(mix(float(0.3), float(1), e)).toVar();
     const n = normalize(ng.add(along.mul(slope.x)).add(side.mul(slope.y))).toVar();
 
     // mirrored city
@@ -188,19 +209,22 @@ export class River {
     const onTop = st.add(step1.mul(deep)).add(slope.mul(deep).mul(0.55)).toVar();
     const halfway = st.add(step1.mul(deep.mul(0.45))).add(slope.mul(deep).mul(0.3)).toVar();
 
-    // floating lanterns on the upper surface: a hard little light with a wide soft halo in the water
-    const size = vec2(4.6, 4.2);
-    const grid = onTop.div(size).toVar();
-    const id = floor(grid);
-    const r1 = hash(id.x.add(id.y.add(300).mul(1327)).add(20000)).toVar();
-    const r2 = hash(id.x.mul(3).add(id.y.add(300).mul(911)).add(50000)).toVar();
-    const spot = fract(grid).sub(0.5).sub(vec2(r1, r2).sub(0.5).mul(0.42)).mul(size).toVar();
-    const dist = length(spot).toVar();
-    const there = step(hash(id.x.mul(7).add(id.y.add(300).mul(77)).add(90000)), mix(float(0.12), smoothstep(0.38, 0.68, noise(id.div(vec2(37, 15))).g).mul(0.72).add(0.05), below)).mul(smoothstep(0.97, 0.86, q.abs())).toVar();
-    const flame = sin(t.mul(r1.mul(1.4).add(1.1)).add(r2.mul(40))).mul(0.12).add(0.9);
-    const window = smoothstep(2.0, 1.1, dist);
-    const halo = exp(dist.mul(-1.5)).mul(0.5).add(exp(dist.mul(dist).mul(-9)).mul(2.6)).mul(window).mul(there).mul(flame);
-    const lanterns = mix(vec3(1, 0.44, 0.1), vec3(1, 0.6, 0.22), r2).mul(halo).mul(mix(float(0.35), float(1), below)).toVar();
+    // floating lanterns: some on the upper surface, some drawn down into the water. They gather in lanes
+    // and clusters as things do in a stream; each has a small bright heart and a wide soft halo.
+    const lights = (where: N, cell: number, seed: number, crowd: number, soft: number): N => {
+      const grid = where.div(cell).toVar();
+      const id = floor(grid).toVar();
+      const r1 = hash(id.x.add(id.y.add(300).mul(1327)).add(20000 + seed)).toVar();
+      const r2 = hash(id.x.mul(3).add(id.y.add(300).mul(911)).add(50000 + seed)).toVar();
+      const spot = fract(grid).sub(0.5).sub(vec2(r1, r2).sub(0.5).mul(0.5)).mul(cell).toVar();
+      const dist = length(spot).div(soft).toVar();
+      const lane = noise(vec2(id.x.mul(cell).div(310), id.y.mul(cell).div(47)).add(seed * 0.013)).g.mul(0.6).add(noise(id.mul(cell).div(vec2(88, 60)).add(seed * 0.021)).r.mul(0.4));
+      const there = step(hash(id.x.mul(7).add(id.y.add(300).mul(77)).add(90000 + seed)), mix(float(0.12), smoothstep(0.46, 0.64, lane).mul(crowd).add(0.02), below)).mul(smoothstep(0.95, 0.84, q.abs()));
+      const flame = sin(t.mul(r1.mul(1.4).add(1.1)).add(r2.mul(40))).mul(0.12).add(0.9);
+      const own = r2.mul(r2).mul(1.1).add(0.45);
+      return mix(vec3(1, 0.36, 0.07), vec3(1, 0.58, 0.2), r1).mul(exp(dist.mul(-1.45)).mul(0.42).add(exp(dist.mul(dist).mul(-8)).mul(2.7 / soft))).mul(smoothstep(2.1 / soft, 1, dist)).mul(there).mul(flame).mul(own);
+    };
+    const lanterns = lights(onTop, 4.4, 0, 0.95, 1).add(lights(halfway.add(vec2(t.mul(FLOW * 0.35), 0)), 7.3, 7000, 0.75, 1.7).mul(vec3(0.75, 0.6, 0.5)).mul(e)).mul(mix(float(0.4), float(1.1), below)).toVar();
 
     // hulls: long dark leaves against the light, each with its own lamp
     const cellB = vec2(74, 25);
@@ -240,9 +264,16 @@ export class River {
     // colour of the water itself: grey-green like the Jialing, thinner and paler towards the edges
     const thin = smoothstep(0.55, 1, q.abs());
     const patch = noise(st.div(vec2(90, 40))).r;
-    const murk = mix(vec3(0.012, 0.024, 0.026), vec3(0.026, 0.05, 0.052), patch).mul(mix(float(0.55), float(0.8), below));
-    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.25).add(0.1)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.6).add(0.12))).mul(below).mul(mix(float(0.75), float(1.5), thin));
-    const wash = space.gold.mul(noise(onTop.div(vec2(38, 17))).r.mul(0.075)).mul(below); // hundreds of far lanterns together
+    const depth = q.mul(q).oneMinus().max(0).sqrt().mul(below).toVar(); // how much water the light came through
+    const murk = mix(vec3(0.008, 0.017, 0.02), vec3(0.018, 0.036, 0.039), patch).mul(mix(float(1), float(0.5), depth));
+    const strands = smoothstep(-0.02, 0.2, lines.x).mul(0.75).add(0.35);
+    const clear = exp(depth.mul(-1.7));
+    const glowing = vec3(0.05, 0.1, 0.105).mul(threads.mul(1.35).add(0.05)).add(vec3(0.12, 0.062, 0.02).mul(threads.mul(0.5).add(0.05))).mul(below).mul(strands).add(vec3(0.075, 0.12, 0.125).mul(clear.mul(thin)).mul(0.55).mul(below));
+    const wash = space.gold.mul(noise(onTop.div(vec2(88, 17))).r.sub(0.36).max(0).mul(0.3)).mul(below);
+    // the gold houses, bent and broken by the underside: a long glitter that follows you
+    const toHouses = normalize(vec3(p.x.mul(0.35).clamp(-60, 60), 18, -14).sub(p)).toVar();
+    const lean = dot(r, toHouses).max(0).toVar();
+    const glitter = space.gold.mul(pow(lean, 7).mul(0.17).add(pow(lean, 42).mul(0.95))).mul(smoothstep(330, 90, length(p.xz))).mul(below).mul(e).mul(strands).toVar();
     const through = murk.add(glowing).add(wash).add(lanterns).add(vec3(0.9, 0.42, 0.12).mul(wake).mul(0.5)).mul(hull.mul(0.86).oneMinus()).mul(fish.mul(0.74).oneMinus()).toVar();
 
     // foam: a broken line where the edge folds over, and streaks that follow the stream
@@ -253,7 +284,7 @@ export class River {
     const lit = vec3(0.2, 0.225, 0.235).add(space.gold.mul(space.hillside(vec3(p.x, p.y.mul(0.25), p.z), face).mul(0.55))).toVar();
     // a sharp glint of the lit cloud on the ripples
     const glint = pow(clamp(r.y.mul(below.oneMinus()), 0, 1), 6).mul(0.02);
-    return vec4(mix(mix(through, mirrored, f.clamp(0, 1)).add(glint), lit, foam.mul(0.72)), 1);
+    return vec4(mix(mix(through, mirrored, f.clamp(0, 1)).add(glint).add(glitter), lit, foam.mul(0.72)), 1);
   }
 
   // ------------------------------------------------------------------ what floats on it
@@ -335,7 +366,7 @@ export class River {
       const rim = r3.sub(0.5).sign().mul(0.985);
       const f = this.frame(s, mix(rim, r3.sub(0.5).mul(1.9), step(0.6, r4)), float(-0.6));
       const pouring = sin(f.e.mul(3.1416)).toVar();
-      const keep = step(hash(i.add(77001)), pouring.mul(0.95).add(smoothstep(0.9, 1, f.e).mul(0.17)));
+      const keep = step(hash(i.add(77001)), pouring.mul(0.95).add(smoothstep(0.9, 1, f.e).mul(0.3)));
       const p = f.p.sub(vec3(r4.sub(0.5).mul(age).mul(1.2), age.mul(age).mul(4.6), r1.sub(0.5).mul(age).mul(1.2))).toVar();
       const away = length(p.sub(cameraPosition));
       show.assign(keep.mul(step(0.001, f.e)).mul(smoothstep(0, 0.25, age)).mul(smoothstep(T, T - 0.4, age)).mul(smoothstep(1.5, 4, away)).mul(step(0, p.y)));
@@ -352,6 +383,33 @@ export class River {
     mesh.frustumCulled = false;
     mesh.renderOrder = 7;
     mesh.name = 'falling drops';
+    return mesh;
+  }
+
+  /** Fine spray torn off the rims, drifting down beside the river. */
+  private mist(count: number): THREE.Mesh {
+    const m = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false });
+    const i = instanceIndex;
+    const [r1, r2, r3] = [hash(i.add(61)), hash(i.add(8061)), hash(i.add(23061))];
+    const life = fract(this.space.time.mul(0.07).add(r1)).toVar();
+    const look = varyingProperty('vec3', 'vSpray');
+    m.positionNode = Fn(() => {
+      const f = this.frame(r2.mul(0.26).add(0.36), r3.sub(0.5).sign().mul(r1.mul(0.08).add(0.95)), float(0));
+      look.assign(vec3(life, r3, f.e));
+      return f.p.add(f.side.mul(r3.sub(0.5).sign().mul(life.mul(5)))).sub(vec3(0, life.mul(life).mul(13), 0));
+    })();
+    m.scaleNode = vec2(life.mul(9).add(r3.mul(4)).add(3));
+    m.colorNode = Fn(() => {
+      const c = uv().sub(0.5);
+      const puff = noise(c.mul(0.7).add(vec2(look.y.mul(17), look.x.mul(0.3)))).r;
+      const a = smoothstep(0.5, 0.05, length(c)).mul(smoothstep(0.38, 0.72, puff)).mul(sin(look.x.mul(3.1416))).mul(look.z).mul(0.3);
+      return vec4(vec3(0.085, 0.1, 0.108).add(this.space.gold.mul(0.05)), a);
+    })();
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+    (mesh as unknown as { count: number }).count = count;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 6;
+    mesh.name = 'spray';
     return mesh;
   }
 

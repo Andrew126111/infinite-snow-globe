@@ -67,14 +67,14 @@ export function groundAt(x: number, z: number): number {
 
 /** Half the width and the thickness of the river where it is highest. */
 export const SKY_WIDTH = 37;
-export const SKY_DEPTH = 6.5;
+export const SKY_DEPTH = 11;
 /** Seconds the rise needs: each stretch takes LIFT, and the last one starts LAG after the first. */
 export const LIFT = 9;
 export const LAG = 7;
 export const RISEN = LIFT + LAG;
 
 const PATH = new CatmullRomCurve3(
-  ([[1500, WATER, 313], [1100, WATER, 313], [780, WATER, 313], [540, 2, 300], [335, 34, 232], [165, 66, 132], [42, 84, 36], [-58, 95, -8], [-165, 108, 74], [-330, 82, 168], [-540, 22, 285], [-780, WATER, 313], [-1100, WATER, 313], [-1500, WATER, 313]] as const).map((p) => new Vector3(...p)),
+  ([[1500, WATER, 313], [1100, WATER, 313], [780, WATER, 313], [540, 4, 296], [345, 42, 236], [205, 77, 146], [88, 92, 40], [-22, 97, -38], [-128, 103, -26], [-226, 102, 66], [-350, 74, 190], [-540, 18, 288], [-780, WATER, 313], [-1100, WATER, 313], [-1500, WATER, 313]] as const).map((p) => new Vector3(...p)),
   false,
   'centripetal',
 );
@@ -87,6 +87,10 @@ export function stations(n: number): Station[] {
     if (side.z < 0) side.negate();
     const up = along.clone().cross(side).normalize();
     if (up.y < 0) up.negate();
+    // it leans into the bend like water in a race
+    const lean = 0.24 * Math.exp(-(((at.x + 20) / 190) ** 2));
+    up.applyAxisAngle(along, side.clone().cross(up).dot(along) > 0 ? -lean : lean);
+    side.addScaledVector(up, -side.dot(up)).normalize();
     const k = smoothstep(WATER, 60, at.y);
     return { at, up, side, half: lerp((FAR_BANK - NEAR_BANK) / 2, SKY_WIDTH, Math.pow(k, 0.45)), thick: lerp(1, SKY_DEPTH, smoothstep(0, 0.4, k)) };
   });
