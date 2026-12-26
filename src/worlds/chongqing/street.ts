@@ -4,6 +4,7 @@ import { type N, Fn, attribute, cameraPosition, exp, float, fract, hash, instanc
 import { noise } from '../../materials/noise';
 import { lanternGeometry, lanternLight } from './houses';
 import { Mass, type Paint, type V3 } from './mass';
+import { Climbers, figure } from './climbers';
 import { BERTH, STAIR, stairAt, TERRACE } from './plan';
 import { woodenBoat } from './river';
 import { LAMPS, type RiverSpace } from './space';
@@ -30,6 +31,7 @@ export class Street {
   /** the boat that carries the next globe */
   readonly boat = new THREE.Group();
   private cargo!: THREE.Mesh;
+  climbers!: Climbers;
 
   constructor(private readonly space: RiverSpace) {}
 
@@ -41,6 +43,11 @@ export class Street {
     this.terrace(m);
     await breathe();
     this.carts(m);
+    await breathe();
+    this.onlookers(m);
+    await breathe();
+    this.climbers = new Climbers(space);
+    this.group.add(this.climbers.mesh);
     await breathe();
     const wires = this.wires(m);
     const mesh = new THREE.Mesh(m.geometry(), space.painted());
@@ -109,7 +116,23 @@ export class Street {
       const y = stairAt(z - 1, true) + 0.16;
       const x = (d: number): number => wall - side * d; // d metres out from the wall
       const box = (p: Paint, d0: number, y0: number, z0: number, d1: number, y1: number, z1: number): void => void m.box(p, Math.min(x(d0), x(d1)), y0, z0, Math.max(x(d0), x(d1)), y1, z1);
-      box({ color: 0x4a4740 }, 0, y - 1.5, z - 1.15, 1.35, y, z + 1.15);
+      // dry stone under it, every block a little different, with a timber edge
+      box({ color: 0x1b1916 }, 0, y - 1.5, z - 1.1, 1.29, y - 0.08, z + 1.1);
+      for (let row = 0; row < 7; row++) {
+        const y0 = y - 1.5 + row * 0.205;
+        const stone = (): Paint => ({ color: [0x5a544a, 0x4a463e, 0x6a6152, 0x3f3d39, 0x57503f][Math.floor(random() * 5)]!, gloss: 0.15 });
+        for (let q = z - 1.15; q < z + 1.05; ) {
+          const to = Math.min(z + 1.15, q + 0.24 + random() * 0.3);
+          box(stone(), 1.2, y0 + 0.008, q + 0.008, 1.32 + random() * 0.05, y0 + 0.197, to - 0.008);
+          q = to;
+        }
+        for (const e of [-1, 1]) for (let q = 0; q < 1.2; ) {
+          const to = Math.min(1.24, q + 0.22 + random() * 0.26), out = 1.12 + random() * 0.05;
+          box(stone(), q + 0.008, y0 + 0.008, z + Math.min(e * out, e * 1.05), to - 0.008, y0 + 0.197, z + Math.max(e * out, e * 1.05));
+          q = to;
+        }
+      }
+      box(WOOD, 0, y - 0.07, z - 1.2, 1.42, y, z + 1.2);
       box(WOOD, 0.5, y, z - 1.05, 1.2, y + 0.86, z + 1.05);
       box(DARK, 0.44, y + 0.86, z - 1.12, 1.27, y + 0.92, z + 1.12);
       for (let i = 0; i < 5; i++) box(DARK, 1.2, y + 0.1, z - 0.98 + i * 0.46, 1.215, y + 0.8, z - 0.95 + i * 0.46);
@@ -213,6 +236,30 @@ export class Street {
     }
   }
 
+  /** Vendors behind their counters, and people leaning on balconies and railings above the stairs. */
+  private onlookers(m: Mass): void {
+    let n = 500;
+    for (const x of [45.3, 46.9, 57.8, 59.4]) figure(m, x, T.y, -24.12, 0.1, n++);
+    for (const x of [-3.5, 11, 33.5, 47, 62, -34, -50]) figure(m, x + 0.2, 0.14, 28.0, Math.PI, n++);
+    // over the railing of the terrace, down into the stair street
+    for (const z of [-3.6, -4.4, -6.3, -7.5, -8.2, -10.4, -11.3]) figure(m, T.x0 + 0.42, T.y, z, -Math.PI / 2, n++, true);
+    const balcony = (x0: number, x1: number, z0: number, z1: number, y: number): void => {
+      m.box(DARK, x0, y - 0.18, z0, x1, y, z1);
+      const rails: [number, number, number, number][] = x1 - x0 > z1 - z0 ? [[x0, z1, x1, z1]] : [[x1, z0, x1, z1]];
+      for (const [a, b, c, d] of [...rails, [x0, z0, x1, z0], [x0, z1, x1, z1]] as const) {
+        for (const h of [0.2, 1.06]) m.bar(WOOD, [a, y + h, b], [c, y + h, d], 0.07);
+        const k = Math.max(2, Math.round(Math.hypot(c - a, d - b) / 0.2));
+        for (let i = 0; i <= k; i++) m.bar(WOOD, [a + ((c - a) * i) / k, y, b + ((d - b) * i) / k], [a + ((c - a) * i) / k, y + 1.06, b + ((d - b) * i) / k], 0.03);
+      }
+    };
+    // left of the stairs, three floors up
+    balcony(STAIR.x0, STAIR.x0 + 0.95, -10, -4.4, T.y);
+    for (const z of [-5.1, -5.9, -7.4, -9.2]) figure(m, STAIR.x0 + 0.5, T.y, z, Math.PI / 2, n++, true);
+    // and at the end of the street, over everybody's head
+    const high = T.y + 8.4;
+    balcony(34.2, 40.6, -28, -26.9, high);
+    for (const x of [34.8, 35.7, 37.2, 38, 39.7]) figure(m, x, high, -27.35, 0, n++, true);
+  }
   private umbrella(m: Mass, x: number, y: number, z: number, color: number): void {
     m.turned({ color, glow: 0.5 }, [[1.55, 2.28], [1.5, 2.36], [0.8, 2.66], [0.05, 2.9], [0, 2.9]], x, y, z, 16);
     m.turned({ color, glow: 0.9 }, [[0, 2.84], [0.8, 2.61], [1.55, 2.28]], x, y, z, 16);

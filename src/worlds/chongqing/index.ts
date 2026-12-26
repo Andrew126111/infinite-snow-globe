@@ -14,6 +14,7 @@ import type { StreetSpace } from '../street/space';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { Drift, mistBanks } from './air';
 import { bridge } from './bridge';
+import { visitorAt } from './climbers';
 import { Houses } from './houses';
 import { BERTH, DOME, groundAt, HOUSES, FLOOR, RISEN, risen, stairAt, TERRACE, TOP_STREET, WATER } from './plan';
 import { River } from './river';
@@ -287,6 +288,7 @@ export class ChongqingWorld implements World {
     this.river.close.visible = this.clock > 0;
     this.street.group.visible = photo || f.t > 0.09;
     this.street.update(f.simDt, f.time, photo ? 1 : this.landed);
+    this.street.climbers.update(f.simDt, f.time, visitorAt(f.pose.pos.z, smoothstep(0.73, 0.84, f.t) * 14), photo || f.t < 0.4);
     this.holdGlobe(photo || this.landed >= 1);
     this.drift.update(f.simDt, f.pose.pos, f.storm);
     this.signs?.update(f.simDt, f.t > 0.02 ? new THREE.Vector3(0, 0, this.clock > 0 ? -20 : 40) : null);

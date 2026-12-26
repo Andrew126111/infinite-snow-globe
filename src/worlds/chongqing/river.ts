@@ -67,7 +67,7 @@ export class River {
     const beads = this.hanging();
     this.hung = beads.mesh;
     this.burstAt = beads.age;
-    this.close.add(this.drops, this.hung, this.mist(low ? 110 : 260));
+    this.close.add(this.drops, this.hung, this.mist(low ? 150 : 420));
   }
 
   // ------------------------------------------------------------------ where the water is
@@ -106,7 +106,7 @@ export class River {
     const t = this.space.time;
     const swell = this.swell(s.mul(REACH * 2), q).x.mul(e1);
     // tongues of water reach out of the rims and are pulled back
-    const rim = q.mul(q).mul(q.abs()).mul(q.sign()).mul(e1).mul(sin(s.mul(460).sub(t.mul(0.55)).add(q.mul(3))).mul(1.9).add(sin(s.mul(1130).sub(t.mul(1.1)).add(q.mul(5))).mul(1.3)));
+    const rim = q.mul(q).mul(q.abs()).mul(q.sign()).mul(e1).mul(sin(s.mul(460).sub(t.mul(0.55)).add(q.mul(3))).mul(sin(s.mul(97)).mul(0.9).add(1.3)).add(sin(s.mul(730).sub(t.mul(1.1)).add(q.mul(5))).mul(sin(s.mul(151).add(2)).mul(0.6).add(0.6))));
     const sag = q.mul(q).mul(e.mul(e.oneMinus())).mul(-34);
     // while it tears loose the rims whip: long waves run along them, and water hangs down in tongues
     const loose = e.mul(e.oneMinus()).mul(4).mul(smoothstep(0.55, 1, q.abs())).toVar();
@@ -172,7 +172,7 @@ export class River {
     const v = normalize(p.sub(cameraPosition)).toVar();
     // the rims are torn: gaps open and close as they run along with the stream
     const torn = noise(vec2(at.x.sub(t.mul(1.5)).div(23), q.sign().mul(3).add(at.y.div(19)))).r.mul(0.62).add(noise(vec2(at.x.sub(t.mul(1.9)).div(6.1), at.y.div(5.3))).g.mul(0.38)).toVar();
-    Discard(q.abs().sub(0.92).div(0.08).mul(e).greaterThan(torn.mul(1.75).add(0.05)));
+    Discard(q.abs().sub(0.92).div(0.08).mul(smoothstep(0, 0.35, e)).greaterThan(torn.mul(1.75).add(0.05)));
     const away = length(p.sub(cameraPosition)).toVar();
     // which skin are we looking at? The edges turn from one into the other.
     const sideways = q.abs().sub(0.86).max(0).div(0.14).toVar();
@@ -397,11 +397,13 @@ export class River {
     const life = fract(this.space.time.mul(0.07).add(r1)).toVar();
     const look = varyingProperty('vec3', 'vSpray');
     m.positionNode = Fn(() => {
-      const f = this.frame(r2.mul(0.26).add(0.36), r3.sub(0.5).sign().mul(r1.mul(0.08).add(0.95)), float(0));
+      const f = this.frame(r2.mul(0.36).add(0.3), r3.sub(0.5).sign().mul(r1.mul(0.1).add(0.93)), float(0));
       look.assign(vec3(life, r3, f.e));
       return f.p.add(f.side.mul(r3.sub(0.5).sign().mul(life.mul(5)))).sub(vec3(0, life.mul(life).mul(13), 0));
     })();
-    m.scaleNode = vec2(life.mul(9).add(r3.mul(4)).add(3));
+    // broad curtains while the river tears loose, wisps afterwards
+    const loose = this.space.clock.div(LIFT + LAG).clamp(0, 1).oneMinus();
+    m.scaleNode = vec2(life.mul(9).add(r3.mul(4)).add(3)).mul(loose.mul(1.6).add(1));
     m.colorNode = Fn(() => {
       const c = uv().sub(0.5);
       const puff = noise(c.mul(0.7).add(vec2(look.y.mul(17), look.x.mul(0.3)))).r;

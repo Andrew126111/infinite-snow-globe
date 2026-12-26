@@ -308,8 +308,22 @@ function wallMaterial(space: RiverSpace): THREE.MeshStandardNodeMaterial {
   const lattice = max(smoothstep(0.02, 0.012, gx), smoothstep(0.02, 0.012, gy)).mul(wide.oneMinus()).mul(fine).add(fine.oneMinus().mul(wide.oneMinus()).mul(0.28));
   const mullion = max(bar(abs(middle).sub(bay.mul(0.2)), 0.05, px), bar(y.sub(2.75), 0.035, py));
   const frame = max(max(post, beams), max(lintel, mullion.mul(inWindow)));
-  const lozenge = abs(middle).add(abs(y.sub(2.2)).mul(1.15));
-  const carve = max(bar(lozenge.sub(0.95), 0.06, px), bar(lozenge.sub(0.55), 0.04, px)).mul(plaster);
+  // carved boards: lozenge, round window, upright slats, stepped squares, or just two battens and bare plaster
+  const kind = floor(fract(r1.mul(83.7)).mul(6));
+  const only = (k: number): N => step(abs(kind.sub(k)), 0.5);
+  const v = y.sub(2.2);
+  const lozenge = abs(middle).add(abs(v).mul(1.15));
+  const disc = length(vec2(middle, v));
+  const inDisc = step(disc, 0.86);
+  const square = max(abs(middle), abs(v).mul(1.05));
+  const slats = bar(abs(fract(middle.div(0.24)).sub(0.5)).mul(0.24).sub(0.085), 0.03, px).mul(step(abs(v), 0.98));
+  const carve = max(
+    only(0).mul(max(bar(lozenge.sub(0.95), 0.06, px), bar(lozenge.sub(0.55), 0.04, px))),
+    max(
+      only(1).mul(max(bar(disc.sub(0.9), 0.055, px), inDisc.mul(max(bar(abs(middle).sub(0.3), 0.025, px), bar(abs(v).sub(0.3), 0.025, px))))),
+      max(only(2).mul(max(slats, bar(abs(v).sub(0.98), 0.05, py))), max(only(3).mul(bar(fract(square.div(0.34)).sub(0.5).mul(0.34), 0.03, px)).mul(step(square, 1.02)), only(4).mul(bar(abs(v).sub(0.62), 0.05, py)))),
+    ),
+  ).mul(plaster);
 
   // behind the panes: a room lit from its ceiling, people's heads as soft shadows
   const lit = step(0.2, r2);

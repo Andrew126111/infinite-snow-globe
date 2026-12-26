@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SHARE_WORLDS } from '../src/share/link';
+import { routeAt, visitorAt } from '../src/worlds/chongqing/climbers';
 import { BERTH, BRIDGE, bridgeX, DOME, FLOOR, groundAt, HOUSES, risen, RISEN, STAIR, stairAt, stations, TERRACE, TOP_STREET, WATER } from '../src/worlds/chongqing/plan';
 
 describe('Hongyadong', () => {
@@ -49,4 +50,14 @@ describe('the river in the sky', () => {
 
 it('old links keep their places: Chongqing was added after Egypt', () => {
   expect(SHARE_WORLDS.slice(0, 4)).toEqual(['city', 'drowned', 'egypt', 'chongqing']);
+});
+
+describe('people on the stairs', () => {
+  it('stay five metres ahead of the visitor, all the way to the terrace', () => {
+    for (const [x, z, on] of [[36.9, -1.2, 0], [36.9, -7, 0], [36.9, -13.1, 0], [36.9, -20, 3], [37.1, -24.9, 9], [43, -18.4, 14]] as const)
+      for (const lane of [35.8, 36.8, 38.05]) {
+        const p = routeAt(visitorAt(z, on) + 5.3, lane);
+        expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThan(5);
+      }
+  });
 });
