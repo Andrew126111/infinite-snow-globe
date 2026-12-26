@@ -38,7 +38,7 @@ main one. Both pictures are identical at that instant, so nothing cuts.
 - Low, medium and high all run without console errors. At real laptop sharpness the impact took 95 ms per frame; it is 19.5 ms now (`npm run perf`), or 15.7 ms with overlapping frames as in a browser. New York with everything in it takes 11.5-14.7 ms that way.
 - Fixed: the first dive stalled for 80 ms just before the glass broke, on every ride. Two lamps in New York's apartment were in a group that is hidden from far away. When it appeared, the scene had three lights instead of one, and Three rebuilt every shader in the city in one frame. Lights now always hang in the scene itself, and the screen's shaders and all shadows are prepared while loading.
 - Fixed: building the next world had steps of up to 200 ms in one go. They are cut into slices now, with exactly the same result. A real ride from the desk into New York (14 s, sharp laptop screen) went from 8 late frames, the worst 80 ms, to 1 of about 35 ms, where the sea starts loading.
-- The dive out of New York drew the street behind you, its crowds and all its shadows. Old and new measured in turns on a busy laptop: 33 to 22 ms before the first crack, 38 to 27 ms at the impact, 24 to 20 ms inside. The first dive gained about a fifth from the cheaper shards.
+- The dive out of New York drew the street behind you, its crowds and all its shadows. Old and new measured in turns, one frame at a time: 24.4 to 14.2 ms before the first crack, 26.5 to 18.6 ms at the impact, 16.7 to 14.1 ms inside. The first dive went from 29.1 to 26.3 ms at its impact, and is now the heaviest one.
 
 ## What's next
 A real-screen check (list in `MORNING.md`), then the next cities. Nothing is known to be broken.
