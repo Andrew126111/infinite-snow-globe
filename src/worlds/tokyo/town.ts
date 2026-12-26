@@ -228,7 +228,7 @@ function ground(space: TokyoSpace): THREE.Mesh {
   const lane = p.xz.div(vec2(17, 19)).add(noise(p.xz.div(410)).rg.mul(1.4)).toVar();
   const pool = smoothstep(0.5, 0, fract(lane).sub(0.5).length()).pow(1.7).mul(noise(floor(lane).add(0.5).div(256)).b.mul(0.8).add(0.45));
   // the wide open ground round the temple has only a few lamps of its own
-  const garden = smoothstep(-172, -186, p.z).mul(smoothstep(-352, -336, p.z)).mul(smoothstep(150, 120, abs(p.x)));
+  const garden = smoothstep(-172, -186, p.z).mul(smoothstep(230, 190, abs(p.x)));
   const lamps = vec3(1, 0.6, 0.3).mul(garden.mul(-0.88).add(1)).mul(trodden.mul(-0.75).add(1)).mul(pool).mul(yard.oneMinus()).mul(1.25).toVar();
   const lying = space.dusted(p, vec3(0, 1, 0), float(0.5)).mul(open).mul(trodden.mul(-0.9).add(1)).mul(mix(mix(float(0.75), float(0.3), yard), float(0.08), inStreet)).mul(0.7).toVar();
   const wet = damp.mul(0.62).add(0.38).mul(lying.oneMinus()).toVar();
