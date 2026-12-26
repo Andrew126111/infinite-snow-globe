@@ -70,8 +70,8 @@ const CALM = 0.12;
 const QUAKE = 6;
 
 
-/** How many shadow casters are prepared per frame while a world loads. */
-const SHADOWS_PER_FRAME = 8;
+/** How many shadow casters are prepared in one go while a world loads. */
+const SHADOWS_AT_ONCE = 8;
 
 /**
  * Runs the endless shot: keeps the right two worlds loaded, moves the camera along the track,
@@ -287,9 +287,9 @@ export class Engine {
     if (!receivers.size || !casters.length || !lamps.length) return;
     const { renderer } = this.gpu;
     const ONLY = 30; // a layer with nothing but the receivers on it
-    for (let i = 0; i < casters.length; i += SHADOWS_PER_FRAME) {
-      await nextFrame();
-      const batch = new Set(casters.slice(i, i + SHADOWS_PER_FRAME));
+    for (let i = 0; i < casters.length; i += SHADOWS_AT_ONCE) {
+      await breathe();
+      const batch = new Set(casters.slice(i, i + SHADOWS_AT_ONCE));
       const show = new Set([...batch, ...receivers.values()]);
       const kept = [...show].map((m) => [m, m.visible, m.frustumCulled] as const);
       const masks = lamps.map((l) => l.shadow.camera.layers.mask);
