@@ -34,7 +34,7 @@ export function diveState(u: number): DiveState {
     for (let i = 0; i < steps; i++) {
       const x = d.impact + (i + 0.5) * h;
       const s = smoothstep(d.impact + 0.004, d.impact + 0.024, x) * (1 - smoothstep(d.slowEnd - 0.05, d.slowEnd + 0.06, x));
-      shardTime += lerp(1, d.slowTime, s) * h * CONFIG.journey.diveSeconds;
+      shardTime += lerp(1, d.slowTime, s) * h * d.shardSeconds;
     }
   }
   return {

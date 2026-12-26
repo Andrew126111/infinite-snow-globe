@@ -100,9 +100,9 @@ Measured on the development Mac, 1440 × 810, medium quality (what a desktop wit
 
 | | |
 | --- | --- |
-| First picture, empty cache, 25 Mbit/s | 1.5 s, 2.8 MB |
-| First picture, 9 Mbit/s | 3.2 s |
-| City visible in the globe, 25 / 9 Mbit/s | 6–8 s / 13 s, 10.9 MB in total |
+| First picture, empty cache, 25 Mbit/s | 1.7 s, 3.1 MB |
+| First picture, 9 Mbit/s | 3.7 s |
+| City visible in the globe, 25 / 9 Mbit/s | 11 s / 20 s, 12.7 MB in total |
 | Draw calls on the desk / in the streets / in the dive | about 180 / 400–500 / 425 |
 | Triangles in the streets | 2.0–2.9 million |
 | Particles, low / medium / high | 16,000 / 62,000 / 200,000 |

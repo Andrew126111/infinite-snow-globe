@@ -68,6 +68,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   ceiling.position.set(-D / 2, H, 0);
   g.add(floor, ceiling);
 
+  await ctx.breathe();
   // white-painted window casing, sash pushed up
   const paint = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.45 });
   paint.colorNode = vec3(0.56, 0.53, 0.46).mul(noise(positionLocal.zy.mul(0.9)).r.mul(0.4).add(0.75));
@@ -78,11 +79,13 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   };
   bar(0.05, HERO.h + 0.24, 0.12, -0.02, sill + HERO.h / 2, -w - 0.06);
   bar(0.05, HERO.h + 0.24, 0.12, -0.02, sill + HERO.h / 2, w + 0.06);
+  await ctx.breathe();
   bar(0.05, 0.13, HERO.w + 0.24, -0.02, sill + HERO.h + 0.065, 0);
   bar(0.22, 0.04, HERO.w + 0.34, -0.06, sill - 0.02, 0);
   bar(0.05, 0.06, HERO.w, 0.14, sill + HERO.h - 0.16, 0);
   for (const z of [-w + 0.03, w - 0.03]) bar(0.05, HERO.h, 0.05, 0.14, sill + HERO.h / 2, z);
 
+  await ctx.breathe();
   // curtains sucked in and out by the wind
   const blow = { value: 1 };
   for (const [side, seed] of [[-1, 12], [1, 21]] as const) {
@@ -90,6 +93,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
     c.rotation.y = Math.PI / 2;
     c.position.set(-0.13, 1.52, side * (w + 0.22));
     g.add(c);
+    await ctx.breathe();
   }
 
   // desk against the far part of the room, facing the window
@@ -109,6 +113,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   desk.position.set(ROOM.deskX - 0.05, ROOM.deskTop, 0);
   g.add(desk);
 
+  await ctx.breathe();
   // table lamp: turned wood, linen shade
   const lampAt = new THREE.Vector3(ROOM.deskX - 0.2, ROOM.deskTop, -0.42);
   const shade = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 1 });
@@ -134,11 +139,14 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   lamp.shadow.needsUpdate = true;
   g.add(lamp);
 
+  await ctx.breathe();
   // what this person was doing
   const cup = mug();
   cup.position.set(ROOM.deskX + 0.12, ROOM.deskTop, 0.42);
   cup.rotation.y = 2;
-  const pad = notebook(scope);
+  await ctx.breathe();
+  const pad = await notebook(scope);
+  await ctx.breathe();
   pad.position.set(ROOM.deskX + 0.16, ROOM.deskTop, -0.32);
   pad.rotation.y = Math.PI / 2 - 0.2;
   pad.scale.setScalar(0.86);
@@ -157,6 +165,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   shadowed(chair);
   g.add(row, chair);
 
+  await ctx.breathe();
   // a framed print and a rug
   const frame = new THREE.Mesh(metricBox(0.03, 0.62, 0.82, 0.005), pbr(wood, { size: 0.4, tint: 0x5a4030, coat: 0.3 }));
   frame.position.set(-D + 0.03, 1.72, 0.12);
@@ -177,7 +186,7 @@ export async function apartment(ctx: WorldContext, scope: AssetScope, time: N, y
   mat.receiveShadow = true;
   g.add(shadowed(frame), print, mat);
   await ctx.breathe();
-  g.add(furnish(scope, wood, ROOM, time, year));
+  g.add(await furnish(scope, wood, ROOM, time, year));
 
   g.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.MeshStandardNodeMaterial | undefined;

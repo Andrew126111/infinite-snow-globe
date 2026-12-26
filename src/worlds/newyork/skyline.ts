@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
+import { breathe } from '../../core/slices';
 import {
   Fn, abs, attribute, cameraPosition, clamp, dot, exp, float, floor, fract, fwidth, hash, length, max, mix, normalLocal, positionLocal, smoothstep, step, uv, varyingProperty, vec2, vec3, vec4,
 } from '../../core/tsl';
@@ -11,7 +12,7 @@ import type { StreetSpace } from '../street/space';
  * It does not fold with the street, so for a moment it stands upright behind a street that hangs
  * from the sky. The two tall ones are drawn from the outlines everybody knows; the rest is rhythm.
  */
-export function skyline(space: StreetSpace): THREE.Mesh {
+export async function skyline(space: StreetSpace): Promise<THREE.Mesh> {
   const random = rng(1931);
   const pos: number[] = [];
   const nor: number[] = [];
@@ -72,6 +73,7 @@ export function skyline(space: StreetSpace): THREE.Mesh {
     box(x + side * 2, z - long / 2, wide * 0.4, long * 0.4, h, h + 7, seed, 0);
     z -= long + 3 + near() * 16;
   }
+  await breathe();
 
   // everybody else, never in front of the street's own houses
   const taken: [number, number][] = [[ex, ez], [cx, cz]];
@@ -97,6 +99,7 @@ export function skyline(space: StreetSpace): THREE.Mesh {
     if (random() < 0.5) box(x + (random() - 0.5) * 6, z, 5, 5, h, h + 5 + random() * 5, seed, 0);
   }
 
+  await breathe();
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));

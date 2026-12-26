@@ -81,7 +81,7 @@ export class DeskWorld implements World {
     await ctx.breathe();
 
     // things on the desk
-    const pad = notebook(scope);
+    const pad = await notebook(scope);
     pad.position.set(-0.29, 0, 0.13);
     pad.rotation.y = 0.32;
     const pen = pencil();
