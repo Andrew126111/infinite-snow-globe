@@ -108,6 +108,20 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     for (const [x, c] of [[14.95, 0xa32018], [15.1, 0xa32018], [15.4, 0x34568a], [15.56, 0x34568a]] as const) h.ball({ c, rough: 1, kind: 'knit' }, 0.06, x, G + 0.835, 0.1, [0.85, 0.35, 1.3], 12).ball({ c, rough: 1, kind: 'knit' }, 0.025, x + 0.05, G + 0.835, 0.07, [1, 0.6, 1.4], 8);
     for (let i = 0; i < 8; i++) h.box({ c: 0x4a4238 }, 0.07 + (i % 3) * 0.02, 0.003, 0.001, 12.87, G + 0.82 + i * 0.075 + (i % 2) * 0.012, 0.001);
   });
+  // the far end: a bench heaped with snow clothes, skates, a picture, a small shelf with a lamp
+  h.group(IN.back, G, -2.55, Math.PI / 2, () => {
+    h.box(OAK, 1.15, 0.04, 0.34, 0, 0.45, 0.2, undefined, 0.01);
+    for (const x of [-0.5, 0.5]) h.box(OAK, 0.04, 0.43, 0.3, x, 0.215, 0.2);
+    clay(h, { c: 0x34568a, rough: 0.8, kind: 'cloth' }, [[-0.25, 0.53, 0.2, 0.07], [-0.12, 0.54, 0.24, 0.07], [-0.36, 0.52, 0.18, 0.055]], 0.02, 20);
+    clay(h, { c: 0xb03024, rough: 0.8, kind: 'cloth' }, [[0.12, 0.53, 0.2, 0.065], [0.25, 0.54, 0.17, 0.07], [0.3, 0.6, 0.2, 0.045]], 0.02, 20);
+    for (const [x, c] of [[-0.3, 0xe9e2d0], [-0.12, 0xe9e2d0]] as const) h.box({ c, rough: 0.5 }, 0.07, 0.13, 0.2, x, 0.14, 0.24, undefined, 0.02).box(STEEL, 0.006, 0.03, 0.26, x, 0.03, 0.24);
+    h.box({ c: 0x8a6a42, rough: 0.9, kind: 'knit' }, 0.42, 0.24, 0.26, 0.24, 0.13, 0.2, undefined, 0.03);
+    frame(h, -0.12, 1.5, 0, 0.62, 0.44, WALNUT, 0.012, { c: 0x4f6a72, rough: 0.9, kind: 'cloth' });
+    frame(h, 0.45, 1.58, 0, 0.24, 0.3, BRASS, -0.02, { c: 0x9a6a44, rough: 0.9, kind: 'cloth' });
+    for (let i = 0; i < 3; i++) h.ball(BRASS, 0.014, -0.5 + i * 0.13, 1.12, 0.05);
+    scarf(h, -0.5, 1.1, 0.04, 0x2f5a50, 0.5);
+  });
+  await breathe();
   // more shoes of more guests, and a crate of empty bottles
   for (const [x, z, t, c, s] of [[-13.6, -1.62, 0.2, 0x5a4630, 0.95], [-13.44, -1.6, -0.1, 0x5a4630, 0.95], [-14.0, -1.63, 0, 0x33383c, 1.05], [-13.83, -1.66, 0.3, 0x33383c, 1.05]] as const) {
     boot(h, x, G, z, Math.PI + t, c, s);
@@ -235,15 +249,17 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
 
   const c = new Maker();
   const fur: Paint = { c: 0xb06a30, rough: 1, kind: 'cloth' };
-  clay(c, fur, [[0, 0.06, 0, 0.09], [0.07, 0.06, 0.05, 0.085], [-0.06, 0.065, 0.05, 0.085], [-0.09, 0.06, -0.03, 0.08], [0.09, 0.055, -0.03, 0.07], [0.02, 0.07, -0.08, 0.07], [0.105, 0.075, 0.075, 0.05]], 0.03, 32);
+  // curled up: a haunch, a back, shoulders, and the head laid down on the paws
+  clay(c, fur, [[0, 0.055, -0.01, 0.062], [-0.085, 0.058, -0.005, 0.064], [-0.045, 0.06, -0.07, 0.056], [0.045, 0.058, -0.07, 0.054], [0.095, 0.05, -0.015, 0.05], [-0.06, 0.035, 0.05, 0.04]], 0.012, 32);
+  c.tube(fur, [[0.1, 0.03, 0.03], [0.09, 0.02, 0.1], [0.03, 0.017, 0.115]], 0.017, 12, 8).ball({ c: 0xe6d8c0, rough: 1, kind: 'cloth' }, 0.02, 0.025, 0.018, 0.115, [1.2, 0.8, 1], 9);
   await breathe();
-  c.group(0.075, 0.085, 0.1, [0.1, 0.9, 0.25], () => {
-    clay(c, fur, [[0, 0, 0, 0.044], [0, -0.012, 0.034, 0.024]], 0.012, 20);
+  c.group(0.055, 0.062, 0.078, [0.18, 0.35, 0.3], () => {
+    clay(c, fur, [[0, 0, 0, 0.04], [0, -0.012, 0.032, 0.02]], 0.007, 22);
     for (const s of [-1, 1]) c.add(new THREE.ConeGeometry(0.02, 0.036, 4), fur, s * 0.026, 0.046, -0.008, [-0.15, 0.4 * s, -s * 0.25]).add(new THREE.TorusGeometry(0.01, 0.0012, 3, 8, 2.6), { c: 0x2a160c }, s * 0.018, 0.004, 0.043, [0.3, s * 0.5, Math.PI + 0.25]);
     c.ball({ c: 0xb8705a, rough: 0.5 }, 0.005, 0, -0.004, 0.058, [1.2, 0.8, 0.7], 6).ball({ c: 0xe6d8c0, rough: 1, kind: 'cloth' }, 0.017, 0, -0.018, 0.045, [1.2, 0.8, 0.9], 9);
   });
   await breathe();
-  c.tube(fur, [[-0.13, 0.05, 0], [-0.12, 0.045, 0.1], [-0.04, 0.04, 0.15], [0.05, 0.04, 0.155]], 0.021, 20, 8);
+  c.tube(fur, [[-0.13, 0.04, -0.02], [-0.135, 0.028, 0.07], [-0.08, 0.022, 0.125], [0, 0.02, 0.145]], 0.016, 20, 8);
   for (let i = 0; i < 6; i++) c.add(new THREE.TorusGeometry(0.105 - Math.abs(i - 2.5) * 0.012, 0.006, 4, 14, 1.5), { c: 0x7a3f18, rough: 1, kind: 'cloth' }, -0.09 + i * 0.03, 0.048, -0.01, [0, Math.PI / 2 + 0.2, 0.8]);
   const cat = await c.build(skins.living, 'cat');
   cat.position.copy(CAT);
@@ -313,7 +329,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   // cloth pulled to one side
   k.sheet({ c: 0xd8cdb4, rough: 1, kind: 'cloth' }, 40, 24, (u, v) => {
     const px = X - 0.7 + u * 1.5, pz = Z - 0.62 + v * 1.18, over = Math.max(0, Math.abs(pz - Z) - TABLE.d / 2);
-    return [px, Y + 0.003 - over * 0.95 + 0.004 * Math.sin(u * 13) * Math.sin(v * 9), pz - Math.sign(pz - Z) * over * 0.9 + (over > 0 ? Math.sign(pz - Z) * 0.02 * (1 + Math.sin(u * 34)) : 0)];
+    return [px, Y + 0.005 - over * 0.95 + 0.0015 * Math.sin(u * 13) * Math.sin(v * 9), pz - Math.sign(pz - Z) * over * 0.9 + (over > 0 ? Math.sign(pz - Z) * 0.02 * (1 + Math.sin(u * 34)) : 0)];
   });
   for (const s of [0.18, 0.82]) k.box({ c: 0xa33528, rough: 1, kind: 'cloth' }, 1.5, 0.0015, 0.018, X + 0.05, Y + 0.0072, Z - 0.42 + s * 0.84);
   const top = Y + 0.007;
@@ -321,12 +337,12 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   k.turned(CHINA, [[0.07, 0], [0.02, 0.02], [0.02, 0.07], [0.15, 0.085], [0.155, 0.092], [0, 0.09]], X, top, Z, 28);
   const slice = 0.62, cake = top + 0.092;
   for (const [r0, y0, y1, c0] of [[0.122, 0, 0.034, 0x8a5a34], [0.125, 0.034, 0.042, 0xe8dcc4], [0.122, 0.042, 0.076, 0x8a5a34]] as const) {
-    k.add(new THREE.CylinderGeometry(r0, r0, y1 - y0, 40, 1, true, 0.9, Math.PI * 2 - slice), { c: 0xe8dcc4, rough: 0.6 }, X, cake + (y0 + y1) / 2, Z);
-    for (const a of [0.9, 0.9 - slice]) k.group(X, cake + (y0 + y1) / 2, Z, a, () => k.box({ c: c0, rough: 1, kind: 'cloth' }, 0.001, y1 - y0, r0, 0, 0, r0 / 2));
+    k.add(new THREE.CylinderGeometry(r0, r0, y1 - y0, 40, 1, true, 2.36, Math.PI * 2 - slice), { c: 0xe8dcc4, rough: 0.6 }, X, cake + (y0 + y1) / 2, Z);
+    for (const a of [2.36, 2.36 - slice]) k.group(X, cake + (y0 + y1) / 2, Z, a, () => k.box({ c: c0, rough: 1, kind: 'cloth' }, 0.001, y1 - y0, r0, 0, 0, r0 / 2));
   }
-  k.add(new THREE.CylinderGeometry(0.128, 0.128, 0.008, 40, 1, false, 0.9, Math.PI * 2 - slice), { c: 0xeee4d0, rough: 0.5 }, X, cake + 0.08, Z);
-  for (let i = 0; i < 13; i++) { const a = 0.9 + (i + 0.6) * ((Math.PI * 2 - slice) / 13.4); k.ball({ c: 0xf2e9d8, rough: 0.5 }, 0.013, X + Math.sin(a) * 0.112, cake + 0.092, Z + Math.cos(a) * 0.112, [1, 0.8, 1], 9).ball({ c: 0x8c1c18, rough: 0.2 }, 0.0075, X + Math.sin(a) * 0.112, cake + 0.105, Z + Math.cos(a) * 0.112, [1, 1, 1], 8); }
-  for (let i = 0; i < 5; i++) { const a = 1.6 + i * 1.05; k.bar({ c: [0xb03024, 0xe9e2d0, 0x34568a][i % 3]!, rough: 0.5 }, [X + Math.sin(a) * 0.06, cake + 0.08, Z + Math.cos(a) * 0.06], [X + Math.sin(a) * 0.062, cake + 0.12 + (i % 2) * 0.014, Z + Math.cos(a) * 0.062], 0.003, 0.003, 6); }
+  k.add(new THREE.CylinderGeometry(0.128, 0.128, 0.008, 40, 1, false, 2.36, Math.PI * 2 - slice), { c: 0xeee4d0, rough: 0.5 }, X, cake + 0.08, Z);
+  for (let i = 0; i < 13; i++) { const a = 2.36 + (i + 0.6) * ((Math.PI * 2 - slice) / 13.4); k.ball({ c: 0xf2e9d8, rough: 0.5 }, 0.013, X + Math.sin(a) * 0.112, cake + 0.092, Z + Math.cos(a) * 0.112, [1, 0.8, 1], 9).ball({ c: 0x8c1c18, rough: 0.2 }, 0.0075, X + Math.sin(a) * 0.112, cake + 0.105, Z + Math.cos(a) * 0.112, [1, 1, 1], 8); }
+  for (let i = 0; i < 5; i++) { const a = 2.7 + i * 1.05; k.bar({ c: [0xb03024, 0xe9e2d0, 0x34568a][i % 3]!, rough: 0.5 }, [X + Math.sin(a) * 0.06, cake + 0.08, Z + Math.cos(a) * 0.06], [X + Math.sin(a) * 0.062, cake + 0.12 + (i % 2) * 0.014, Z + Math.cos(a) * 0.062], 0.003, 0.003, 6); }
   k.box(STEEL, 0.03, 0.0015, 0.2, X + 0.22, top + 0.004, Z - 0.05, [0, 0.5, 0]).box(WALNUT, 0.022, 0.014, 0.1, X + 0.29, top + 0.008, Z + 0.09, [0, 0.5, 0], 0.005);
   await breathe();
   // the missing piece, half eaten, on somebody's plate

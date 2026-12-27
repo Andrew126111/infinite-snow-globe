@@ -65,7 +65,7 @@ export class Panes {
       const blue = vec3(0.16, 0.24, 0.42).mul(noise(vec2(space.time.mul(0.04).add(seed), 0.3)).g.mul(1.4).add(0.1));
       seen.assign(mix(seen, seen.mul(0.35).add(blue), step(0.86, hash(seed.add(15)))));
       const dark = vec3(0.016, 0.021, 0.034);
-      const frost = smoothstep(0.75, 1.5, side.add(abs(uv().y.sub(0.5)).mul(1.4)).add(noise(uv().mul(0.9)).g.mul(0.4)));
+      const frost = smoothstep(0.75, 1.5, side.pow(5).add(abs(uv().y.sub(0.5)).mul(2).pow(5)).add(noise(uv().mul(0.9)).g.mul(0.5)));
       return vec4(mix(dark, seen.mul(1.25), own.y).add(vec3(0.05, 0.055, 0.075).mul(frost)), 1);
     })();
     const mesh = new THREE.Mesh(g, m);

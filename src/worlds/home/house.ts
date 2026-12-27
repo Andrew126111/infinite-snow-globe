@@ -119,6 +119,11 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
     for (const w of [LIVING_WINDOW, WINDOW, LANDING_WINDOW]) windowAt(k, null, trim, -w.z, w.y, 0, w.w, w.h, 0, 1, false);
   });
   for (const s of [-1, 1]) k.group(0, 0, s > 0 ? south : north, s > 0 ? 0 : Math.PI, () => { for (const [x, y, lit] of [[-12, 1.95, 1], [-16.4, 1.95, 1], [-12, 4.8, 1], [-16.4, 4.8, 0]] as const) windowAt(k, panes, trim, s * x, y, 0.01, 0.95, 1.25, 9010 + x * s, lit, false); });
+  // a white band between the floors, boxes under the big window with branches of fir, a wreath's length of green on the porch
+  k.span(trim, [front - 0.02, 3.02, north], [front + 0.035, 3.2, south]);
+  k.box({ c: 0x5a3a28, rough: 0.8, kind: 'wood', snow: 0.4 }, 0.24, 0.2, 1.9, front + 0.2, LIVING_WINDOW.y - 0.92, LIVING_WINDOW.z);
+  for (let i = 0; i < 46; i++) k.add(new THREE.ConeGeometry(0.045, 0.3, 4), { c: i % 3 ? 0x1f3a24 : 0x2c4a2c, rough: 1, snow: 0.8 }, front + 0.2 + Math.sin(i * 7) * 0.07, LIVING_WINDOW.y - 0.75, LIVING_WINDOW.z - 0.9 + (i / 45) * 1.8, [Math.sin(i * 3) * 0.7, i, Math.cos(i * 5) * 0.7]);
+  for (let i = 0; i < 64; i++) { const u = i / 63, y = G + 2.24 - 0.1 * Math.abs(Math.sin(u * Math.PI * 3)); k.add(new THREE.ConeGeometry(0.04, 0.17, 4), { c: i % 3 ? 0x1f3a24 : 0x2c4a2c, rough: 1, snow: 0.6 }, front + 1.5, y, DOOR.z - 1.1 + u * 2.2, [i * 2, i, i * 3]); if (i % 4 === 0) glow.add([front + 1.56, y, DOOR.z - 1.1 + u * 2.2], 0.16, [1, 0.6, 0.26], 1.2); }
   // porch: three steps, a roof on two posts, a lamp, a shovel, a pair of skates, the wreath's twin
   const stone: Paint = { c: 0x6d6a65, rough: 0.95, snow: 0.6 };
   k.span({ c: 0x6b5a48, rough: 0.8, kind: 'wood', snow: 0.35 }, [front, 0.1, DOOR.z - 1.05], [front + 1.35, G - 0.02, DOOR.z + 1.05]);

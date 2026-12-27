@@ -28,11 +28,16 @@ export function sky(space: HomeSpace): THREE.Mesh {
       const dark = mix(vec3(0.031, 0.03, 0.037), vec3(0.046, 0.044, 0.051), k / 2).mul(smoothstep(0.004, 0.012, top.sub(d.y)).mul(-0.5).add(1.4));
       const pane = vec2(fract(f.mul(4).add(0.5)), fract(d.y.div(0.019)));
       const which = hash(floor(f.mul(4).add(0.5)).add(floor(d.y.div(0.019).add(40)).mul(17)).add(id.mul(5)));
-      const lit = step(0.62, which).mul(smoothstep(0.24, 0.16, abs(pane.x.sub(0.5)))).mul(smoothstep(0.26, 0.18, abs(pane.y.sub(0.5)))).mul(step(d.y, high.sub(0.004)));
-      out.assign(mix(out, dark.add(vec3(1, 0.52, 0.2).mul(lit).mul(which.mul(0.55).sub(0.12))), inside.mul(0.9 - k * 0.2)));
+      const lit = step(0.8, which).mul(smoothstep(0.24, 0.16, abs(pane.x.sub(0.5)))).mul(smoothstep(0.26, 0.18, abs(pane.y.sub(0.5)))).mul(step(d.y, high.sub(0.004)));
+      out.assign(mix(out, dark.add(vec3(1, 0.52, 0.2).mul(lit).mul(which.mul(0.62).sub(0.2))), inside.mul(0.9 - k * 0.2)));
     }
     // fields and gardens under it, in the haze of the falling snow
     out.assign(mix(out, vec3(0.05, 0.054, 0.072).mul(cloud.mul(0.4).add(0.8)), smoothstep(0, -0.035, d.y)));
+    // single farms and street lamps out there, fewer the nearer they come
+    const far = vec2(turn.mul(34), d.y.negate().add(0.02).log().mul(5));
+    const spot = hash(floor(far.x).add(4000).add(floor(far.y).add(60).mul(613)));
+    const inCell = fract(far).sub(0.5).add(vec2(hash(floor(far.x).add(900)), spot).sub(0.5).mul(0.5));
+    out.addAssign(vec3(1, 0.52, 0.2).mul(exp(length(inCell).mul(-11))).mul(step(0.72, spot)).mul(smoothstep(-0.006, -0.02, d.y)).mul(smoothstep(-0.3, -0.05, d.y)).mul(0.55));
     out.assign(mix(out, deskRoom(d), space.reveal));
     return vec4(out, 1);
   })();
