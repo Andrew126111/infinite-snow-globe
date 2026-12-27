@@ -225,6 +225,9 @@ export class HoiAnSpace {
         // the tide leaves a dark green band
         c.assign(mix(vec3(0.018, 0.024, 0.013), c, smoothstep(0.12, 0.62, p.y.add(cloudy.r.mul(0.3)))));
         rough.assign(0.55);
+      }).ElseIf(is(KIND.room), () => {
+        c.assign(vec3(0.03, 0.022, 0.016)); // its light comes from inside
+        rough.assign(0.5);
       }).ElseIf(is(KIND.leaf), () => {
         c.mulAssign(noise(p.xz.add(p.y).mul(1.7)).g.mul(1.3).add(0.35));
         rough.assign(0.5);
@@ -257,7 +260,9 @@ export class HoiAnSpace {
         const warm = mix(vec3(1, 0.72, 0.4), vec3(1, 0.55, 0.22).mul(0.45), this.past);
         plain.assign(inside.mul(lamp.mul(2.6).add(0.42)).add(vec3(1, 0.6, 0.24).mul(pow(lamp, 5).mul(1.6))).mul(warm).mul(glow).mul(on).mul(this.power));
       }).ElseIf(is(KIND.silk), () => {
-        plain.mulAssign(noise(p.xy.mul(3)).r.mul(0.4).add(0.8));
+        // brightest where you look straight through at the bulb
+        const face = abs(dot(n, normalize(cameraPosition.sub(p))));
+        plain.mulAssign(pow(face, 1.7).mul(1.25).add(0.22)).mulAssign(smoothstep(0, 0.08, abs(fract(st.x.mul(12)).sub(0.5)).oneMinus().sub(0.5)).mul(0.3).add(0.7));
       });
       return plain;
     })();

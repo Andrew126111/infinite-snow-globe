@@ -213,6 +213,29 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
   candleSeller(s, -93.4, 30.4, 0.3, 503);
   for (const [x, z] of [[-35.5, 51.4], [-60.4, 38.4]] as const) gable(s, x, z, 1.093);
   await breathe();
+  // along the edge of the quay: benches of stone with rows of paper lanterns for sale, jars, baskets
+  for (const [ax, az, bx, bz, n] of [[20, 87.5, -41.2, 60.4, 8], [-41.2, 60.4, -98.4, 30.6, 9]] as const) for (let i = 0; i < n; i++) {
+    const t = (i + 0.35 + random() * 0.3) / n, l = Math.hypot(bx - ax, bz - az);
+    const [nx, nz] = [-(bz - az) / l, (bx - ax) / l];
+    const [x, z] = [ax + (bx - ax) * t + nx * 0.95, az + (bz - az) * t + nz * 0.95];
+    if (Math.hypot(x + 55.6, z - 50.5) < 5 || !onLand(x, z)) continue;
+    const e = 1;
+    s.at(x, QUAY, z, Math.atan2(-nx, -nz));
+    if (i % 3 !== 1) {
+      s.box({ color: 0x8a8373, kind: KIND.stone, era: e }, -0.9, 0.36, -0.22, 0.9, 0.46, 0.22);
+      for (const k of [-0.65, 0.65]) s.box({ color: 0x8a8373, kind: KIND.stone, era: e }, k - 0.12, 0, -0.16, k + 0.12, 0.36, 0.16, 'tb');
+      for (let k = 0; k < 7; k++) if (random() < 0.85) s.turned({ color: [0xe8a04a, 0xe06a4a, 0xe8c870, 0xd86a8a, 0x7ab088][Math.floor(random() * 5)]!, kind: KIND.silk, glow: 1.9, era: e }, [[0.05, 0], [0.075, 0.02], [0.09, 0.1], [0.085, 0.15]], -0.75 + k * 0.25, 0.46, (random() - 0.5) * 0.2, 10);
+    } else {
+      s.turned({ color: 0x9a7a48, kind: KIND.cloth, era: e }, [[0.2, 0], [0.3, 0.2], [0.31, 0.34], [0, 0.28]], -0.4, 0, 0, 14);
+      for (let k = 0; k < 9; k++) s.add({ color: pick([0xc07a24, 0x7a8a34, 0xb0402c], random), era: e }, new THREE.SphereGeometry(0.07, 7, 5), -0.4 + (random() - 0.5) * 0.36, 0.33, (random() - 0.5) * 0.36);
+      s.turned({ color: 0x3a5a5c, gloss: 0.6, era: e }, [[0.15, 0], [0.27, 0.22], [0.27, 0.36], [0.2, 0.46], [0, 0.42]], 0.45, 0, 0, 16);
+      for (let k = 0; k < 14; k++) {
+        const a = k * 2.4, r = 0.4 + random() * 0.45;
+        s.quad({ color: pick([0x2c4a20, 0x3a5a2a], random), kind: KIND.leaf, gloss: 0.5, era: e }, [0.45, 0.42, 0], [0.45 + Math.cos(a + 0.2) * r * 0.5, 0.5 + r * 0.7, Math.sin(a + 0.2) * r * 0.5], [0.45 + Math.cos(a) * r, 0.45 + r * 0.8, Math.sin(a) * r], [0.45 + Math.cos(a - 0.2) * r * 0.5, 0.48 + r * 0.6, Math.sin(a - 0.2) * r * 0.5]);
+      }
+    }
+    await breathe();
+  }
   // landings, with somebody who sets a candle on the water
   for (const [x, z, turn] of [[-46, 57.9, 0.48], [-81, 39.7, 0.48], [-26, 67.1, 0.42]] as const) {
     steps(s, x, z, turn, 2.6);

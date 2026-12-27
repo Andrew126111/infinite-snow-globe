@@ -88,7 +88,7 @@ export class HoiAnWorld implements World {
     const { parts } = this;
     const material = space.town();
     const finish = async (s: Shape, name: string): Promise<void> => {
-      for (const g of await s.pieces(46, breathe)) {
+      for (const g of await s.pieces(62, breathe)) {
         const mesh = new THREE.Mesh(g, material);
         mesh.name = name;
         parts.push(mesh);
@@ -172,7 +172,7 @@ export class HoiAnWorld implements World {
     const river = [-104, 60] as const;
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; below: number }[] = [
       // the quay as you come along it, and the bridge
-      { from: 0.03, to: 0.4, below: 0.4, o: { seed: 71, count: 300, phones: 0.3, areas: [
+      { from: 0.03, to: 0.4, below: 0.24, o: { seed: 71, count: 300, phones: 0.3, areas: [
         strip([22.5, 77], [-26, 55.6], 3.4, 3.4, 1.2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
         { centre: [-59.6, 77], size: [3.8, 34], turn: 0.153, facing: river, weight: 2.4 },
       ] } },
@@ -301,7 +301,7 @@ export class HoiAnWorld implements World {
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
     this.boats.show(which);
-    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to);
+    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to) && !(inWater && o.below > 0.94 && t < 0.3);
   }
 
   /** The clock of the evening. It ticks by itself from the count on and never lags behind somebody who hurries. */

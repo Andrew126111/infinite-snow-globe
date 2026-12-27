@@ -71,7 +71,7 @@ export function person(s: Shape, dress: Dress, seed: number, sit = false, era = 
     if (carries && k > 0 && !sit) {
       // a lantern on a short stick
       s.bar({ color: 0x4a3420, kind: KIND.timber, era }, hand, [hand[0], hand[1] + 0.05, hand[2] + 0.38], 0.016);
-      s.turned({ color: 0xe8a050, kind: KIND.silk, glow: 2.4, era }, [[0.04, -0.3], [0.085, -0.24], [0.09, -0.14], [0.04, -0.07]], hand[0], hand[1] + 0.02, hand[2] + 0.38, 10);
+      s.turned({ color: 0xe8a050, kind: KIND.silk, glow: 1.9, era }, [[0.04, -0.3], [0.075, -0.27], [0.095, -0.22], [0.097, -0.15], [0.075, -0.1], [0.04, -0.07]], hand[0], hand[1] + 0.02, hand[2] + 0.38, 18);
     }
   }
   if (dress === 'porter' && !sit) {
@@ -163,7 +163,7 @@ function turnTo(a: number, b: number, k: number): number {
 }
 
 /** Nobody comes nearer to your eyes than this, metres. */
-const ROOM = 4.2;
+const ROOM = 5.6;
 /** The people of long ago. They exist in the old time only; before their lamps are lit, no one is there. */
 export class OldPeople {
   readonly mesh: THREE.Mesh;

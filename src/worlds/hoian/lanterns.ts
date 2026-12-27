@@ -105,7 +105,7 @@ function body(shape: number): THREE.BufferGeometry {
   };
   const p = SHAPES[shape]!;
   const high = p[p.length - 1]![1], top = -0.12 - high;
-  put(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 14), 0, top);
+  put(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 12), 0, top);
   for (const y of [top - 0.02, top + high - 0.01]) put(new THREE.CylinderGeometry(p[0]![0] * 1.15, p[0]![0] * 1.15, 0.035, 8), 1, y);
   put(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 3), 1, -0.06);
   if (shape < 4) put(new THREE.CylinderGeometry(0.012, 0.034, 0.2, 6), 2, top - 0.13);
