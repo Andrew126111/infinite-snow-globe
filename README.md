@@ -92,6 +92,8 @@ The drowned city is the same generator with water, silt, kelp and light from abo
 
 Tokyo ([`tokyo/`](src/worlds/tokyo)) follows the real way from Kaminarimon along Nakamise to Sensō-ji. Its [REFERENCE.md](src/worlds/tokyo/REFERENCE.md) says what is measured, estimated and invented. The dragon unfolds crease by crease and leaves a dragon-shaped blank on the poster.
 
+Hoi An ([`hoian/`](src/worlds/hoian)) is one town drawn twice a frame, once for the street and once for the river, so the water can show another century. Its [REFERENCE.md](src/worlds/hoian/REFERENCE.md) says what is measured, estimated and invented.
+
 Kingston ([`kingston/`](src/worlds/kingston)) is University Avenue at Queen's University, from Stauffer Library to Grant Hall. Its [REFERENCE.md](src/worlds/kingston/REFERENCE.md) says what is measured, estimated and invented. One clock drives the snow, the crowd, the banners and the fireworks, so all of them can stop on the same stroke.
 
 Chongqing ([`chongqing/`](src/worlds/chongqing)) is the stilt houses of Hongyadong and the river below them. Its [REFERENCE.md](src/worlds/chongqing/REFERENCE.md) says what is measured, estimated and invented. The river has one shape that travels from its bed to the sky, so its boats and lanterns go with it.
