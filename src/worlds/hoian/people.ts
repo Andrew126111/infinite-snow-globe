@@ -106,7 +106,7 @@ export function walks(count: number): Walk[] {
   const mouth: readonly (readonly [number, number])[] = [[-96.4, 24.4], [-105.6, 24.7], [-114.8, 25.2]];
   const out: Walk[] = [];
   for (let guard = 0; out.length < count && guard < 900; guard++) {
-    const k = [0, 3, 2, 0, 3, 1, 0, 3, 2, 0][out.length % 10]!;
+    const k = [0, 1, 2, 3, 0, 1, 2, 3, 0, 1][out.length % 10]!;
     const pool = pools[k]!;
     const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
     if (a === b) continue;

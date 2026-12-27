@@ -168,7 +168,7 @@ export class HoiAnWorld implements World {
   private async fill(ctx: WorldContext): Promise<void> {
     const common: Pick<CrowdOptions, 'outfit' | 'ground' | 'level' | 'lighting' | 'calm' | 'breathe' | 'sparklers' | 'hoods'> = {
       outfit: 'mild', ground: groundAt, level: ctx.gpu.level, calm: ctx.reducedMotion, breathe: ctx.breathe, sparklers: 0, hoods: 0.05,
-      lighting: { lightsNode: this.space.lightsNode, light: ({ albedo }) => this.space.onPeople(albedo) },
+      lighting: { lightsNode: this.space.lightsNode, light: ({ albedo }) => this.space.onPeople(albedo).mul(0.82) },
     };
     /** a strip in front of a row of houses, `out` metres from the walls */
     const strip = (a: readonly [number, number], b: readonly [number, number], out: number, deep: number, weight: number, facing: readonly [number, number]) => {
@@ -185,7 +185,7 @@ export class HoiAnWorld implements World {
     };
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; wet: number; below: number }[] = [
       // the quay east of the bridge, thick up to the edge, as you see it from the river
-      { from: 0.03, to: 0.3, wet: 0.08, below: 0.2, o: { seed: 71, count: 220, phones: 0.3, areas: [
+      { from: 0.03, to: 0.3, wet: 2, below: 2, o: { seed: 71, count: 220, phones: 0.3, areas: [
         strip([22.5, 77], [-23, 57], 5.6, 7, 1.6, [-20, 110]), strip([60, 82.2], [23.6, 77.4], 5, 7, 0.7, [20, 110]),
       ] } },
       // from the bridge on: a stream of people both ways between you and the houses, others in front of the shops
@@ -312,6 +312,7 @@ export class HoiAnWorld implements World {
       this.dry.forEach((o) => (o.visible = false));
       this.sky.position.set(f.pose.pos.x, -f.pose.pos.y, f.pose.pos.z);
       this.sky.scale.setScalar(1380);
+      this.river.sharp = t > 0.445 ? 0.5 : 0.36;
       this.river.draw(this.scene, f.pose);
       this.dry.forEach((o, i) => (o.visible = shown[i]!));
     }

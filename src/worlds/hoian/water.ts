@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { type Gpu, prepareCamera } from '../../core/gpu';
 import { clamp, type Pose } from '../../core/math';
-import { type N, Discard, Fn, cameraPosition, clamp as limit, dot, exp, float, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, uniformArray, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Discard, Fn, If, cameraPosition, clamp as limit, dot, exp, float, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, uniformArray, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { DOME } from './plan';
 import type { HoiAnSpace } from './space';
@@ -22,6 +22,8 @@ export class River {
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 0.05, 1500);
   /** xz place, when it began, how strong */
   private readonly rings = uniformArray(Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)));
+  /** size of the picture against the screen; waves need less */
+  sharp = 0.5;
   private next = 0;
   private readonly size = new THREE.Vector2();
   private readonly m = new THREE.Matrix4();
@@ -90,7 +92,12 @@ export class River {
       // the slopes too small to see draw every light out into a long streak
       const spread = rough.mul(0.17).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
       const jitter = noise(p.xz.div(1.7).add(vec2(t.mul(0.05), t.mul(-0.04)))).g.sub(0.5).toVar();
-      for (const [k, w] of [[-1.7, 0.1], [-0.9, 0.15], [-0.35, 0.18], [0.1, 0.19], [0.6, 0.16], [1.3, 0.13], [2.2, 0.09]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+If(rough.lessThan(0.02), () => {
+        // a true mirror needs one look only
+        seen.assign(space.reflection(off));
+      }).Else(() => {
+        for (const [k, w] of [[-1.7, 0.1], [-0.9, 0.15], [-0.35, 0.18], [0.1, 0.19], [0.6, 0.16], [1.3, 0.13], [2.2, 0.09]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+      });
       // drawn out in the waves, a lamp keeps its colour and its strength
       const grey = dot(seen, vec3(0.3, 0.5, 0.2)).toVar();
       seen.assign(mix(seen, max(mix(vec3(grey), seen, 1.45), 0).mul(max(grey.sub(0.05), 0).mul(5).min(1.6).add(1)), rough));
@@ -111,7 +118,7 @@ export class River {
     const { renderer } = this.gpu;
     renderer.getDrawingBufferSize(this.size);
     const aspect = this.size.x / this.size.y;
-    const [w, h] = [Math.max(8, Math.round(this.size.x * 0.5)), Math.max(8, Math.round(this.size.y * 0.5))];
+    const [w, h] = [Math.max(8, Math.round(this.size.x * this.sharp)), Math.max(8, Math.round(this.size.y * this.sharp))];
     if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
     const x = new THREE.Vector3(1, 0, 0).applyQuaternion(p.quat), y = new THREE.Vector3(0, 1, 0).applyQuaternion(p.quat), z = new THREE.Vector3(0, 0, 1).applyQuaternion(p.quat);
     for (const a of [x, y, z]) a.y *= -1;

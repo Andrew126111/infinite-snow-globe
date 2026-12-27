@@ -246,7 +246,7 @@ export class Lanterns {
     const a = attribute('at', 'vec4');
     const h = attribute('hue', 'vec4');
     m.positionNode = space.timed(a.xyz, floor(h.w.add(0.001)));
-    m.scaleNode = vec2(a.w.mul(1.7).mul(space.grown(a.xyz)));
+    m.scaleNode = vec2(a.w.mul(1.35).mul(space.grown(a.xyz)));
     const color = varying(h.rgb);
     const own = varying(fract(h.w));
     const spot = varying(a.xyz);
