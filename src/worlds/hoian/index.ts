@@ -311,8 +311,12 @@ export class HoiAnWorld implements World {
       const shown = this.dry.map((o) => o.visible);
       this.dry.forEach((o) => (o.visible = false));
       this.sky.position.set(f.pose.pos.x, -f.pose.pos.y, f.pose.pos.z);
-      this.sky.scale.setScalar(1380);
-      this.river.sharp = t > 0.445 ? 0.44 : 0.3;
+      const waves = t < 0.445;
+      // on the quay only a strip of the river is left in the picture
+      const quay = t > 0.215 && t < 0.42;
+      this.river.sharp = quay ? 0.2 : waves ? 0.3 : 0.44;
+      this.river.far = quay ? 70 : waves ? 150 : 1500;
+      this.sky.scale.setScalar(this.river.far * 0.92);
       this.river.draw(this.scene, f.pose);
       this.dry.forEach((o, i) => (o.visible = shown[i]!));
     }
@@ -338,6 +342,7 @@ export class HoiAnWorld implements World {
     this.strollers.mesh.visible = which === 'now' && t > 0.09 && !inWater && t < 0.5;
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
+    if (inWater && t < 0.445) for (const o of this.parts) if (o.name === 'roofs') o.visible = false;
     this.boats.show(which, this.whole);
     this.lanterns.show(which === 'then', inWater, this.eye, this.whole);
     for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= (inWater ? o.wet : o.from) && t <= (inWater ? o.below : o.to) && this.sees(o.sphere);

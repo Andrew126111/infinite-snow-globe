@@ -24,6 +24,8 @@ export class River {
   private readonly rings = uniformArray(Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)));
   /** size of the picture against the screen; waves need less */
   sharp = 0.5;
+  /** how far it sees, metres */
+  far = 1500;
   private next = 0;
   private readonly size = new THREE.Vector2();
   private readonly m = new THREE.Matrix4();
@@ -76,8 +78,10 @@ export class River {
         const d = length(to).max(0.01).toVar();
         const age = t.sub(ring.z).toVar();
         const front = age.mul(1.05);
-        const envelope = exp(d.sub(front.mul(0.72)).mul(d.sub(front.mul(0.72))).mul(-2.2).div(age.mul(0.35).add(0.12))).mul(exp(age.mul(-0.42))).mul(smoothstep(0, 0.15, age)).mul(ring.w);
-        slope.addAssign(to.div(d).mul(sin(d.mul(11).sub(age.mul(11.5)))).mul(envelope).mul(0.075));
+        If(age.lessThan(11), () => {
+          const envelope = exp(d.sub(front.mul(0.72)).mul(d.sub(front.mul(0.72))).mul(-2.2).div(age.mul(0.35).add(0.12))).mul(exp(age.mul(-0.42))).mul(smoothstep(0, 0.15, age)).mul(ring.w);
+          slope.addAssign(to.div(d).mul(sin(d.mul(11).sub(age.mul(11.5)))).mul(envelope).mul(0.075));
+        });
       }
       const n = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar();
       const see = max(dot(n, v), 0.0);
@@ -96,7 +100,7 @@ If(rough.lessThan(0.02), () => {
         // a true mirror needs one look only
         seen.assign(space.reflection(off));
       }).Else(() => {
-        for (const [k, w] of [[-1.7, 0.1], [-0.9, 0.15], [-0.35, 0.18], [0.1, 0.19], [0.6, 0.16], [1.3, 0.13], [2.2, 0.09]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+        for (const [k, w] of [[-1.6, 0.14], [-0.6, 0.23], [0.1, 0.26], [0.9, 0.22], [2.1, 0.15]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
       });
       // drawn out in the waves, a lamp keeps its colour and its strength
       const grey = dot(seen, vec3(0.3, 0.5, 0.2)).toVar();
@@ -129,6 +133,7 @@ If(rough.lessThan(0.02), () => {
     const widen = clamp(1.12 / aspect, 1, 1.75);
     camera.fov = (2 * Math.atan(Math.tan((p.fov * Math.PI) / 360) * widen) * 180) / Math.PI;
     camera.aspect = aspect;
+    camera.far = this.far;
     prepareCamera(camera, renderer);
   }
   draw(scene: THREE.Scene, p: Pose): void {
