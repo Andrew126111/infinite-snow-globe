@@ -146,7 +146,7 @@ export const BENCH = new Vector3(-97.4, QUAY + 0.74, -4.4);
 export const GLASS = 0.13;
 const EYE = 1.68;
 /** A flat empty place on the bench beside the glass, 16 x 11 cm and more, lit by the maker's lamp. */
-export const POSTCARD = { pos: [BENCH.x + 0.38, BENCH.y, BENCH.z + 0.14], yaw: -0.12 } as const;
+export const POSTCARD = { pos: [BENCH.x + 0.335, BENCH.y, BENCH.z + 0.12], yaw: -0.12 } as const;
 /** Middle of the open water in front of the canal, where the picture turns over. */
 export const TURN = { x: -104, z: 52, from: 0.575, to: 0.725 } as const;
 /** From here on you are in the other time. */

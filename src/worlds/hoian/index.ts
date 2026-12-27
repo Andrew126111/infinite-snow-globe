@@ -44,7 +44,7 @@ export class HoiAnWorld implements World {
   readonly probe = new THREE.Vector3(-78, 16, 60);
   readonly gateProbe = new THREE.Vector3(BENCH.x, BENCH.y + 0.5, BENCH.z + 0.7);
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
-  readonly cardSpot = { angle: 70, away: 3.1 };
+  readonly cardSpot = { angle: 70, away: 2.75 };
   countdown: number | null = null;
   cue?: SoundCue;
   giant!: Giant;
