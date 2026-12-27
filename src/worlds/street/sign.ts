@@ -193,7 +193,8 @@ export class Signs {
 
   /** Two steel ropes from house to house carry each line. */
   private cables(at: THREE.Vector3, h: number): THREE.Mesh {
-    const w = this.space.open * 2;
+    const { open = 8.6 } = this.space as Partial<StreetSpace>; // worlds without a street hand over only a few values
+    const w = open * 2;
     const parts = [h * 0.3, -h * 0.3].map((dy) => new THREE.CylinderGeometry(0.011, 0.011, w, 5).rotateZ(Math.PI / 2).translate(0, at.y + dy, at.z - 0.02));
     const geo = parts[0]!;
     const all = new Float32Array(parts.flatMap((p) => Array.from((p.index ? p.toNonIndexed() : p).attributes.position!.array)));

@@ -14,6 +14,7 @@ import { PLACES } from './places';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
+import { HomeWorld } from './worlds/home';
 import { KingstonWorld } from './worlds/kingston/kingston';
 import { RioWorld } from './worlds/rio';
 import { TokyoWorld } from './worlds/tokyo';
@@ -40,10 +41,11 @@ function route(first: string | undefined): WorldSpec[] {
   const kingston: WorldSpec = { id: 'kingston', make: () => new KingstonWorld(), seconds: 56, engraving: 'The minute that would not pass' };
   const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
+  const home: WorldSpec = { id: 'home', make: () => new HomeWorld(), seconds: 64, engraving: 'The light left on for you' };
   const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 70, engraving: 'Where paper learns to fly' };
   const hoian: WorldSpec = { id: 'hoian', make: () => new HoiAnWorld(), seconds: 66, engraving: 'What the river remembers' };
   const rio: WorldSpec = { id: 'rio', make: () => new RioWorld(), seconds: 72, engraving: 'The seventh wave' };
-  const places = [city, tokyo, kingston, rio, chongqing, hoian, egypt];
+  const places = [city, tokyo, kingston, rio, chongqing, hoian, egypt, home];
   // no longer on the way, but globes that were shared with it still open it
   const chosen = [...places, drowned].find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)].map((w) => ({ ...w, title: PLACES[w.id]?.name }));
