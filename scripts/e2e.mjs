@@ -1,7 +1,7 @@
 /**
  * Drives the site like a visitor: grabs and shakes the globe, scrolls through the glass, and so on.
  * Fails on wrong behaviour or on anything printed to the console.   npm run e2e [-- --gl] [-- --phone]
- * Three parts that do not depend on each other; name one to run only that:   npm run e2e -- --part=hands | loop | card
+ * Four parts that do not depend on each other; name one to run only that:   npm run e2e -- --part=hands | loop | year | card
  */
 import { mkdirSync } from 'node:fs';
 import { cardHash, launch, openSite, SIZES, startServer } from './browser.mjs';
@@ -10,7 +10,7 @@ const gl = process.argv.includes('--gl');
 const size = process.argv.includes('--phone') ? 'phone' : 'desktop';
 const only = process.argv.find((a) => a.startsWith('--part='))?.slice(7);
 const part = (name) => !only || only === name;
-if (only && !['hands', 'loop', 'card'].includes(only)) throw new Error(`no part called ${only}`);
+if (only && !['hands', 'loop', 'year', 'card'].includes(only)) throw new Error(`no part called ${only}`);
 mkdirSync('shots', { recursive: true });
 const server = await startServer();
 const browser = await launch();
@@ -132,9 +132,68 @@ if (part('loop')) {
 
 }
 
-// --- a globe somebody made, with text that tries to be code
-// (headless tabs never sleep, so the first one would fight this one for the graphics chip)
+// headless tabs never sleep, so the first one would fight the next ones for the graphics chip
 await page.context().close();
+if (part('year')) {
+  // --- every place says its name, counts down, wishes a happy new year, and leaves a postcard you can pick up
+  const { page: p3, problems: more } = await openSite(browser, server.url, { size, gl });
+  const ask = (fn, arg) => p3.evaluate(fn, arg);
+  const settled = () => p3.waitForFunction(() => !window.__globe.engine.busy && !window.__globe.engine.jumping, null, { timeout: 40000 });
+  const trip = await ask(() => window.__globe.engine.o.worlds.map((w) => w.id));
+  await ask(() => {
+    window.__globe.engine.frozen = true;
+    window.said = [];
+    const watch = (sel) => new window.MutationObserver(() => window.said.push(document.querySelector(sel).textContent)).observe(document.querySelector(sel), { childList: true, characterData: true, subtree: true });
+    ['.arrival', '.count-down', '.greeting'].forEach(watch);
+  });
+  for (const id of trip.slice(1)) {
+    await settled();
+    await ask((w) => ((window.said.length = 0), window.__globe.seek(w, 0.01)), id);
+    await settled();
+    await p3.waitForTimeout(300);
+    for (let t = 0.1; t < 0.9; t += 0.004) {
+      await ask(([w, at]) => window.__globe.seek(w, at), [id, t]);
+      await p3.waitForTimeout(16);
+    }
+    await p3.waitForTimeout(700);
+    const said = await ask(() => window.said.slice());
+    const numbers = said.filter((x) => /^\d+$/.test(x)).map(Number);
+    if (id !== 'home') check(`${id} counts down to midnight`, numbers.length >= 5 && numbers.at(-1) === 1 && numbers.every((n, i) => !i || n < numbers[i - 1]), numbers.join(' '));
+    check(`${id} says where you are and wishes a happy new year`, said.length - numbers.length >= 2, said.filter((x) => !/^\d+$/.test(x)).join(' | '));
+  }
+  for (const id of trip) {
+    await ask((w) => window.__globe.seek(w, 0.985), id);
+    await settled();
+    await p3.waitForTimeout(500);
+    const spot = await ask(([w, h]) => {
+      const hits = [];
+      for (let y = 8; y < h; y += 12) for (let x = 8; x < w; x += 12) if (window.__globe.engine.postcardAt(x, y)) hits.push([x, y]);
+      return { n: hits.length, at: hits.length ? [0, 1].map((k) => hits.reduce((a, q) => a + q[k], 0) / hits.length) : null };
+    }, [width, height]);
+    let opened = false;
+    if (spot.at) {
+      await p3.mouse.click(...spot.at);
+      opened = await p3.waitForSelector('dialog.postcard[open]', { timeout: 3000 }).then(() => true, () => false);
+      if (opened) await p3.keyboard.press('Escape');
+    }
+    check(`the postcard beside the globe in ${id} can be picked up`, opened || trip[(trip.indexOf(id) + 1) % trip.length] === 'desk', `${spot.n} spots`);
+  }
+  // --- the list of places: jump to one, see the cards that were picked up, send one
+  await ask(() => (window.__globe.engine.frozen = false));
+  await p3.mouse.move(width / 2, height / 3);
+  await p3.click('.here');
+  check('picked up postcards are kept in the list', (await p3.locator('.places .mini').count()) === trip.length - 1);
+  await p3.locator('.places .go').nth(1).click();
+  check('the list jumps to a place', await p3.waitForFunction((w) => window.__globe.engine.world?.id === w && !window.__globe.engine.jumping, trip[2], { timeout: 40000 }).then(() => true, () => false));
+  await p3.click('.here');
+  await p3.locator('.places .mini').first().click();
+  await p3.locator('dialog.postcard .main').click();
+  check('a postcard can be sent with a globe of that place', (await p3.locator('input[name="world"]:checked').getAttribute('value')) === trip[1]);
+  check('no console errors in the new year part', more.length === 0, [...new Set(more)].slice(0, 4).join());
+  await p3.context().close();
+}
+
+// --- a globe somebody made, with text that tries to be code
 if (part('card')) {
   const { page: p2, problems: more } = await openSite(browser, server.url, { size, gl, hash: cardHash('<img src=x onerror=alert(1)>|<script>alert(1)</script> hello|drowned') });
   p2.on('dialog', () => more.push('a script in the link ran'));
