@@ -18,8 +18,8 @@ export class Confetti {
   /** 0 = clean air, 1 = you can hardly see the houses */
   private readonly amount = uniform(0);
 
-  constructor(count: number, space: StreetSpace, light: (p: N) => N) {
-    const box = vec3(17.4, 24, 44); // as wide as the street
+  constructor(count: number, space: StreetSpace, light: (p: N) => N, width = 17.4) {
+    const box = vec3(width, 24, 44);
     const i = instanceIndex;
     const r = [3, 40009, 80021, 120011, 160033, 200003].map((k) => hash(i.add(k))) as [N, N, N, N, N, N];
     const t = this.clock;

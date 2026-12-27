@@ -1,7 +1,7 @@
 import { rng } from '../../core/math';
 import { Mesher } from './mesher';
 import { STREET, type StreetSpace, TOWER } from './space';
-import { buildTower } from '../newyork/tower';
+import { buildTower } from './tower';
 
 export const WALLS = ['brickA', 'brickB', 'brickC', 'plasterA', 'plasterB', 'plasterC', 'stone'] as const;
 export type MaterialKey = (typeof WALLS)[number] | 'trim' | 'iron' | 'slate' | 'door' | 'glass' | 'snow' | 'skylight' | 'sign' | 'cloth' | 'mural';

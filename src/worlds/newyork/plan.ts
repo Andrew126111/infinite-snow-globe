@@ -114,6 +114,7 @@ export function volumes(): Volume[] {
   return out;
 }
 
+const smooth = (k: number): number => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 const steps = (z: number): number => {
   const k = (STEPS.top - z) / (STEPS.top - STEPS.bottom);
   return k < 0 ? 0 : Math.max(0, (STEPS.count - Math.floor(k * STEPS.count)) * (STEPS.height / STEPS.count));
@@ -127,9 +128,14 @@ export function groundAt(x: number, z: number): number {
 /** The pens: areas between the lane and the pavement, from one cross street to the next. */
 export interface Pen { side: -1 | 1; from: number; to: number }
 export const PENS: readonly Pen[] = ([-1, 1] as const).flatMap((side) =>
-  ([[0, -14], [-29, -50], [-53, -73], [-87, -108], [-111, -131], [-145, -166], [-169, -188]] as const).map(([from, to]) => ({ side, from, to })),
+  ([[27, 14], [12, -14], [-29, -50], [-53, -73], [-87, -108], [-111, -131], [-145, -166], [-169, -188]] as const).map(([from, to]) => ({ side, from, to })),
 );
-/** how far the pens reach from the lane towards the houses; behind them the pavement stays free */
-export const penWidth = (z: number): number => frontAt(z) - LANE - 4.2;
+/** where a pen begins: at the lane, or beside the red steps */
+export const penFrom = (z: number): number => (z > STEPS.bottom - 1.5 ? STEPS.half + 1.4 : LANE + smooth((z + 12) / 12) * 1.6);
+/** how far the pens reach towards the houses; behind them the pavement stays free */
+export const penWidth = (z: number): number => frontAt(z) - penFrom(z) - 4.2;
 /** From here to the tower the lane is closed too: people everywhere. */
 export const CLOSED = { from: -169, to: -196 } as const;
+
+/** The one with the red umbrella: on the pavement at 45th Street, away from everybody, between a cab and the light. */
+export const UMBRELLA = { x: -(frontAt(-77) - 1.6), z: -77.4 } as const;
