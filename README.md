@@ -2,36 +2,28 @@
 
 ![A glass snow globe on a dark desk at night, with a snowy city street inside it](docs/hero.jpg)
 
-A snow globe you can pick up, shake, and fly into. The camera smashes through the glass and you are standing, full size, in the tiny street you were just holding: New York, in the last minute of the year. Walk on, through a lit window, into a room where another globe is waiting with another world in it. The whole thing is one continuous shot: no cuts, no fades, no loading screens.
+New Year around the world, one snow globe inside the next. Pick up the globe, shake it, and fly in: the camera smashes through the glass and you are standing, full size, in the tiny square you were just holding. Count down with the crowd, see the one thing that cannot happen, and walk on to the next globe. New York, Tokyo, Kingston, Rio de Janeiro, Chongqing, Hội An, Giza, home, and back to the desk where it began. Scrolling, it is one continuous shot: no cuts and no loading screens.
 
 It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 
 | | |
 | --- | --- |
-| ![Hundreds of glass shards flying towards the camera above a street](docs/dive.jpg) | ![A crowd fills a snowy square between big lit signs, below a tower of screens that shows 2027](docs/newyork.jpg) |
+| ![Hundreds of glass shards flying towards the camera above a square full of screens](docs/dive.jpg) | ![Giant screens and a packed crowd on both sides of a wet street, with a slim tower of screens at the end](docs/newyork.jpg) |
 | **The dive.** Every shard bends and splits the light of the city behind it. | **New York.** You are the clock: the seconds only pass while you walk. |
-| ![The street curls up overhead, with its crowd and its lit signs still standing on it](docs/fold.jpg) | ![A room with a lit tree, a bookcase, a paper banner and a snow globe on the desk](docs/room.jpg) |
-| **The last second.** Everything stops, and the street folds up into the sky. | **The way out.** Through an open window, to the next globe. |
-| ![A whale passing overhead between drowned buildings](docs/whale.jpg) | ![Words made of light bulbs hanging across a snowy street, coming apart into snow](docs/message.jpg) |
-| **Drowned city.** The same streets, underwater, and not empty. | **Your own globe.** Your words hang in the street and crumble into snow. |
+| ![The towers of the square bend over the crowd into a tunnel of lit windows](docs/fold.jpg) | ![A glowing paper dragon flying low over a market street packed with people](docs/dragon.jpg) |
+| **The last second.** Times Square folds up into the sky. | **Tokyo.** A paper dragon leaves its poster at the first temple bell of the year. |
+| ![Fireworks hanging motionless over a snowy avenue full of people, beside a limestone hall](docs/kingston.jpg) | ![A glowing arch of sea water over a crowd in white, with fireworks shining through it](docs/rio.jpg) |
+| **Kingston.** The clock strikes twelve and time stops, with the fireworks still in the air. | **Rio.** Everyone jumps seven waves, and the seventh stays standing. |
+| ![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg) | ![A riverside street packed with people under strings of silk lanterns](docs/hoian.jpg) |
+| **Chongqing.** At midnight the river leaves its bed and flows over the roofs. | **Hội An.** The river goes still, and shows another century. |
+| ![A giant horse made of sand galloping over a lantern-lit camp near the pyramids](docs/horse.jpg) | ![A family in party hats round a kitchen table with a cake](docs/home.jpg) |
+| **Giza.** Midnight beside the pyramids, until the sand gets up and runs. | **Home.** They kept a chair free for you. |
 
-![A glowing paper dragon flying low over a market street packed with people](docs/dragon.jpg)
+## What people do
 
-**Asakusa, Tokyo.** A paper dragon leaves its poster at the first temple bell of the year.
+Beside every globe stands a postcard from the place inside it. Pick it up to read how people there celebrate, something to try yourself, and how to say Happy New Year. The cards you find are yours to keep, and you can send one to a friend with a globe of that place and your own words in it. The last card is empty: it is for what your family does.
 
-![Fireworks hanging motionless over a snowy avenue full of people, beside a limestone hall](docs/kingston.jpg)
-
-**Kingston.** The clock strikes twelve and time stops, with the fireworks still in the air.
-
-**Rio.** On the beach of Copacabana everyone jumps seven waves, and the seventh stays standing over them.
-
-![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg)
-
-**Chongqing.** At midnight the river leaves its bed and flows over the roofs.
-
-![A giant horse made of sand galloping over a lantern-lit camp near the pyramids](docs/horse.jpg)
-
-**Giza.** Midnight beside the pyramids, until the sand gets up and runs.
+The sources are in [`docs/POSTCARDS.md`](docs/POSTCARDS.md). The pronunciations are written for English readers and have not been checked by native speakers.
 
 ## Run it
 
@@ -54,7 +46,7 @@ You need Node 22 or newer. Click or press a key once and the sound starts.
 | Go straight in | | | `Enter` |
 | Mute | button | button | `M` |
 
-The three buttons top right make a globe, open the settings (quality, calm mode) and mute. The dive also runs backwards: scroll back and the glass puts itself together again.
+The name of the place, top left, opens a list of all places: jump to one, or read your postcards again. The three buttons top right make a globe, open the settings (quality, calm mode) and mute. The dive also runs backwards: scroll back and the glass puts itself together again.
 
 ## How it works
 
@@ -90,7 +82,7 @@ New York is modelled on Times Square. [`REFERENCE.md`](src/worlds/newyork/REFERE
 
 The people ([`crowd/`](src/worlds/crowd)) walk, talk, film and cheer. Each pose is worked out from the time, so they freeze and move on with everything else. New York has one crowd for each stretch of the street, and only the stretches near you are drawn. The fireworks ([`fireworks/`](src/worlds/fireworks)) are written down in advance, so the same moment always gives the same sky, forwards or backwards. Their sound arrives late, at 343 metres per second.
 
-The drowned city is the same generator with water, silt, kelp and light from above.
+The drowned city, New York's older street under water, is no longer on the way, but globes that were shared with it still open it.
 
 Tokyo ([`tokyo/`](src/worlds/tokyo)) follows the real way from Kaminarimon along Nakamise to Sensō-ji. Its [REFERENCE.md](src/worlds/tokyo/REFERENCE.md) says what is measured, estimated and invented. The dragon unfolds crease by crease and leaves a dragon-shaped blank on the poster.
 
@@ -103,6 +95,8 @@ Rio ([`rio/`](src/worlds/rio)) is Copacabana beach near lifeguard post 3. The bu
 Chongqing ([`chongqing/`](src/worlds/chongqing)) is the stilt houses of Hongyadong and the river below them. Its [REFERENCE.md](src/worlds/chongqing/REFERENCE.md) says what is measured, estimated and invented. The river has one shape that travels from its bed to the sky, so its boats and lanterns go with it.
 
 Giza ([`egypt/`](src/worlds/egypt)) is built from maps and photos of the real plateau; [REFERENCE.md](src/worlds/egypt/REFERENCE.md) says what is measured, what is estimated and what is invented. The horse is 84,000 grains that follow a galloping skeleton.
+
+Home ([`home/`](src/worlds/home)) is nowhere in particular: a street, a house with a family in it, and a child's room with a globe on the desk. Its [REFERENCE.md](src/worlds/home/REFERENCE.md) says what is measured, estimated and invented.
 
 ### Worlds as modules
 
