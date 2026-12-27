@@ -253,7 +253,7 @@ export class HoiAnSpace {
         const lamp = exp(length(vec2(fract(deep.x.div(2.3).add(own)).sub(0.5).mul(2.3), deep.y.sub(2.0))).mul(-1.5));
         const shelf = smoothstep(0.05, 0.08, abs(fract(deep.y.div(0.62)).sub(0.5)).oneMinus().sub(0.5)).mul(smoothstep(0.02, 0.035, abs(fract(deep.x.div(1.3)).sub(0.5)).oneMinus().sub(0.5)));
         const goods = noise(vec2(floor(deep.x.div(0.13)).mul(0.0391), floor(deep.y.div(0.62)).mul(0.0586)).add(own)).level(0).toVar();
-        const tall = step(fract(deep.y.div(0.62)), goods.r.mul(0.9).add(0.15));
+        const tall = step(fract(deep.y.div(0.62)), goods.r.mul(0.9).add(0.15).mul(step(goods.b, own.mul(0.5).add(0.32))));
         const cloth = mix(vec3(0.62, 0.3, 0.12), mix(vec3(0.7, 0.1, 0.05), mix(vec3(0.75, 0.55, 0.2), vec3(0.14, 0.32, 0.3), step(0.56, goods.g)), step(0.48, goods.b)), 0.8).mul(goods.g.mul(1.1).add(0.3));
         const wall = vec3(0.6, 0.36, 0.15);
         const inside = mix(vec3(0.07, 0.03, 0.012), mix(wall.mul(0.45), cloth, tall), shelf);
@@ -324,7 +324,7 @@ export class HoiAnSpace {
       const b = noise(flat.mul(0.37).add(vec2(slow.mul(1.7), 0.3))).toVar();
       const cloud = a.r.mul(0.62).add(b.g.mul(0.38)).toVar();
       const base = this.haze(d);
-      const now = base.mul(cloud.mul(1.3).add(0.4)).add(vec3(0.017, 0.013, 0.011).mul(smoothstep(0.44, 0.66, cloud)).mul(this.power));
+      const now = base.mul(mix(float(1), cloud.mul(1.3).add(0.4), smoothstep(0, 0.16, d.y))).add(vec3(0.017, 0.013, 0.011).mul(smoothstep(0.44, 0.66, cloud)).mul(smoothstep(0, 0.16, d.y)).mul(this.power));
       const then = base.toVar();
       If(this.clear.greaterThan(0.01), () => {
         const star = vec3(0).toVar();

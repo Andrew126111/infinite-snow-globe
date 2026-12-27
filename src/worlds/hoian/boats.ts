@@ -13,7 +13,7 @@ const b = (x: number, z: number, yaw: number, kind: Kind, moves = 0): Boat => ({
 /** Where the boats lie. Yaw 0 points south. Those that move go to and fro a few metres, as if held against the current. */
 export const BOATS: readonly Boat[] = [
   // around you as you come in
-  b(12, 90.6, -1.9, 'string', 1.5), b(-7, 97, -1.7, 'lamp', 5), b(-14, 85.5, -1.95, 'lamp', 3), b(30, 98, 1.3, 'lamp', 4), b(-20, 90, 1.25, 'string', 4), b(-36, 78, -1.9, 'lamp', 4), b(-33, 90.5, -1.6, 'string', 3),
+  b(12, 90.6, -1.9, 'string', 1.5), b(-7, 97, -1.7, 'lamp', 5), b(-8, 81.5, -1.95, 'lamp', 2), b(30, 98, 1.3, 'lamp', 4), b(-20, 90, 1.25, 'string', 4), b(-36, 78, -1.9, 'lamp', 4), b(-33, 90.5, -1.6, 'string', 3),
   b(48, 107, -1.8, 'lamp', 5), b(62, 118, 1.2, 'string', 3), b(80, 112, -1.7, 'lamp', 6),
   // moored at the quay and at the bridge
   b(-44, 64.8, -2.02, 'empty'), b(-47.5, 67.6, -2.1, 'string'), b(-74, 48.6, -2.02, 'empty'), b(-77, 52.3, -1.95, 'string'), b(-70, 60, -1.8, 'lamp', 3), b(-84, 59, -2.1, 'string', 2), b(-76, 74, 1.1, 'lamp', 4), b(-90, 74, -1.7, 'lamp', 3),

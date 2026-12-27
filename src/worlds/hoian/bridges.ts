@@ -69,7 +69,7 @@ export function coveredBridge(s: Shape): void {
       s.quad({ color: 0x3a1a12, kind: KIND.timber, open: 0.7 }, [a, eave - 0.62, z], [b, eave - 0.62, z], [b, eave - 0.24, z], [a, eave - 0.24, z], null, [0, 0, Math.sign(z)]);
     }
   }
-  s.quad({ color: 0xffffff, kind: KIND.room, glow: 0.35 }, [-5.6, floor(-5.6), -half + 0.2], [5.6, floor(5.6), -half + 0.2], [5.6, eave, -half + 0.2], [-5.6, eave, -half + 0.2], [[0, 0.2], [11, 0.2], [11, 2.5], [0, 2.5]], [0, 0, 1]);
+  s.quad({ color: 0x8a4424, kind: KIND.timber, glow: 0.3 }, [-5.6, floor(-5.6), -half + 0.2], [5.6, floor(5.6), -half + 0.2], [5.6, eave, -half + 0.2], [-5.6, eave, -half + 0.2], [[0, 0.2], [11, 0.2], [11, 2.5], [0, 2.5]], [0, 0, 1]);
   // gatehouses at both ends: pink lime wash, one round window
   for (const k of [-1, 1]) {
     const [a, b] = k < 0 ? [-9, -5.7] : [5.7, 9];

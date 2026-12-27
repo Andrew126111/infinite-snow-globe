@@ -147,7 +147,7 @@ function maker(s: Shape): void {
   s.box(WOOD, -0.9, 0.2, -0.25, 0.9, 0.23, 0.25);
   // bamboo splints, scissors of iron, a paste pot, rolled silk
   for (let i = 0; i < 9; i++) s.bar(BAMBOO, [-0.92 + i * 0.012, high + 0.012 + (i % 3) * 0.008, -0.3], [-0.86 + i * 0.016, high + 0.012 + (i % 2) * 0.01, 0.22], 0.008);
-  s.turned({ color: 0x7a8a80, gloss: 0.7 }, [[0.05, 0], [0.065, 0.05], [0.05, 0.085], [0.045, 0.085], [0, 0.03]], -0.62, high, -0.2, 14);
+  s.turned({ color: 0x7a8a80, gloss: 0.7 }, [[0.05, 0], [0.065, 0.05], [0.05, 0.085], [0.045, 0.085], [0, 0.03]], -0.62, high, -0.2, 28);
   s.bar(BAMBOO, [-0.62, high + 0.04, -0.2], [-0.56, high + 0.18, -0.26], 0.009);
   for (const [i, c] of [0xa8301c, 0xd8a83a, 0x3f7a5a].entries()) s.add({ color: c, kind: KIND.cloth, gloss: 0.6 }, new THREE.CylinderGeometry(0.035, 0.035, 0.42, 10).rotateZ(Math.PI / 2), 0.66, high + 0.035 + (i === 2 ? 0.06 : 0), -0.28 + (i % 2) * 0.075 + (i === 2 ? 0.037 : 0));
   // on the ground beside it: frames of bent bamboo, some already covered

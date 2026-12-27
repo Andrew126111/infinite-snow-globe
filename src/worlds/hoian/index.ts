@@ -16,9 +16,9 @@ import { behind, house } from './houses';
 import { Candles, glows, hang, Lanterns } from './lanterns';
 import { Shell, signs, things } from './life';
 import { OldPeople, redUmbrella } from './people';
-import { ALL_LIT, BENCH, clockAt, COUNT, countAt, DOME, FIRST_LAMP, GLASS, groundAt, HOUSES, MOUTH, onLand, QUAY, STILL, SWAP, TURN, TurningRail } from './plan';
+import { ALL_LIT, backRows, BENCH, clockAt, COUNT, countAt, DOME, FIRST_LAMP, GLASS, groundAt, HOUSES, MOUTH, onLand, QUAY, STILL, SWAP, TURN, TurningRail } from './plan';
 import { Shape } from './shape';
-import { type Era, HoiAnSpace } from './space';
+import { type Era, type Glow, HoiAnSpace } from './space';
 import { River } from './water';
 
 /**
@@ -84,7 +84,7 @@ export class HoiAnWorld implements World {
 
     const { lanterns, strings } = hang();
     await breathe();
-    await space.layLamps(glows(lanterns), breathe);
+    await space.layLamps([...glows(lanterns), ...(await laneLamps(breathe))], breathe);
     const { parts } = this;
     const material = space.town();
     const finish = async (s: Shape, name: string): Promise<void> => {
@@ -173,7 +173,7 @@ export class HoiAnWorld implements World {
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; below: number }[] = [
       // the quay as you come along it, and the bridge
       { from: 0.03, to: 0.4, below: 0.24, o: { seed: 71, count: 300, phones: 0.3, areas: [
-        strip([22.5, 77], [-26, 55.6], 3.4, 3.4, 1.2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
+        strip([22.5, 77], [-26, 55.6], 2.4, 1.8, 2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
         { centre: [-59.6, 77], size: [3.8, 34], turn: 0.153, facing: river, weight: 2.4 },
       ] } },
       // towards the canal and beyond it
@@ -301,7 +301,7 @@ export class HoiAnWorld implements World {
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
     this.boats.show(which);
-    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to) && !(inWater && o.below > 0.94 && t < 0.3);
+    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to) && !(inWater && o.below > 0.94 && t < 0.415);
   }
 
   /** The clock of the evening. It ticks by itself from the count on and never lags behind somebody who hurries. */
@@ -421,6 +421,10 @@ export class HoiAnWorld implements World {
   }
 }
 
+/** Lamps nobody sees, in the lanes behind the first houses: only their light on the walls shows from above. */
+async function laneLamps(breathe: () => Promise<void>): Promise<Glow[]> {
+  return (await backRows(breathe)).map(([x, z, turn, , deep], i) => ({ x: x + Math.sin(turn) * (deep / 2 + 1.6), y: QUAY + 3, z: z + Math.cos(turn) * (deep / 2 + 1.6), color: [0xffb765, 0xffa24e, 0xffc98a][i % 3]!, power: 1.5, now: true, old: false }));
+}
 function under(o: THREE.Object3D, top: THREE.Object3D): boolean {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === top) return true;
   return false;
