@@ -67,3 +67,10 @@ The banks of the river, the canal and the two bridges in the Hoi An world come f
 ## Map data, New York
 
 The layout of the New York world (widths, blocks and house plots of Times Square) is derived from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adapted data is in `src/worlds/newyork/plan.ts` and stays under the same licence.
+
+## Map of Copacabana
+
+Contains information from OpenStreetMap, © OpenStreetMap contributors, made available under the Open Database License
+(ODbL) 1.0: https://www.openstreetmap.org/copyright . The derived data, positions and sizes of 277 buildings, is in
+`src/worlds/rio/map.ts` and stays under the ODbL. The curve of the beach in `src/worlds/rio/plan.ts` and the peaks in
+`src/worlds/rio/town.ts` come from the same map.

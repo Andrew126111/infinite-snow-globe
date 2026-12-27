@@ -37,6 +37,9 @@ export interface CrowdOptions {
   hoods?: number;
   /** colours of coats, shirts and dresses, instead of the outfit's own mix */
   colours?: readonly number[];
+  /** colours of trousers and shorts, and the share of people without shoes (warm outfit) */
+  trousers?: readonly number[];
+  barefoot?: number;
   /** 0..1 snow lying on hats and shoulders */
   snow?: number;
   lighting?: CrowdLighting;
