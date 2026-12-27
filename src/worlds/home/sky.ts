@@ -34,10 +34,10 @@ export function sky(space: HomeSpace): THREE.Mesh {
     // fields and gardens under it, in the haze of the falling snow
     out.assign(mix(out, vec3(0.05, 0.054, 0.072).mul(cloud.mul(0.4).add(0.8)), smoothstep(0, -0.035, d.y)));
     // single farms and street lamps out there, fewer the nearer they come
-    const far = vec2(turn.mul(34), d.y.negate().add(0.02).log().mul(5));
+    const far = vec2(turn.mul(34), max(d.y.negate(), 0.001).add(0.02).log().mul(5));
     const spot = hash(floor(far.x).add(4000).add(floor(far.y).add(60).mul(613)));
-    const inCell = fract(far).sub(0.5).add(vec2(hash(floor(far.x).add(900)), spot).sub(0.5).mul(0.5));
-    out.addAssign(vec3(1, 0.52, 0.2).mul(exp(length(inCell).mul(-11))).mul(step(0.72, spot)).mul(smoothstep(-0.006, -0.02, d.y)).mul(smoothstep(-0.3, -0.05, d.y)).mul(0.55));
+    const inCell = fract(far).sub(0.5).add(vec2(hash(floor(far.x).add(900)), spot.mul(7.7).fract()).sub(0.5).mul(0.8));
+    out.addAssign(vec3(1, 0.52, 0.2).mul(exp(length(inCell).mul(-11))).mul(step(0.87, spot)).mul(smoothstep(-0.006, -0.02, d.y)).mul(smoothstep(-0.24, -0.03, d.y)).mul(0.5));
     out.assign(mix(out, deskRoom(d), space.reveal));
     return vec4(out, 1);
   })();

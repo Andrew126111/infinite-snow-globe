@@ -260,7 +260,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   });
   await breathe();
   c.tube(fur, [[-0.13, 0.04, -0.02], [-0.135, 0.028, 0.07], [-0.08, 0.022, 0.125], [0, 0.02, 0.145]], 0.016, 20, 8);
-  for (let i = 0; i < 6; i++) c.add(new THREE.TorusGeometry(0.105 - Math.abs(i - 2.5) * 0.012, 0.006, 4, 14, 1.5), { c: 0x7a3f18, rough: 1, kind: 'cloth' }, -0.09 + i * 0.03, 0.048, -0.01, [0, Math.PI / 2 + 0.2, 0.8]);
+  for (let i = 0; i < 6; i++) c.add(new THREE.TorusGeometry(0.096 - Math.abs(i - 2.5) * 0.013, 0.0055, 4, 14, 1.4), { c: 0x7a3f18, rough: 1, kind: 'cloth' }, -0.09 + i * 0.03, 0.048, -0.01, [0, Math.PI / 2 + 0.2, 0.8]);
   const cat = await c.build(skins.living, 'cat');
   cat.position.copy(CAT);
   cat.rotation.y = -2.84;

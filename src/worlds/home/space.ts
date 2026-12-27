@@ -133,7 +133,16 @@ export class HomeSpace {
       m.colorNode = albedo;
       m.roughnessNode = rough;
       m.emissiveNode = own;
-      return this.indoors(m, room);
+      this.indoors(m, room);
+      m.userData.clear = (): THREE.Material => {
+        const g = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: 0.06 });
+        const v = normalize(cameraPosition.sub(positionWorld));
+        const rim = pow(float(1).sub(abs(dot(normalWorld, v))).max(0.001), 2.4);
+        g.colorNode = vec3(0.62, 0.66, 0.62);
+        g.opacityNode = rim.mul(0.62).add(0.07);
+        return this.indoors(g, room, vec3(0.62, 0.66, 0.62));
+      };
+      return m;
     }
     // outside: snow has settled on everything that looks up
     const cover = smoothstep(0.35, 0.75, normalWorld.y.add(noise(p.xz.mul(0.7)).g.sub(0.5).mul(0.5))).mul(extra.z);

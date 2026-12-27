@@ -63,6 +63,14 @@ export class Maker {
     return this.add(g, paint);
   }
 
+  private seeThrough: Maker | null = null;
+  /** Where glass goes: it stands at the same place, but light passes through it. */
+  get clear(): Maker {
+    this.seeThrough ??= new Maker();
+    this.seeThrough.at = this.at;
+    return this.seeThrough;
+  }
+
   get empty(): boolean {
     return this.parts.length === 0;
   }
@@ -121,6 +129,12 @@ export class Maker {
     const mesh = new THREE.Mesh(g, material);
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = shadows;
+    const glass = material.userData.clear as (() => THREE.Material) | undefined;
+    if (this.seeThrough && !this.seeThrough.empty && glass) {
+      const clear = await this.seeThrough.build(glass(), name + ', glass', false);
+      clear.renderOrder = 6;
+      mesh.add(clear);
+    }
     return mesh;
   }
 }

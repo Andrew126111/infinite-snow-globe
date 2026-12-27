@@ -9,7 +9,7 @@ export const CHINA: Paint = { c: 0xe6dfd0, rough: 0.22 };
 export const OAK: Paint = { c: 0x8a6440, rough: 0.55, kind: 'wood' };
 export const WALNUT: Paint = { c: 0x553722, rough: 0.5, kind: 'wood' };
 export const PAPER: Paint = { c: 0xe9e2d0, rough: 0.95 };
-const GLASSY: Paint = { c: 0x97a29c, rough: 0.06, metal: 0.35 };
+const GLASSY: Paint = { c: 0xdfe8e2, rough: 0.05 };
 const PARTY = [0xb03024, 0xd0a03c, 0x2f6a62, 0x34568a, 0x8c3d62] as const;
 
 /** Balls of clay pressed together: one soft skin over all of them. Everything must be seen from the first ball. */
@@ -35,8 +35,8 @@ export function clay(k: Maker, paint: Paint, balls: readonly (readonly [number, 
 }
 
 export function glass(k: Maker, x: number, y: number, z: number, fill: number, stem = true, wine = 0xc79a3e): void {
-  if (stem) k.turned(GLASSY, [[0.032, 0], [0.03, 0.004], [0.004, 0.01], [0.004, 0.08], [0.02, 0.1], [0.026, 0.14], [0.024, 0.2], [0.0225, 0.2], [0.024, 0.14], [0.018, 0.104], [0, 0.094]], x, y, z, 14);
-  else k.turned(GLASSY, [[0, 0.004], [0.032, 0], [0.037, 0.1], [0.035, 0.1], [0.03, 0.008], [0, 0.008]], x, y, z, 14);
+  if (stem) k.clear.turned(GLASSY, [[0.032, 0], [0.03, 0.004], [0.004, 0.01], [0.004, 0.08], [0.02, 0.1], [0.026, 0.14], [0.024, 0.2], [0.0225, 0.2], [0.024, 0.14], [0.018, 0.104], [0, 0.094]], x, y, z, 14);
+  else k.clear.turned(GLASSY, [[0, 0.004], [0.032, 0], [0.037, 0.1], [0.035, 0.1], [0.03, 0.008], [0, 0.008]], x, y, z, 14);
   if (fill > 0) k.turned({ c: wine, rough: 0.08, glow: 0.08 }, stem ? [[0.0195, 0.106], [0.0235, 0.106 + fill * 0.05], [0, 0.106 + fill * 0.05]] : [[0.03, 0.01], [0.034, 0.01 + fill * 0.08], [0, 0.01 + fill * 0.08]], x, y, z, 12);
 }
 export function plate(k: Maker, x: number, y: number, z: number, r = 0.11, seed = 0): void {
