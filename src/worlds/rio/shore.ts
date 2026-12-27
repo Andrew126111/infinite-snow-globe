@@ -8,7 +8,7 @@ import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
 import { Mass, type Paint, type V3 } from '../chongqing/mass';
 import { awayFromWay, bend, EDGE, groundAt, KIOSK, PROMENADE } from './plan';
-import { bouquet, offering } from './sea';
+import { bouquet, flower, leaf, offering } from './sea';
 import type { RioSpace } from './space';
 import { MASTS } from './town';
 
@@ -45,7 +45,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
   const flowed = (g: THREE.BufferGeometry, m: THREE.MeshStandardNodeMaterial, name: string): void => {
     m.positionNode = Fn(() => {
       normalLocal.assign(vec3(0, 1, 0));
-      return space.flow(positionGeometry);
+      return space.pull(space.flow(positionGeometry));
     })();
     const mesh = new THREE.Mesh(g, m);
     mesh.frustumCulled = false;
@@ -191,11 +191,11 @@ function kiosk(m: Mass, x: number, z: number, full: boolean): void {
     m.add(k % 2 ? WHITE : { color: 0xd8d5cb, gloss: 0.2 }, new THREE.CylinderGeometry(r - 0.12, r - 0.12, tall, sides, 1, true), x, y + h + tall / 2, z);
   }
   m.add(DARK, new THREE.CylinderGeometry(r - 0.18, r - 0.18, 1, sides, 1, true), x, y + 0.5, z);
-  m.add({ color: 0x8c6a48, gloss: 0.5 }, new THREE.RingGeometry(r - 0.62, r + 0.16, sides * 2), x, y + 1.08, z, [-Math.PI / 2, 0, 0]);
+  m.add({ color: 0x5e4632, gloss: 0.5 }, new THREE.RingGeometry(r - 0.62, r + 0.16, sides * 2), x, y + 1.08, z, [-Math.PI / 2, 0, 0]);
   m.add({ color: 0x6f5238, gloss: 0.4 }, new THREE.CylinderGeometry(r + 0.16, r + 0.16, 0.06, sides * 2, 1, true), x, y + 1.05, z);
   m.add({ color: 0x6f5238, gloss: 0.4 }, new THREE.CylinderGeometry(r - 0.62, r - 0.62, 0.06, sides, 1, true), x, y + 1.05, z);
   for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * 6.2832 + 0.52;
+    const a = (k / 6) * 6.2832;
     m.bar(STEEL, [x + Math.cos(a) * r, y + 1.05, z + Math.sin(a) * r], [x + Math.cos(a) * (r + 0.1), y + 3, z + Math.sin(a) * (r + 0.1)], 0.07);
   }
   m.add(WHITE, new THREE.CylinderGeometry(4.3, 4.45, 0.16, sides * 2), x, y + 3.12, z);
@@ -252,7 +252,7 @@ export function openCoconut(at: THREE.Vector3, r: number): Mass {
   m.add(NUT, new THREE.SphereGeometry(w * 0.86, 20, 8, 0, 6.2832, 0, 1.25), cx, at.y + w * 0.84, cz, [Math.PI + 0.2, 0, 0.12]);
   m.add(FLESH, new THREE.CircleGeometry(w * 0.74, 24), cx, at.y + w * 0.57, cz, [-Math.PI / 2 + 0.2, 0.12, 0]);
   m.add({ color: 0xc9b48a }, new THREE.RingGeometry(w * 0.72, w * 0.82, 24), cx, at.y + w * 0.575, cz, [-Math.PI / 2 + 0.2, 0.12, 0]);
-  bouquet(m, at.x + r * 2.7, at.y + 0.005, at.z - r * 1.0, 0.075, 0.05, 6, 8);
+  bouquet(m, at.x + r * 2.7, at.y + 0.004, at.z - r * 1.0, 0.07, 0.045, 9, 8, 0.45);
   return m;
 }
 
@@ -346,8 +346,8 @@ export class Small {
       m.add({ color: 0xe8ecec, gloss: 0.2 }, boat, hx, groundAt(hx, hz) + 0.02, hz, [0, 0.4 + h, 0]);
       for (let i = 0; i < 15; i++) {
         const a = (i / 15) * 6.283 + random() * 0.3, r = 0.62 + random() * 0.35;
-        const x = hx + Math.cos(a) * r, z = hz + Math.sin(a) * r, y = groundAt(x, z), tall = 0.07 + random() * 0.13;
-        m.add({ color: random() < 0.72 ? 0xf6efdc : 0x9cc4d8, glow: 2.5 }, new THREE.CylinderGeometry(0.017, 0.019, tall, 6), x, y + tall / 2, z);
+        const x = hx + Math.cos(a) * r, z = hz + Math.sin(a) * r, y = groundAt(x, z), tall = 0.05 + random() * random() * 0.14;
+        m.add({ color: random() < 0.72 ? 0xd9cfb8 : 0x7fa3b4, glow: 0.8 }, new THREE.CylinderGeometry(0.017, 0.019, tall, 6), x, y + tall / 2, z);
         flames.push(x, y + tall + 0.02, z, h);
       }
       bouquet(m, hx + 0.9, groundAt(hx, hz) + 0.03, hz - 0.75, 0.34, 0.16, 16, 20 + h);
@@ -360,7 +360,32 @@ export class Small {
       if (d < 0.9) continue;
       const y = groundAt(x, z) + 0.03, a = random() * 6.28, L = 0.35 + random() * 0.25;
       m.bar({ color: 0x4f7a3c }, [x, y, z], [x + Math.cos(a) * L, y + 0.02, z + Math.sin(a) * L], 0.012);
-      for (let k = 0; k < 5; k++) m.add({ color: random() < 0.85 ? 0xf7f5ef : 0xe6b7bc, glow: 0.6 }, new THREE.CircleGeometry(0.034 - k * 0.003, 5), x + Math.cos(a) * L * (0.62 + k * 0.1), y + 0.035, z + Math.sin(a) * L * (0.62 + k * 0.1), [-1.3 + random() * 0.5, 0, random()]);
+      for (let k = 0; k < 5; k++) flower(m, x + Math.cos(a) * L * (0.55 + k * 0.11), y + 0.01, z + Math.sin(a) * L * (0.55 + k * 0.11), 0.05 - k * 0.006, random, 2);
+      for (let k = 0; k < 2; k++) leaf(m, x + Math.cos(a) * L * 0.2, y, z + Math.sin(a) * L * 0.2, a + (k ? 0.35 : -0.35), 0.2);
+    }
+    // what a party leaves beside its lane: towels, sandals, cool boxes, chairs, buckets with bottles, drums
+    for (let i = 0; i < 150; i++) {
+      const x = 24 + random() * 58, z = 9 + random() * 46, d = awayFromWay(x, z);
+      if (d < 1.5 || d > 9 || Math.hypot(x - 56.2, z - 26.5) < 1.9 || Math.hypot(x - 44, z - 50.5) < 1.9) continue;
+      const y = groundAt(x, z), a = random() * 6.28, c = Math.cos(a), s = Math.sin(a), kind = random();
+      const at = (u: number, v: number, h: number): V3 => [x + c * u - s * v, y + h, z + s * u + c * v];
+      const col = [0x2f6fa0, 0xd8b04a, 0xb8452f, 0xe9e6dc, 0x4a8a6a, 0xd98a9a][i % 6]!;
+      if (kind < 0.3) {
+        const t = new THREE.Color(col);
+        for (let k = 0; k < 6; k++) m.quad(at(-0.85 + k * 0.283, -0.42, 0.035), at(-0.85 + (k + 1) * 0.283, -0.42, 0.04), at(-0.85 + (k + 1) * 0.283, 0.42, 0.045), at(-0.85 + k * 0.283, 0.42, 0.035), [[0, 0], [1, 0], [1, 1], [0, 1]], k % 2 ? [t.r, t.g, t.b, 0] : [0.75, 0.73, 0.68, 0], [0, 1, 0]);
+        m.box(WOOD, x - 0.14, y + 0.04, z - 0.1, x + 0.14, y + 0.26, z + 0.1, 'b');
+      } else if (kind < 0.62) for (const k of [-0.07, 0.07]) {
+        m.bar({ color: col }, at(-0.13, k, 0.03), at(0.13, k, 0.035), 0.085, 0.02);
+        m.bar(DARK, at(0.0, k - 0.035, 0.045), at(0.09, k, 0.065), 0.012);
+      } else if (kind < 0.76) {
+        m.add({ color: 0xa9b2b8, gloss: 0.8 }, new THREE.CylinderGeometry(0.16, 0.12, 0.24, 12), x, y + 0.12, z);
+        for (let k = 0; k < 3; k++) m.turned({ color: k ? 0x2f5a35 : 0xb98a3a, gloss: 0.8 }, [[0.038, 0], [0.038, 0.16], [0.014, 0.24], [0.016, 0.31], [0, 0.31]], x + Math.cos(k * 2.1) * 0.06, y + 0.12, z + Math.sin(k * 2.1) * 0.06, 8);
+      } else if (kind < 0.9) {
+        m.add({ color: col }, new THREE.CylinderGeometry(0.2, 0.2, 0.34, 14), x, y + 0.17, z).add({ color: 0xe8e0cc }, new THREE.CircleGeometry(0.195, 14), x, y + 0.345, z, [-Math.PI / 2, 0, 0]);
+      } else {
+        for (const k of [-0.24, 0.24]) m.bar(STEEL, at(-0.25, k, 0.02), at(0.28, k, 0.52), 0.022).bar(STEEL, at(0.25, k, 0.02), at(-0.28, k, 0.95), 0.022);
+        m.bar({ color: col }, at(0.22, 0, 0.4), at(-0.1, 0, 0.36), 0.46, 0.012).bar({ color: col }, at(-0.1, 0, 0.36), at(-0.28, 0, 0.93), 0.46, 0.012);
+      }
     }
     const things = new THREE.Mesh(m.geometry(), space.painted({ small: true }));
     things.name = 'candles and flowers';

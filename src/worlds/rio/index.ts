@@ -94,6 +94,7 @@ export class RioWorld implements World {
     const { level, renderer, quality } = ctx.gpu;
     const low = level === 'low';
     this.fireworks = new Fireworks('rio', level, { origin: [230, 1, 440], scale: 1.3, seed: 31 });
+    this.fireworks.brightness.value = 2.2;
     this.fireworks.onSound = (e) => this.cue?.(e.name, new THREE.Vector3(e.position.x, e.position.y, e.position.z), e.strength);
     this.fireworks.fade.value = 0;
     await ctx.breathe();
@@ -126,7 +127,7 @@ export class RioWorld implements World {
     umbrella.position.set(74, groundAt(74, 52), 52);
     umbrella.rotation.y = 0.5;
     near.add(this.small.group, nut, this.sea.close, this.drift.group, umbrella);
-    scene.add(this.sky, place.group, this.fleet, place.lamps, floor, ...things, this.throng.mesh, this.sea.group, this.plate, this.giant.mesh, this.fireworks.group, near);
+    scene.add(this.sky, place.group, this.fleet, place.lamps, floor, ...things, this.throng.mesh, this.sea.group, this.plate, this.giant.mesh, this.fireworks.group, space.night, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
     await ctx.breathe();
     await this.photograph(renderer, ctx.breathe, [place.group, place.lamps]);
@@ -193,6 +194,10 @@ export class RioWorld implements World {
       { from: 0.44, to: 1, jumps: true, o: { seed: 53, count: 220, phones: 0.2, areas: [
         { centre: [38, 36], size: [17, 17], facing: sea, weight: 1.8 }, { centre: [43, 18], size: [18, 15], facing: sea, weight: 1.5 }, { centre: [72, 39], size: [18, 20], facing: sea, weight: 1.8 }, { centre: [77, 20], size: [20, 14], facing: sea, weight: 1.8 }, { centre: [98, 34], size: [24, 26], facing: sea, weight: 0.5 },
       ] } },
+      { from: 0.5, to: 0.93, jumps: true, o: { seed: 55, count: 220, phones: 0.15, areas: [
+        { centre: [43.5, 34], size: [8, 20], facing: sea, weight: 2 }, { centre: [64.5, 32], size: [5, 26], facing: sea, weight: 2 }, { centre: [49, 15], size: [7, 13], facing: sea, weight: 1.6 }, { centre: [69.5, 18], size: [6, 14], facing: sea, weight: 1.6 },
+        { centre: [60, 50], size: [6, 8], facing: sea, weight: 1.2 },
+      ] } },
       // the promenade
       { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 160, phones: 0.25, paths: [{ points: [[-60, -10], [140, -10], [140, -13.4], [-60, -13.4]], width: 1.5, closed: true, weight: 1 }], areas: [
         { centre: [36, 1], size: [36, 12], facing: sea, weight: 1.4 }, { centre: [92, 1], size: [30, 12], facing: sea, weight: 1.4 }, { centre: [66, -9.4], size: [26, 3], facing: sea, weight: 1.3 },
@@ -236,6 +241,7 @@ export class RioWorld implements World {
     const inside = p >= 1;
     const photo = f.dt === 0 && inside && f.t === 0;
     const live = inside && !photo;
+    s.eye.value.copy(photo ? this.probe : f.pose.pos);
     s.time.value = f.time;
     s.presence.value = p;
     s.storm.value = f.storm;
@@ -248,7 +254,7 @@ export class RioWorld implements World {
     const k = s.rise.value;
     this.sky.visible = p > 0.01;
     this.sky.position.copy(photo ? this.probe : f.pose.pos);
-    this.sky.scale.setScalar(photo ? 4000 : 9000);
+    this.sky.scale.setScalar(1440);
     this.plate.visible = p < 0.9;
     this.near.visible = inside;
     this.throng.show(p < 0.5 ? 0.45 : 1);

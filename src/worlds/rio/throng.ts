@@ -47,7 +47,7 @@ export class Throng {
       // thickest at the water, then the open sand, some on the promenade and the avenue
       const q = u < 0.34 ? 47 + random() * 17 : u < 0.84 ? 10 + random() * 40 : -30 + random() * 36;
       const z = q + bend(x);
-      if (awayFromWay(x, z) < 8.5 || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
+      if (awayFromWay(x, z) < 7 || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
       const g = groundAt(x, z);
       place.set([x, g, z, (random() - 0.5) * 1.7 + (random() < 0.1 ? 3 : 0)], n++ * 4);
     }
@@ -93,7 +93,7 @@ export class Throng {
       const q = p.mul(size);
       return vec3(q.x.mul(c).add(q.z.mul(s)), q.y.add(hop), q.z.mul(c).sub(q.x.mul(s))).mul(up).add(at.xyz);
     })();
-    mat.colorNode = vec4(paint.mul(space.light(positionWorld, normalWorld).add(vec3(0.05, 0.058, 0.07))), 1);
+    mat.colorNode = vec4(paint.mul(space.light(positionWorld, normalWorld).add(vec3(0.12, 0.13, 0.145))), 1);
     this.mesh = new THREE.Mesh(g, mat);
     this.mesh.frustumCulled = false;
     this.mesh.name = 'throng';

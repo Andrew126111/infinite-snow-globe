@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { lerp, rng } from '../../core/math';
-import { type N, Fn, attribute, exp, float, floor, fract, fwidth, hash, length, max, mix, normalLocal, normalWorld, positionGeometry, positionWorld, smoothstep, step, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, attribute, exp, float, floor, fract, fwidth, hash, length, max, mix, normalLocal, normalWorld, positionGeometry, positionWorld, smoothstep, step, uv, varying, varyingProperty, vec2, vec3, vec4 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import { noise, noiseAt } from '../../materials/noise';
 import { Mass, type Paint, type V3 } from '../chongqing/mass';
@@ -44,7 +44,7 @@ function houseMaterial(space: RioSpace): THREE.MeshBasicNodeMaterial {
     const spin = (v: N): N => vec3(v.x.mul(c).sub(v.z.mul(q)), v.y, v.x.mul(q).add(v.z.mul(c)));
     normalLocal.assign(spin(normalLocal));
     const up = space.grown(place.xyz);
-    return spin(positionGeometry.mul(size.xyz)).mul(vec3(step(0.001, up), up, step(0.001, up))).add(place.xyz);
+    return space.pull(spin(positionGeometry.mul(size.xyz)).mul(vec3(step(0.001, up), up, step(0.001, up))).add(place.xyz));
   })();
   m.colorNode = Fn(() => {
     const st = uv();
@@ -55,26 +55,27 @@ function houseMaterial(space: RioSpace): THREE.MeshBasicNodeMaterial {
     const px = max(fwidth(g.x), fwidth(g.y)).toVar();
     const cell = floor(g), f = fract(g);
     const r = hash(cell.x.add(cell.y.mul(113)).add(floor(s.w.mul(4001))).add(5000)).toVar();
-    const share = own(2).mul(0.3).add(0.4);
+    const share = own(2).mul(0.42).add(0.14);
     const lit = step(r, share);
     const tone = mix(mix(vec3(1, 0.6, 0.28), vec3(1, 0.85, 0.62), hash(cell.x.mul(7).add(cell.y.mul(31)).add(6000))), vec3(0.45, 0.62, 1), step(0.9, hash(cell.x.mul(17).add(cell.y.mul(5)).add(7000))));
     // glass doors behind a balcony: parapet below, the slab of the next floor as a pale line above
     const pane = smoothstep(0.06, 0.12, f.x).mul(smoothstep(0.95, 0.88, f.x)).mul(smoothstep(0.34, 0.4, f.y)).mul(smoothstep(0.9, 0.84, f.y));
     const slab = smoothstep(0.3, 0.26, f.y).mul(step(0.35, own(3)));
-    const curtain = noise(vec2(g.x.mul(0.6), cell.y.mul(0.13)).add(own(8))).g.mul(1.1).add(0.25);
+    const dim = hash(cell.x.mul(53).add(cell.y.mul(19)).add(9000));
+    const curtain = noise(vec2(g.x.mul(0.6), cell.y.mul(0.13)).add(own(8))).g.mul(1.1).add(0.15).mul(dim.mul(dim).mul(0.9).add(0.22));
     const melt = smoothstep(0.35, 1.1, px);
     const upper = step(0, g.y);
-    const rooms = tone.mul(mix(lit.mul(pane).mul(curtain), share.mul(0.3), melt)).mul(0.95).mul(upper);
-    const paint = mix(vec3(0.62, 0.6, 0.55), mix(vec3(0.66, 0.55, 0.42), vec3(0.5, 0.56, 0.6), own(5)), step(0.55, own(4)));
+    const rooms = tone.mul(mix(lit.mul(pane).mul(curtain), share.mul(0.2), melt)).mul(0.95).mul(upper);
+    const paint = mix(vec3(0.7, 0.67, 0.6), mix(vec3(0.68, 0.5, 0.36), vec3(0.42, 0.5, 0.55), step(0.5, own(5))), step(0.5, own(4))).mul(own(6).mul(0.5).add(0.6));
     const stain = noise(vec2(st.x.mul(run).div(40), st.y.mul(s.y).div(90)).add(s.w)).r.mul(0.5).add(0.62);
-    const wall = paint.mul(stain).mul(mix(float(0.52), float(1), slab)).mul(mix(pane.mul(0.75).oneMinus(), float(0.7), melt));
+    const wall = paint.mul(stain).mul(mix(float(0.7), float(1.1), slab)).mul(mix(pane.mul(0.62).oneMinus(), float(0.75), melt));
     const p = positionWorld;
     const n = normalWorld;
     const roof = tag.x;
     const y = st.y.mul(s.y);
     // shops, bars and street lamps at the foot; floodlight thrown back by the sand; bursts over the sea
     const foot = exp(y.div(-6)).mul(vec3(1, 0.66, 0.38)).mul(0.6);
-    const sand = vec3(0.8, 0.88, 1).mul(clampUp(n.z)).mul(0.13).mul(exp(y.div(-40)));
+    const sand = vec3(0.8, 0.88, 1).mul(clampUp(n.z)).mul(0.3).mul(exp(y.div(-52)));
     const light = foot.add(sand).add(vec3(0.03, 0.035, 0.045)).add(space.bursts(p, n, 0.2).mul(0.55));
     const shop = step(g.y, 0).mul(roof.oneMinus()).mul(smoothstep(0.1, 0.2, fract(st.x.mul(run).div(7)))).mul(step(0.4, hash(floor(st.x.mul(run).div(7)).add(floor(s.w.mul(700))).add(8000))));
     const col = mix(wall, vec3(0.2), roof).mul(light).add(rooms.mul(roof.oneMinus())).add(vec3(1, 0.74, 0.45).mul(shop).mul(0.7));
@@ -154,11 +155,17 @@ function palace(space: RioSpace): THREE.Mesh {
 /** The main stage stands on the sand in front of the hotel, with its back to neither: a black frame full of light. */
 function stage(space: RioSpace): THREE.Mesh {
   const m = new Mass();
-  const iron: Paint = { color: 0x17181b, gloss: 0.4 }, glow: Paint = { color: 0xffb562, glow: 16 }, teal: Paint = { color: 0x4fb7b0, glow: 9 };
+  const iron: Paint = { color: 0x17181b, gloss: 0.4 }, glow: Paint = { color: 0xffb562, glow: 16 }, teal: Paint = { color: 0x2f7f86, glow: 2 }, gold: Paint = { color: 0xe8a040, glow: 5 };
   m.box(iron, -20, 2, -9, 20, 4.4, 9);
   for (const x of [-20, 20]) for (const z of [-8, 8]) m.box(iron, x - 0.5, 4, z - 0.5, x + 0.5, 18, z + 0.5, 'bt');
   m.box(iron, -23, 17, -10, 23, 19.4, 10);
   m.box(teal, -19, 5, -8.4, 19, 16, -8, '');
+  // a wall of screens: a sun over waves
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * 6.2832;
+    m.box(gold, Math.cos(a) * 3.3 - 0.25, 10.8 + Math.sin(a) * 3.3, -7.95, Math.cos(a) * 3.3 + 0.25, 11.3 + Math.sin(a) * 3.3, -7.9);
+    m.box(k % 2 ? glow : gold, -19 + k * 0.95, 6 + Math.sin(k * 0.8) * 0.6, -7.95, -18.2 + k * 0.95, 6.5 + Math.sin(k * 0.8) * 0.6, -7.9);
+  }
   for (let x = -18; x <= 18; x += 3) m.box(glow, x - 0.5, 16.2, 8.6, x + 0.5, 16.9, 9.4);
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) m.box(iron, s * 25 - 1.6, 5 + k * 1.7, 7, s * 25 + 1.6, 6.5 + k * 1.7, 9);
   const mat = space.painted();
@@ -173,7 +180,7 @@ function stage(space: RioSpace): THREE.Mesh {
 
 /** Peaks from the map: name for us, x, z, height, foot radius, steepness (1 = tent, 4 = sugarloaf). */
 const PEAKS = [
-  ['Sugarloaf', 3433, -266, 392, 400, 3.6], ['Urca', 2699, -624, 220, 480, 2.1], ['Babilonia', 1785, -391, 238, 520, 1.6], ['Leme', 2114, 640, 150, 400, 1.9], ['Urubus', 2264, 249, 126, 380, 1.5],
+  ['Sugarloaf', 3433, -266, 392, 330, 3.4], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
   ['Sao Joao', 288, -926, 242, 520, 1.6], ['Inhanga', -12, -715, 164, 300, 1.7], ['Cabritos', -1250, -1039, 372, 760, 1.6], ['Cantagalo', -1724, 2, 200, 460, 1.5], ['Pavao', -2125, 108, 160, 520, 1.4], ['Dona Marta', 403, -3111, 364, 900, 1.5], ['Corcovado', -2900, -3300, 710, 1500, 1.4],
 ] as const;
 
@@ -197,18 +204,20 @@ function hills(space: RioSpace): THREE.Mesh {
     m.add({ color: bare ? 0x6b625a : 0x2c3a2a }, g, x, -4, z);
   }
   const mat = new THREE.MeshBasicNodeMaterial();
-  const p = positionWorld;
+  const at = varyingProperty('vec3', 'vHill');
+  const p = at;
   const c = varying(attribute('tag', 'vec4')).rgb;
   const forest = noise(p.xz.div(210).add(p.y.div(330))).r.mul(0.9).add(0.45);
   mat.positionNode = Fn(() => {
     const q = positionGeometry;
-    return vec3(q.x, q.y.mul(space.grown(q)), q.z);
+    at.assign(q);
+    return space.pull(vec3(q.x, q.y.mul(space.grown(q)), q.z));
   })();
   mat.colorNode = Fn(() => {
     const town = exp(p.y.div(-90)).mul(0.22).add(0.055);
     // the Sugarloaf is lit from the ground on this night
     const show = smoothstep(3000, 3150, p.x).mul(smoothstep(-300, -40, normalWorld.x.mul(-300)).mul(0.6).add(0.35));
-    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(0.42)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
+    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(0.55)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
   })();
   const mesh = new THREE.Mesh(m.geometry(), mat);
   mesh.frustumCulled = false;
@@ -222,7 +231,7 @@ export const BARGES: readonly (readonly [number, number])[] = [-3, -2, -1, 0, 1,
 /** Barges with their racks of tubes, and the cruise ships that come to watch. */
 function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: number, c: V3) => void): THREE.Mesh {
   const m = new Mass();
-  const hull: Paint = { color: 0x2b2f33 }, rust: Paint = { color: 0x5a3426 }, white: Paint = { color: 0xe8ebef, glow: 1 }, rows: Paint = { color: 0xffd9a0, glow: 7 }, dark: Paint = { color: 0x1a2430 };
+  const hull: Paint = { color: 0x2b2f33 }, rust: Paint = { color: 0x5a3426 }, white: Paint = { color: 0xb9c3cc, glow: 0.2 }, rows: Paint = { color: 0xffd08e, glow: 6 }, dark: Paint = { color: 0x1a2430 };
   for (const [x, z] of BARGES) {
     m.box(hull, x - 21, -0.5, z - 6, x + 21, 1.6, z + 6, 'b');
     m.box(rust, x - 18, 1.6, z - 4, x - 6, 3.2, z + 4, 'b').box(rust, x + 4, 1.6, z - 4, x + 17, 3, z + 4, 'b');
@@ -234,7 +243,7 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
     const L = 118 * k;
     m.box(white, x - L, 0, z - 14, x + L * 0.9, 11, z + 14, 'b');
     m.box(dark, x - L, 0, z - 14.2, x + L * 0.9, 2.2, z + 14.2, 'b');
-    m.quad([x + L * 0.9, 0, z - 14], [x + L * 1.02, 11, z], [x + L * 0.9, 11, z - 14], [x + L * 0.9, 11, z - 14], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.8, 0.82, 0.85, 1], [1, 0, -1]);
+    m.quad([x + L * 0.9, 0, z - 14], [x + L * 1.02, 11, z], [x + L * 0.9, 11, z - 14], [x + L * 0.9, 11, z - 14], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.6, 0.64, 0.68, 2], [1, 0, -1]);
     for (let d = 0; d < 8; d++) {
       const a = x - L * (0.94 - d * 0.014), b = x + L * (0.78 - d * 0.045), y = 11 + d * 3;
       m.box(white, a, y, z - 12, b, y + 3, z + 12, 'b');
@@ -252,8 +261,20 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
   for (let i = 0; i < 46; i++) {
     const x = -420 + random() * 1100, z = 170 + random() * 210 + bend(x) * 0.7, l = 4 + random() * 9;
     if (Math.hypot(x + 50, z - 200) < 34) continue;
-    m.box(white, x - l, -0.2, z - l * 0.24, x + l, 1.2, z + l * 0.24, 'b').box(random() < 0.5 ? rows : dark, x - l * 0.4, 1.2, z - l * 0.2, x + l * 0.3, 2.9, z + l * 0.2, 'b');
-    if (random() < 0.5) m.box(white, x, 1, z - 0.08, x + 0.16, 9 + l, z + 0.08, 'b');
+    // a hull with a bow, a deck, a cabin with lit windows, a wheelhouse, a rail
+    const w = l * 0.23, h = 0.9 + l * 0.07, way = random() < 0.5 ? 1 : -1;
+    const ring = [[-1, 0.8, 1], [-0.3, 1, 0.92], [0.45, 0.86, 1], [0.8, 0.45, 1.15], [1, 0.02, 1.3]] as const;
+    for (let r = 0; r < 4; r++) for (const s of [1, -1]) {
+      const [a, wa, ha] = ring[r]!, [b, wb, hb] = ring[r + 1]!;
+      m.quad([x + way * a * l, -0.3, z + s * wa * w * 0.7], [x + way * b * l * 0.94, -0.3, z + s * wb * w * 0.6], [x + way * b * l, h * hb, z + s * wb * w], [x + way * a * l, h * ha, z + s * wa * w], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.5, 0.55, 0.6, 0.6], [0, 0, s]);
+      m.quad([x + way * a * l, h * ha - 0.15, z], [x + way * b * l, h * hb - 0.15, z], [x + way * b * l, h * hb - 0.15, z + s * wb * w], [x + way * a * l, h * ha - 0.15, z + s * wa * w], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.24, 0.16, 0.1, 0.2], [0, 1, 0]);
+      m.bar(dark, [x + way * a * l, h * ha - 0.32, z + s * wa * w * 1.01], [x + way * b * l, h * hb - 0.32, z + s * wb * w * 1.01], 0.1);
+      m.bar(white, [x + way * a * l, h * ha + 0.55, z + s * wa * w], [x + way * b * l, h * hb + 0.55, z + s * wb * w], 0.035);
+    }
+    const c0 = Math.min(x - way * l * 0.55, x + way * l * 0.3), c1 = Math.max(x - way * l * 0.55, x + way * l * 0.3);
+    m.box(white, c0, h - 0.2, z - w * 0.7, c1, h + 1.5, z + w * 0.7, 'b').box(white, c0 + l * 0.2, h + 1.5, z - w * 0.5, c1 - l * 0.12, h + 2.6, z + w * 0.5, 'b');
+    for (let q = c0 + 0.4; q < c1 - 0.9; q += 1.15) for (const s of [1, -1]) if (random() < 0.8) m.box(rows, q, h + 0.55, z + s * w * 0.71 - 0.02, q + 0.75, h + 1.1, z + s * w * 0.71 + 0.02);
+    if (random() < 0.5) m.box(white, x, h, z - 0.06, x + 0.12, 9 + l, z + 0.06, 'b').bar(dark, [x, 9 + l, z], [x + way * l, h + 0.6, z], 0.04).bar(dark, [x, 9 + l, z], [x - way * l, h + 0.6, z], 0.04);
     dots(x, 10 + l, z, 1, [1, 0.9, 0.75]);
     dots(x - l * 0.7, 2.6, z, 0.9, random() < 0.5 ? [1, 0.6, 0.25] : [0.4, 1, 0.5]);
   }
@@ -261,7 +282,7 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
   mat.positionNode = Fn(() => {
     const p = positionGeometry;
     const bob = p.x.mul(0.013).add(p.z.mul(0.02)).add(space.time.mul(0.7)).sin().mul(0.16);
-    return vec3(p.x, p.y.add(bob).mul(space.grown(p)), p.z);
+    return space.pull(vec3(p.x, p.y.add(bob).mul(space.grown(p)), p.z));
   })();
   const mesh = new THREE.Mesh(m.geometry(), mat);
   mesh.frustumCulled = false;
@@ -276,11 +297,13 @@ function sparks(space: RioSpace, at: number[], colour: number[]): THREE.Mesh {
   g.setAttribute('shade', new THREE.InstancedBufferAttribute(new Float32Array(colour), 3));
   const m = new THREE.SpriteNodeMaterial({ ...GLOW });
   const a = attribute('at', 'vec4');
-  m.positionNode = a.xyz;
-  m.scaleNode = vec2(a.w.mul(3.2).mul(space.grown(a.xyz)));
+  m.positionNode = Fn(() => space.pull(a.xyz))();
+  // far lamps are pulled closer, so they are drawn smaller by the same share
+  const d = length(a.xyz.sub(space.eye)).max(1);
+  m.scaleNode = vec2(a.w.mul(3.2).mul(space.grown(a.xyz)).mul(d.max(850).sub(850).mul(0.13).add(d.min(850)).min(1385).div(d)));
   m.colorNode = Fn(() => {
-    const d = length(uv().sub(0.5)).mul(2);
-    return vec4(varying(attribute('shade', 'vec3')).mul(exp(d.mul(d).mul(-26)).mul(2.2).add(exp(d.mul(-5)).mul(0.13).mul(smoothstep(1, 0.6, d)))), 1);
+    const o = length(uv().sub(0.5)).mul(2);
+    return vec4(varying(attribute('shade', 'vec3')).mul(exp(o.mul(o).mul(-26)).mul(2.2).add(exp(o.mul(-5)).mul(0.13).mul(smoothstep(1, 0.6, o)))), 1);
   })();
   const mesh = counted(g, m, at.length / 4, 'town lamps');
   mesh.renderOrder = 4;

@@ -109,9 +109,9 @@ export class Sea {
       const dv = this.water(g.x, g.z.add(e)).sub(this.water(g.x, g.z.sub(e)));
       nor.assign(normalize(cross(du, dv)));
       st.assign(vec2(g.x, g.z));
-      const q = s.flow(p);
+      const q = s.flow(p).toVar();
       at.assign(q);
-      return q;
+      return s.pull(q);
     })();
     m.colorNode = Fn(() => {
       const p = at.toVar();
@@ -154,11 +154,11 @@ export class Sea {
       const eye = cameraViewMatrix.mul(vec4(n, 0)).xyz;
       const lens = eye.xy.mul(mix(float(0.012), float(0.045), up));
       const seen = viewportSharedTexture(clamp(screenUV.add(vec2(lens.x, lens.y.negate())), 0.002, 0.998)).rgb.toVar();
-      const thick = mix(smoothstep(0, 1.6, depth), float(0.42).add(pow(facing.oneMinus(), 2).mul(0.45)), up).toVar();
+      const thick = mix(smoothstep(0, 1.6, depth), float(0.27).add(pow(facing.oneMinus(), 2).mul(0.45)), up).toVar();
       const deep = vec3(0.018, 0.11, 0.115);
       const veins = noise(long.div(vec2(6.5, 5)).add(vec2(t.mul(0.018), t.mul(0.045)))).r.add(noise(long.div(vec2(4.6, 6)).sub(vec2(t.mul(0.02), t.mul(-0.03)))).r).sub(1);
       const line = pow(float(1).sub(abs(veins).mul(4)).clamp(0, 1), 4).toVar();
-      const glow = vec3(0.10, 0.36, 0.34).mul(line.mul(0.55).add(0.13)).mul(light.mul(1.5).add(0.32)).mul(up);
+      const glow = vec3(0.10, 0.36, 0.34).mul(line.mul(noise(long.div(43)).g.mul(0.7).add(0.1)).add(0.1)).mul(light.mul(1.5).add(0.32)).mul(up);
       const through = seen.mul(mix(vec3(1), vec3(0.62, 0.93, 0.92), thick)).mul(mix(float(1), float(1.12), up));
       const col = through.mul(thick.mul(0.45).oneMinus()).add(deep.mul(light.mul(1.4).add(0.3)).mul(thick)).add(glow).add(sheen.mul(f)).toVar();
       // the crest catches the light
@@ -199,7 +199,7 @@ export class Sea {
       const z = p.z.add(near);
       const q = s.flow(vec3(p.x, this.swell(vec2(p.x, z)).add(0.03), z.add(s.bend(p.x)))).toVar();
       at.assign(q);
-      return q;
+      return s.pull(q);
     })();
     m.colorNode = Fn(() => {
       const p = at.toVar();
@@ -408,19 +408,38 @@ export function offering(): THREE.BufferGeometry {
   return m.geometry();
 }
 
-/** A heap of white roses, daisies and palms (the flowers people bring), leaves between them. */
-export function bouquet(m: Mass, x: number, y: number, z: number, long: number, wide: number, n: number, seed: number): void {
+/** A heap of white roses and daisies (the flowers people bring), with leaves between them. */
+export function bouquet(m: Mass, x: number, y: number, z: number, long: number, wide: number, n: number, seed: number, size = 1): void {
   const random = rng(seed);
   for (let i = 0; i < n; i++) {
     const a = random() * 6.28, r = Math.sqrt(random());
-    const px = x + Math.cos(a) * r * long, pz = z + Math.sin(a) * r * wide, py = y + (1 - r * r) * 0.07 + random() * 0.03;
-    const s = 0.028 + random() * 0.022;
-    const petals = 5;
-    const colour = random() < 0.82 ? 0xf6f4ee : random() < 0.5 ? 0xf3e2a0 : 0xe9c4c6;
-    for (let k = 0; k < petals; k++) {
-      const b = (k / petals) * 6.28 + i;
-      m.add({ color: colour, glow: 0.5 }, new THREE.CircleGeometry(s * 0.62, 5), px + Math.cos(b) * s * 0.5, py + 0.012, pz + Math.sin(b) * s * 0.5, [-1.15 + Math.sin(b) * 0.5, 0, Math.cos(b) * 0.5]);
-    }
-    if (i % 2) m.add({ color: 0x3f6a35 }, new THREE.CircleGeometry(s * 1.2, 3), px, py - 0.012, pz, [-1.3, 0, a]);
+    const px = x + Math.cos(a) * r * long, pz = z + Math.sin(a) * r * wide, py = y + ((1 - r * r) * 0.07 + random() * 0.03) * size;
+    flower(m, px, py, pz, (0.036 + random() * 0.022) * size, random, random() < 0.6 ? 2 : 1);
+    if (i % 2) leaf(m, px, py - 0.012 * size, pz, random() * 6.28, 0.09 * size);
   }
+}
+const tone = new THREE.Color();
+/** One open flower: rings of cupped petals around a heart, a rose with two rings, a daisy with one. */
+export function flower(m: Mass, x: number, y: number, z: number, s: number, random: () => number, rings: number): void {
+  const pick = random();
+  tone.setHex(pick < 0.86 ? 0xf3f1ea : pick < 0.94 ? 0xeed98a : 0xe3aeb4);
+  const { r, g, b } = tone;
+  const tx = (random() - 0.5) * 0.7, tz = (random() - 0.5) * 0.7;
+  for (let k = 0; k < rings; k++) {
+    const petals = rings === 1 ? 7 : 6 - k * 2, out = s * (1 - k * 0.42), high = s * (0.25 + k * 0.55), wide = Math.PI / petals * (rings === 1 ? 0.8 : 1.15);
+    for (let i = 0; i < petals; i++) {
+      const a = (i / petals) * 6.2832 + k * 0.5 + x * 40;
+      const at = (ang: number, d: number, h: number): [number, number, number] => {
+        const u = Math.cos(ang) * d, v = Math.sin(ang) * d;
+        return [x + u, y + h + u * tx + v * tz, z + v];
+      };
+      const d = 0.86 + ((i * 7) % 3) * 0.07;
+      m.quad(at(a, 0, 0), at(a - wide, out * 0.72, high * 0.75), at(a, out, high), at(a + wide, out * 0.72, high * 0.75), [[0, 0], [1, 0], [1, 1], [0, 1]], [r * d, g * d, b * d, 0.05], [0, 1, 0]);
+    }
+  }
+  if (rings === 1) m.add({ color: 0xd8a22a }, new THREE.SphereGeometry(s * 0.2, 6, 4), x, y + s * 0.12, z, [0, 0, 0], [1, 0.6, 1]);
+}
+export function leaf(m: Mass, x: number, y: number, z: number, a: number, L: number): void {
+  const c = Math.cos(a), s = Math.sin(a), w = L * 0.22;
+  m.quad([x, y, z], [x + c * L * 0.5 - s * w, y + L * 0.12, z + s * L * 0.5 + c * w], [x + c * L, y, z + s * L], [x + c * L * 0.5 + s * w, y + L * 0.12, z + s * L * 0.5 - c * w], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.06, 0.13, 0.045, 0.3], [0, 1, 0]);
 }

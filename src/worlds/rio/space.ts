@@ -35,7 +35,7 @@ export class RioSpace {
   /** 0..1 foam left behind when the sea has lain down */
   readonly foam = uniform(0);
   readonly lamps = uniformArray(Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 0)));
-  private readonly night = new THREE.HemisphereLight(0x6f86a8, 0x6d6250, 0.34);
+  readonly night = new THREE.HemisphereLight(0x6f86a8, 0x6d6250, 0.34);
   readonly lightsNode = lights([this.night]);
 
   readonly town = new THREE.RenderTarget(1536, 272, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
@@ -66,6 +66,18 @@ export class RioSpace {
     const k = min(d, this.edgeOfGlass()).div(d).toVar();
     const at = m.add(p.xz.sub(m).mul(k));
     return vec3(at.x, p.y.sub(k.oneMinus().mul(60)), at.y);
+  }
+
+  /** where the camera is */
+  readonly eye = uniform(new THREE.Vector3());
+  /**
+   * The bay is four kilometres long and the Sugarloaf stands behind it, but the camera sees 1.5 km. So whatever
+   * is further than 850 m is pulled towards the eye along its own line of sight: it covers exactly the same spot.
+   */
+  pull(p: N): N {
+    const way = p.sub(this.eye).toVar();
+    const d = length(way).max(1).toVar();
+    return select(d.greaterThan(850), this.eye.add(way.mul(d.sub(850).mul(0.13).add(850).min(1385).div(d))), p);
   }
 
   // ------------------------------------------------------------------ light
