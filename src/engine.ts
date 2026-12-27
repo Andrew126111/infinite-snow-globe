@@ -14,6 +14,7 @@ import { Shards, ShardUniforms } from './globe/shards';
 import { AssetScope, disposeTree, setUploader } from './materials/assets';
 import { Lens } from './post/lens';
 import type { GlobeCard } from './share/link';
+import { Postcard } from './globe/postcard';
 import type { GlobeAudio } from './audio/audio';
 import { HAND_DIRECTION } from './worlds/giant';
 import type { Look, Tap, World, WorldId } from './worlds/types';
@@ -46,6 +47,7 @@ interface Link {
   innerShards: Shards;
   /** the portal with the globe standing still, used to plan the camera path */
   rest: Portal;
+  card: Postcard | null;
 }
 
 export interface WorldSpec {
@@ -55,6 +57,8 @@ export interface WorldSpec {
   seconds: number;
   /** words on the brass plate of the globe it is in */
   engraving: string;
+  /** name of the place, also on the plate and on its postcard */
+  title?: string;
 }
 
 export interface EngineOptions {
@@ -115,6 +119,10 @@ export class Engine {
   private readonly v = new THREE.Vector3();
   private readonly w = new THREE.Vector3();
   private readonly m = new THREE.Matrix4();
+  private readonly ray = new THREE.Raycaster();
+  private readonly at = new THREE.Vector2();
+  /** somebody picked up the postcard of this place */
+  onPostcard: (id: WorldId) => void = () => {};
   /** step of the world that is currently drawn directly */
   private mainStep = 0;
   private entered = -1;
@@ -183,7 +191,7 @@ export class Engine {
       const { gate } = world;
       const globe = new Globe(
         scope,
-        { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: { centre: new THREE.Vector3(), radius: 1 }, innerTarget: this.blank, roomCube: gateCube.texture, engraving: this.engraving(step) },
+        { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: { centre: new THREE.Vector3(), radius: 1 }, innerTarget: this.blank, roomCube: gateCube.texture, engraving: this.engraving(step), title: this.spec(step + 1).title },
         await scope.textures('dark_wood'),
       );
       globe.optics.veil.value = 1;
@@ -201,7 +209,7 @@ export class Engine {
     const wood = await scope.textures('dark_wood');
     const { gate } = outer.world;
     const { dome } = inner.world;
-    const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: this.engraving(outer.step) };
+    const options = { stand: gate.stand, radius: gate.radius, yaw: gate.yaw ?? 0, inner: dome, innerTarget: this.innerTarget, roomCube: outer.gateCube.texture, engraving: this.engraving(outer.step), title: this.spec(outer.step + 1).title };
     const water = gate.kind === 'bubble';
     const globe: Gate = water ? new Bubble(options) : new Globe(scope, options, wood);
     globe.optics.veil.value = water ? 0 : 1;
@@ -230,10 +238,20 @@ export class Engine {
     for (const part of innerShards.parts) part.position.copy(dome.centre);
     inner.world.scene.add(...innerShards.parts);
     await this.warm(outer, inner, [outerShards, innerShards], globe, flakes.sprite);
+    const next = this.spec(outer.step + 1);
+    let card: Postcard | null = null;
+    if (next.title && !water) {
+      card = new Postcard(scope, next.id, next.title, gate.stand, gate.radius, outer.world.rail.sample(1, new Pose()).pos, outer.world.cardSpot);
+      outer.world.scene.add(card.group);
+      card.group.visible = false; // until its shaders are ready
+      await breathe();
+      await this.compile(card.group, this.warmCamera(), outer.world.scene, this.main);
+      card.group.visible = true;
+    }
     // swap the stand-in for the real globe; both are full of the same blizzard at this moment
     outer.world.scene.add(globe.group);
     if (outer.standIn) outer.standIn.globe.group.visible = false;
-    return { outer, inner, scope, globe, flakes, path, rest, shardState, outerShards, innerShards };
+    return { outer, inner, scope, globe, flakes, path, rest, shardState, outerShards, innerShards, card };
   }
 
   /** Builds shaders object by object, so frames keep coming in between. */
@@ -339,6 +357,7 @@ export class Engine {
     l.innerShards.dispose();
     l.globe.dispose();
     l.flakes.dispose();
+    l.card?.dispose();
     l.scope.dispose();
     this.link = null;
   }
@@ -412,6 +431,34 @@ export class Engine {
     this.focus = 0;
   }
 
+  /** Fades out, travels on to the next time this place comes by, and fades in again. */
+  async jump(id: WorldId): Promise<void> {
+    if (this.jumping) return;
+    const n = this.o.worlds.length;
+    const ahead = Array.from({ length: n }, (_, i) => i).find((i) => this.spec(this.place.step + i).id === id);
+    if (ahead === undefined) return;
+    this.jumping = this.frozen = true;
+    const fade = this.lens.fade;
+    const to = async (goal: number): Promise<void> => {
+      const from = fade.value as number;
+      const start = performance.now();
+      for (let k = 0; k < 1; ) {
+        await nextFrame();
+        k = Math.min(1, (performance.now() - start) / 450);
+        fade.value = lerp(from, goal, k);
+      }
+    };
+    await to(0);
+    try {
+      await this.seek({ step: this.place.step + ahead, phase: 'world', t: 0 });
+    } finally {
+      this.frozen = false;
+      await to(1);
+      this.jumping = false;
+    }
+  }
+  private jumping = false;
+
   // ---------------------------------------------------------------- input
 
   get globe(): Gate | null {
@@ -460,7 +507,15 @@ export class Engine {
   }
 
   /** What would a click here do? Used for the cursor. */
+  /** The postcard under this screen point, if there is one. */
+  postcardAt(x: number, y: number): WorldId | null {
+    const card = this.place.phase === 'world' && this.link?.outer.step === this.place.step ? this.link.card : null;
+    if (!card) return null;
+    this.ray.setFromCamera(this.at.set((x / this.css.w) * 2 - 1, 1 - (y / this.css.h) * 2), this.camera);
+    return card.hit(this.ray) ? card.id : null;
+  }
   hover(x: number, y: number): 'globe' | 'touch' | 'look' {
+    if (this.postcardAt(x, y)) return 'touch';
     if (this.overGlobe(x, y)) return 'globe';
     return this.place.phase === 'world' && this.world?.touchable?.(this.tapAt(x, y)) ? 'touch' : 'look';
   }
@@ -528,6 +583,11 @@ export class Engine {
   tap(x: number, y: number): boolean {
     const world = this.world;
     if (this.place.phase !== 'world') return false;
+    const card = this.postcardAt(x, y);
+    if (card) {
+      this.onPostcard(card);
+      return true;
+    }
     if (world?.tap?.(this.tapAt(x, y))) return true;
     // a tap on the open sky calls the hand
     const d = this.v.set((x / this.css.w) * 2 - 1, 1 - (y / this.css.h) * 2, 0.5).unproject(this.camera).sub(this.camera.position).normalize();
