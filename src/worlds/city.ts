@@ -337,6 +337,8 @@ export class CityWorld implements World {
   private showRoom(on: boolean): void {
     if (on === this.roomShown) return;
     this.roomShown = on;
+    // drawn once, and only now is there anything to throw a shadow
+    if (on) this.room.lamp.shadow.needsUpdate = true;
     // meshes only: switching the lamp off would make every material in the room compile again
     this.room.group.traverse((o) => {
       if (!(o as THREE.Mesh).isMesh) return;
@@ -350,7 +352,7 @@ export class CityWorld implements World {
   private setCulling(on: boolean): void {
     if (on === this.culled) return;
     this.culled = on;
-    for (const c of this.far.children) c.traverse((o) => {
+    for (const c of [...this.far.children, this.people.throng.group]) c.traverse((o) => {
       // things that place themselves in the shader (ball, tram, halos) must never be culled
       o.userData.cull ??= o.frustumCulled;
       if (!(o as THREE.InstancedMesh).isInstancedMesh) o.frustumCulled = on && o.userData.cull;

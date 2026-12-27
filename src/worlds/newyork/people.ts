@@ -27,7 +27,7 @@ const stroll = (from: number, to: number): CrowdOptions['paths'] => ([-1, 1] as 
  * the square, and the ones behind you rest. Behind them stands the throng.
  */
 export class People {
-  private constructor(private readonly blocks: readonly Block[], private readonly throng: Throng) {}
+  private constructor(private readonly blocks: readonly Block[], readonly throng: Throng) {}
 
   static async create(space: SquareSpace, level: QualityLevel, scene: THREE.Object3D, breathe: () => Promise<void>): Promise<People> {
     /** Whoever stands beyond the edge of the globe waits under the snow and comes up with the houses. */
