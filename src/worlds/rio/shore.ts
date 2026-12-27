@@ -7,7 +7,7 @@ import type { AssetScope } from '../../materials/assets';
 import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
 import { Mass, type Paint, type V3 } from '../chongqing/mass';
-import { awayFromWay, bend, EDGE, groundAt, KIOSK, PROMENADE } from './plan';
+import { awayFromWay, bend, CARTS, CIRCLES, EDGE, groundAt, HOLLOWS, KEPT_FREE, KIOSK, PROMENADE, SHADES } from './plan';
 import { bouquet, flower, leaf, offering } from './sea';
 import type { RioSpace } from './space';
 import { MASTS } from './town';
@@ -68,6 +68,15 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const grain = texture(sand.map, p.xz.div(1.7)).rgb;
     const dry = grain.dot(vec3(0.33)).mul(0.9).add(0.42).mul(vec3(0.78, 0.7, 0.56)).mul(noise(p.xz.div(27)).r.mul(0.35).add(0.8)).mul(steps.x.mul(0.35).add(1));
     const f = pow(clamp(dot(v, n).add(1), 0, 1), 3).mul(0.8).add(0.09);
+    // bare feet have pressed the wet sand: pairs of prints along the water, sharp only close by
+    const walk = p.xz.div(vec2(0.62, 0.42)).toVar(), pace = floor(walk).toVar();
+    const who = hash(pace.x.mul(37).add(pace.y.mul(1571)).add(800000)).toVar();
+    const sole = fract(walk).sub(0.5).add(vec2(who.sub(0.5).mul(0.3), fract(who.mul(31)).sub(0.5).mul(0.5))).mul(vec2(0.62, 0.42)).toVar();
+    sole.y.addAssign(sole.x.mul(fract(who.mul(7)).sub(0.5).mul(0.9)));
+    const print = smoothstep(1, 0.72, length(sole.div(vec2(0.13, sole.x.mul(0.12).add(0.047))))).mul(step(fract(who.mul(97)), 0.42)).mul(exp(away.div(-13))).toVar();
+    // each wave leaves a thin line of foam and shells where it turned back
+    const tide = (at: number, bend2: number): N => smoothstep(0.13, 0.02, abs(q.sub(at).sub(sin(p.x.mul(0.19).add(bend2)).mul(0.75)).sub(sin(p.x.mul(0.47).add(bend2 * 3)).mul(0.28)))).mul(smoothstep(0.3, 0.55, noise(p.xz.div(1.3)).r));
+    const lines = tide(58.4, 0.4).add(tide(60.6, 2.1)).add(tide(63.2, 4)).min(1).mul(exp(away.div(-55)));
     const r = reflect(v, n);
     const seen = Fn(() => space.mirror(p, vec3(r.x, abs(r.y).add(0.01), r.z), mix(float(4), float(2), film).add(away.div(60)).min(5.5), float(75)))();
     // further along the bay the people are only a pale grain on the sand
@@ -81,7 +90,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
     const o = fract(cell).sub(vec2(own.mul(0.6).add(0.2), fract(own.mul(17)).mul(0.6).add(0.2)));
     const fallen = smoothstep(0.07, 0.05, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y)).mul(fract(own.mul(29)).mul(0.9).add(0.75))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.24).add(0.03))).mul(exp(away.div(-26)));
-    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)));
+    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)).max(lines.mul(0.5))).mul(print.mul(-0.5).add(1));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }
   await breathe();
@@ -97,7 +106,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const joint = smoothstep(0.36, 0.48, max(c.x, c.y)).mul(close);
     const own = hash(floor(cube.x).add(floor(cube.y).mul(733)).add(90000)).sub(0.5).mul(close);
     const grit = texture(paving.map, p.xz.div(2.6)).g.mul(0.5).add(0.72);
-    const sandy = smoothstep(0.55, 0.75, noise(p.xz.div(6)).r.add(smoothstep(2, 8, q).mul(0.18)));
+    const sandy = smoothstep(0.66, 0.86, noise(p.xz.div(6)).r.add(smoothstep(2, 8, q).mul(0.18)));
     const albedo = mix(mix(vec3(0.72, 0.7, 0.64), vec3(0.045, 0.048, 0.053), black).mul(own.mul(0.35).add(1)).mul(joint.mul(-0.45).add(1)).mul(grit), vec3(0.6, 0.53, 0.42), sandy.mul(0.55));
     const n = normalize(vec3(own.mul(0.12), 1, own.mul(-0.1)));
     const f = pow(clamp(dot(v, n).add(1), 0, 1), 4).mul(0.35);
@@ -161,6 +170,7 @@ function palms(space: RioSpace): THREE.Mesh {
   for (let x = -700; x < 900; x += 15) if (Math.abs(x - 66) > 6) put(x + random() * 7, -23 + random() * 3, 0.85 + random() * 0.5);
   // small groves on the sand beside the kiosks
   for (const x of [-126, -58, 6, 88, 146, 208, 262]) for (let k = 0; k < 3; k++) put(x + k * 3.4 + random() * 2, 11 + random() * 5, 0.75 + random() * 0.4);
+  for (const [x, q] of [[45.5, 10], [51.5, 10.6], [73.5, 10.2], [78, 11.5], [41, 11.4], [83, 9.8]] as const) put(x, q, 0.72 + random() * 0.25);
   const g = palm();
   g.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(place), 4));
   const at = attribute('place', 'vec4');
@@ -269,6 +279,65 @@ export function openCoconut(at: THREE.Vector3, r: number): Mass {
   return m;
 }
 
+/** A striped sunshade with a hanging edge. */
+function parasol(m: Mass, x: number, y: number, z: number, r: number, colour: number): void {
+  m.bar(WHITE, [x, y, z], [x, y + 2.25, z], 0.045);
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * 6.2832, b = ((k + 1) / 10) * 6.2832, t = new THREE.Color(k % 2 ? colour : 0xeceae2);
+    const p = (q: number, d: number, h: number): V3 => [x + Math.cos(q) * d, y + h, z + Math.sin(q) * d];
+    m.quad(p(a, r, 1.88), p(b, r, 1.88), p(b, 0.02, 2.3), p(a, 0.02, 2.3), [[0, 0], [1, 0], [1, 1], [0, 1]], [t.r, t.g, t.b, 0.1], [Math.cos((a + b) / 2) * 0.4, 1, Math.sin((a + b) / 2) * 0.4]);
+    m.quad(p(a, r, 1.7), p(b, r, 1.7), p(b, r, 1.88), p(a, r, 1.88), [[0, 0], [1, 0], [1, 1], [0, 1]], [t.r, t.g, t.b, 0.1], [Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)]);
+  }
+}
+function deckchair(m: Mass, x: number, y: number, z: number, a: number, colour: number): void {
+  const c = Math.cos(a), s = Math.sin(a);
+  const at = (u: number, v: number, h: number): V3 => [x + c * v + s * u, y + h, z - s * v + c * u];
+  for (const k of [-0.27, 0.27]) m.bar(STEEL, at(0.3, k, 0), at(-0.42, k, 0.95), 0.024).bar(STEEL, at(-0.25, k, 0), at(0.36, k, 0.42), 0.024);
+  m.bar({ color: colour }, at(0.34, 0, 0.4), at(-0.1, 0, 0.32), 0.5, 0.014).bar({ color: colour }, at(-0.1, 0, 0.32), at(-0.4, 0, 0.92), 0.5, 0.014);
+}
+/** A seller's cart: a box on two wheels under a sunshade, with a lamp, and coconuts, corn or flowers on top. */
+function cart(m: Mass, x: number, y: number, z: number, i: number): void {
+  const colour = [0x2f7f86, 0xd9a93a, 0xb5402e, 0x3f6f96][i % 4]!;
+  m.box({ color: colour, gloss: 0.4 }, x - 0.62, y + 0.32, z - 0.36, x + 0.62, y + 0.92, z + 0.36, 'b').box(WHITE, x - 0.66, y + 0.92, z - 0.4, x + 0.66, y + 0.97, z + 0.4, 'b');
+  m.box(WHITE, x - 0.62, y + 0.55, z - 0.365, x + 0.62, y + 0.68, z - 0.36).box(WHITE, x - 0.62, y + 0.55, z + 0.36, x + 0.62, y + 0.68, z + 0.365);
+  for (const s of [-1, 1]) m.add(DARK, new THREE.TorusGeometry(0.27, 0.035, 6, 18), x - 0.3, y + 0.29, z + s * 0.41);
+  m.bar(STEEL, [x + 0.6, y + 0.8, z - 0.3], [x + 1.02, y + 0.95, z - 0.3], 0.03).bar(STEEL, [x + 0.6, y + 0.8, z + 0.3], [x + 1.02, y + 0.95, z + 0.3], 0.03).bar(STEEL, [x + 1.02, y + 0.95, z - 0.32], [x + 1.02, y + 0.95, z + 0.32], 0.035);
+  parasol(m, x - 0.1, y + 0.15, z, 1.05, colour);
+  m.add({ color: 0xffd9a0, glow: 26 }, new THREE.SphereGeometry(0.065, 8, 6), x + 0.3, y + 1.75, z);
+  for (let k = 0; k < 9; k++) {
+    const u = x - 0.5 + (k % 5) * 0.22 + (k > 4 ? 0.11 : 0), v = z - 0.2 + (k > 4 ? 0.26 : 0);
+    if (i % 3 === 0) m.add(NUT, new THREE.SphereGeometry(0.1, 9, 7), u, y + 1.06, v);
+    else if (i % 3 === 1) m.add({ color: 0xe2b23c, gloss: 0.3 }, new THREE.CapsuleGeometry(0.028, 0.15, 2, 7), u, y + 1.02, v, [Math.PI / 2, 0, k]);
+    else m.add({ color: 0x9fb4b8, gloss: 0.7 }, new THREE.CylinderGeometry(0.085, 0.065, 0.2, 9), u, y + 1.07, v);
+  }
+  if (i % 3 === 2) for (let k = 0; k < 3; k++) bouquet(m, x - 0.4 + k * 0.4, y + 1.2, z, 0.2, 0.2, 12, 70 + i * 3 + k, 1.6);
+}
+/** Somebody on their knees who sets a candle or a flower in the sand. Looks towards +z before the turn. */
+function kneeler(m: Mass, x: number, z: number, turn: number, k: number): void {
+  const skin: Paint = { color: [0x8a5a3c, 0x4a2c1c, 0xb98560, 0x6b4128][k % 4]! }, cloth: Paint = { color: k % 5 === 3 ? 0xe0c25a : 0xeeece4 }, hair: Paint = { color: 0x17110d };
+  const y = groundAt(x, z), c = Math.cos(turn), s = Math.sin(turn), size = k % 6 === 5 ? 0.68 : 1;
+  const at = (u: number, h: number, v: number): V3 => [x + (c * u + s * v) * size, y + h * size, z + (c * v - s * u) * size];
+  const limb = (p: Paint, a: V3, b: V3, r: number): void => {
+    const from = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(from), L = d.length();
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    const o = from.addScaledVector(d, 0.5);
+    m.add(p, new THREE.CapsuleGeometry(r * size, L, 3, 8), o.x, o.y, o.z, [e.x, e.y, e.z]);
+  };
+  const dress = k % 2 === 0;
+  for (const q of [-0.11, 0.11]) {
+    limb(dress ? cloth : { color: 0xd9cfb8 }, at(q, 0.12, 0.22), at(q, 0.3, -0.16), 0.085); // thigh
+    limb(skin, at(q, 0.07, 0.2), at(q, 0.06, -0.26), 0.05); // shin
+    limb(skin, at(q * 1.7, 0.72, 0.16), at(q * 1.9, 0.48, 0.34), 0.042);
+    limb(skin, at(q * 1.9, 0.48, 0.34), at(q * 0.7, 0.24, 0.55), 0.036);
+  }
+  limb(cloth, at(0, 0.36, -0.12), at(0, 0.7, 0.1), 0.16);
+  if (dress) m.add(cloth, new THREE.CylinderGeometry(0.2 * size, 0.36 * size, 0.3 * size, 12, 1, true), ...at(0, 0.24, -0.02));
+  limb(skin, at(0, 0.84, 0.15), at(0, 0.92, 0.2), 0.05);
+  m.add(skin, new THREE.SphereGeometry(0.105 * size, 12, 9), ...at(0, 1.02, 0.25), [0.4, turn, 0], [0.88, 1.12, 1]);
+  m.add(hair, new THREE.SphereGeometry(0.118 * size, 12, 9), ...at(0, 1.055, 0.215), [0.4, turn, 0], [0.92, 1.05, 1]);
+  if (dress) limb(hair, at(0, 0.98, 0.13), at(0, 0.76, 0.0), 0.07);
+}
+
 /** Tents, sunshades, cool boxes, chairs, nets, the lifeguard post, loudspeaker towers and floodlight masts. */
 function furniture(space: RioSpace): THREE.Mesh {
   const m = new Mass();
@@ -309,6 +378,13 @@ function furniture(space: RioSpace): THREE.Mesh {
       m.box({ color: random() < 0.5 ? 0x3f6f96 : 0xb5402e }, x - 0.3, y, z - 0.75, x + 0.35, y + 0.42, z - 0.35).box(WHITE, x - 0.32, y + 0.42, z - 0.77, x + 0.37, y + 0.48, z - 0.33);
     }
   }
+  for (const [i, [x, z]] of SHADES.entries()) {
+    const y = groundAt(x, z), c = [0xc9402f, 0xe8b13a, 0x2f6fa0, 0x3f8a5a][i % 4]!;
+    parasol(m, x, y, z, 1.25, c);
+    for (const [ox, oz, a] of [[0.85, 0.5, 0.3], [-0.85, 0.6, -0.4]] as const) deckchair(m, x + ox, y, z + oz, a, c);
+    m.box({ color: i % 2 ? 0x3f6f96 : 0xb5402e, gloss: 0.4 }, x - 0.3, y, z - 0.8, x + 0.32, y + 0.4, z - 0.4, 'b').box(WHITE, x - 0.32, y + 0.4, z - 0.82, x + 0.34, y + 0.47, z - 0.38, 'b');
+  }
+  for (const [i, [x, z]] of CARTS.entries()) cart(m, x, groundAt(x, z), z, i);
   // towers of loudspeakers and small screens, every eighty metres
   for (const x of [-214, -132, 118, 196, 270]) {
     const z = 30 + bend(x), y = 2.5;
@@ -338,8 +414,8 @@ function furniture(space: RioSpace): THREE.Mesh {
 // ------------------------------------------------------------------ candles, flowers, lamps
 
 /** Hollows in the sand, sheltered from the wind, with candles and flowers around them. */
-export const HOLLOWS: readonly (readonly [number, number])[] = [[-19, 57.2], [-3, 66.4], [13, 57], [29.5, 57.6], [44, 50.5], [56.2, 26.5]];
 
+const nearest = (x: number, z: number): number => HOLLOWS.reduce((best, [a, b], i) => (Math.hypot(a - x, b - z) < Math.hypot(HOLLOWS[best]![0] - x, HOLLOWS[best]![1] - z) ? i : best), 0);
 export class Small {
   readonly group = new THREE.Group();
   readonly hollows: THREE.Vector3[] = HOLLOWS.map(([x, z]) => new THREE.Vector3(x, groundAt(x, z) + 0.25, z));
@@ -368,10 +444,34 @@ export class Small {
       bouquet(m, hx + 0.9, groundAt(hx, hz) + 0.03, hz - 0.75, 0.34, 0.16, 16, 20 + h);
       bouquet(m, hx - 0.85, groundAt(hx, hz) + 0.03, hz + 0.7, 0.3, 0.14, 12, 40 + h);
     }
+    const pools: number[] = [];
+    for (const [i, [cx, cz]] of CIRCLES.entries()) {
+      if (i % 3 === 0) await breathe();
+      const r = 0.3 + random() * 0.22, n = 7 + Math.floor(random() * 5), near = nearest(cx, cz);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * 6.283 + random() * 0.25, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = groundAt(x, z), tall = 0.04 + random() * random() * 0.13;
+        m.add({ color: random() < 0.75 ? 0xd9cfb8 : 0x7fa3b4, glow: 0.8 }, new THREE.CylinderGeometry(0.016, 0.018, tall, 6), x, y + tall / 2, z);
+        flames.push(x, y + tall + 0.02, z, near);
+      }
+      bouquet(m, cx, groundAt(cx, cz) + 0.02, cz, r * 0.62, r * 0.55, 9, 100 + i);
+      pools.push(cx, groundAt(cx, cz) + 0.03, cz, near);
+    }
+    // people on their knees beside the circles, on the side away from your lane
+    let k = 0;
+    for (const [i, [cx, cz]] of [...HOLLOWS, ...CIRCLES].entries()) {
+      if (i > HOLLOWS.length && i % 2) continue;
+      await breathe();
+      const side = cz > 57 ? Math.sign(cz - 61.5) : 0, out = side ? [0.25 - (i % 3) * 0.25, side] : [Math.sign(cx - (63.2 - cz * 0.21)), 0.2];
+      const r = (i < HOLLOWS.length ? 1.05 : 0.72) + 0.38, L = Math.hypot(out[0]!, out[1]!);
+      for (const turn of i % 3 === 0 ? [-0.55, 0.45] : [0.1]) {
+        const a = Math.atan2(out[0]!, out[1]!) + turn;
+        kneeler(m, cx + Math.sin(a) * r * Math.min(1, L + 1), cz + Math.cos(a) * r, a + Math.PI, k++);
+      }
+    }
     // long stemmed gladioli and roses stuck in the sand or left by the last wave
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 150; i++) {
       if (i % 15 === 0) await breathe();
-      const x = -36 + random() * 90, z = 55 + random() * 11;
+      const x = -36 + random() * 90, z = 57.5 + random() * 8.5;
       const d = awayFromWay(x, z);
       if (d < 0.9) continue;
       const y = groundAt(x, z) + 0.03, a = random() * 6.28, L = 0.35 + random() * 0.25;
@@ -383,7 +483,7 @@ export class Small {
     for (let i = 0; i < 150; i++) {
       if (i % 25 === 0) await breathe();
       const x = 24 + random() * 58, z = 9 + random() * 46, d = awayFromWay(x, z);
-      if (d < 1.5 || d > 9 || Math.hypot(x - 56.2, z - 26.5) < 1.9 || Math.hypot(x - 44, z - 50.5) < 1.9) continue;
+      if (d < 1.5 || d > 9 || KEPT_FREE.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.5)) continue;
       const y = groundAt(x, z), a = random() * 6.28, c = Math.cos(a), s = Math.sin(a), kind = random();
       const at = (u: number, v: number, h: number): V3 => [x + c * u - s * v, y + h, z + s * u + c * v];
       const col = [0x2f6fa0, 0xd8b04a, 0xb8452f, 0xe9e6dc, 0x4a8a6a, 0xd98a9a][i % 6]!;
@@ -408,13 +508,31 @@ export class Small {
     const things = new THREE.Mesh(m.geometry(), this.space.painted({ small: true }));
     await breathe();
     things.name = 'candles and flowers';
-    this.group.add(things, this.flames(flames), this.words());
+    this.group.add(things, this.pools(pools), this.flames(flames), this.words());
     await breathe();
     this.bulbMesh = this.string();
     this.group.add(this.bulbMesh);
     return this;
   }
 
+  /** Candle light on the sand round the small circles. The six hollows have real light. */
+  private pools(list: number[]): THREE.Mesh {
+    const g = new THREE.PlaneGeometry(3.6, 3.6).rotateX(-Math.PI / 2);
+    g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
+    const a = attribute('at', 'vec4');
+    const m = new THREE.MeshBasicNodeMaterial({ ...GLOW });
+    m.positionNode = positionGeometry.add(a.xyz);
+    m.colorNode = Fn(() => {
+      const d = length(uv().sub(0.5)).mul(2);
+      return vec4(vec3(1, 0.47, 0.16).mul(exp(d.mul(d).mul(-9)).mul(0.34)).mul(smoothstep(1, 0.7, d)), 1);
+    })();
+    const mesh = new THREE.Mesh(g, m);
+    (mesh as unknown as { count: number }).count = list.length / 4;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 3;
+    mesh.name = 'candle light';
+    return mesh;
+  }
   private flames(list: number[]): THREE.Mesh {
     const s = this.space;
     const g = new THREE.PlaneGeometry(1, 1);

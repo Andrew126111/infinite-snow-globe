@@ -218,9 +218,9 @@ export class Sea {
       // breakers beyond the arch: long uneven lines of white
       const q = p.z.sub(s.bend(p.x));
       const run = fract(q.div(26).add(s.time.div(BEAT * 4)).add(sin(p.x.mul(0.021)).mul(0.5)));
-      const crest = smoothstep(0.14, 0, run).mul(smoothstep(190, 116, q)).mul(smoothstep(0.42, 0.62, noise(vec2(p.x.div(60), floor(q.div(26)).mul(0.37))).r));
+      const crest = smoothstep(0.2, 0, run).mul(smoothstep(0.93, 1, run).add(smoothstep(0, 0.03, run)).min(1)).mul(smoothstep(165, 112, q)).mul(smoothstep(0.4, 0.75, noise(vec2(p.x.div(74), q.div(120))).r));
       const torn = noise(p.xz.div(vec2(5, 2))).g;
-      const foam = smoothstep(0.35, 0.75, crest.mul(1.1).sub(torn.mul(0.35)));
+      const foam = smoothstep(0.2, 1, crest.mul(1.2).sub(torn.mul(0.45))).mul(0.55);
       return vec4(mix(vec3(0.007, 0.026, 0.034).mul(light.mul(2).add(0.5)).add(sheen.mul(f)), vec3(0.8, 0.88, 0.92).mul(light.add(0.06)), foam), 1);
     })();
     const mesh = new THREE.Mesh(g, m);

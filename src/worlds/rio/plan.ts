@@ -106,3 +106,18 @@ export function awayFromWay(x: number, z: number): number {
   }
   return best;
 }
+
+/** Hollows in the sand with candles whose light is worked out one by one. All at the edge of the lane. */
+export const HOLLOWS: readonly (readonly [number, number])[] = [[-19, 59.6], [-3, 63.3], [13, 59.5], [28, 63.4], [45.4, 54.4], [58.7, 26.5]];
+/** Smaller circles of candles and flowers along the lane, on both sides in turn. */
+export const CIRCLES: readonly (readonly [number, number])[] = [
+  [-13, 63.6], [-10.5, 59.2], [-6.5, 59.6], [1.5, 59.3], [4.5, 63.5], [8, 63.8], [17.5, 63.6], [19.5, 59.4], [23.5, 59.7], [33.5, 59.7], [35.5, 64.1], [40, 58.6], [44.8, 61.9], [50.2, 55.2],
+  [49.6, 47.8], [54.8, 46.2], [52, 39.6], [56.9, 38], [53.8, 32], [58, 33.2], [55.4, 23.6], [59.6, 19], [56.8, 15.2],
+];
+/** Sunshades with chairs beside the lane, and the carts of people who sell drinks, corn and flowers. */
+export const SHADES: readonly (readonly [number, number])[] = [[47.4, 43.5], [57.6, 44], [49.6, 34], [61.6, 37], [51.2, 25.5], [63.2, 28.5], [52.4, 17], [64.8, 16.5], [54.6, 11.4], [45, 24], [68.5, 34], [41.5, 37]];
+export const CARTS: readonly (readonly [number, number])[] = [[62.2, 21.6], [50.2, 38.9], [55.4, 4.6], [74.4, -2.6], [36.5, 55.6], [6, 55.8], [-14, 55.6], [44, -3], [84, 3]];
+/** Nobody stands inside these: x, z, metres. */
+export const KEPT_FREE: readonly (readonly [number, number, number])[] = [
+  ...HOLLOWS.map(([x, z]) => [x, z, 1.35] as const), ...CIRCLES.map(([x, z]) => [x, z, 0.8] as const), ...SHADES.map(([x, z]) => [x, z, 1.5] as const), ...CARTS.map(([x, z]) => [x, z, 1.25] as const), [KIOSK.x, KIOSK.z, 3.1],
+];

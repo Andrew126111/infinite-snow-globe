@@ -172,7 +172,7 @@ function stage(space: RioSpace): THREE.Mesh {
   const at = vec3(330, 0, 24);
   mat.positionNode = Fn(() => positionGeometry.mul(vec3(1, space.grown(at), 1)))();
   const mesh = new THREE.Mesh(m.geometry(), mat);
-  mesh.position.set(330, 0, bend(330) + 14);
+  mesh.position.set(330, 0, bend(330) + 41); // clear of the Sugarloaf behind it
   mesh.rotation.y = -1.1;
   mesh.name = 'stage';
   return mesh;
@@ -180,7 +180,7 @@ function stage(space: RioSpace): THREE.Mesh {
 
 /** Peaks from the map: name for us, x, z, height, foot radius, steepness (1 = tent, 4 = sugarloaf). */
 const PEAKS = [
-  ['Sugarloaf', 3433, -266, 392, 330, 3.4], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
+  ['Sugarloaf', 3433, -266, 392, 205, 3.6], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
   ['Sao Joao', 288, -926, 242, 520, 1.6], ['Inhanga', -12, -715, 164, 300, 1.7], ['Cabritos', -1250, -1039, 372, 760, 1.6], ['Cantagalo', -1724, 2, 200, 460, 1.5], ['Pavao', -2125, 108, 160, 520, 1.4], ['Dona Marta', 403, -3111, 364, 900, 1.5], ['Corcovado', -2900, -3300, 710, 1500, 1.4],
 ] as const;
 
@@ -217,7 +217,7 @@ function hills(space: RioSpace): THREE.Mesh {
     const town = exp(p.y.div(-90)).mul(0.22).add(0.055);
     // the Sugarloaf is lit from the ground on this night
     const show = smoothstep(3000, 3150, p.x).mul(smoothstep(-300, -40, normalWorld.x.mul(-300)).mul(0.6).add(0.35));
-    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(0.55)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
+    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(0.95)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
   })();
   const mesh = new THREE.Mesh(m.geometry(), mat);
   mesh.frustumCulled = false;
@@ -259,10 +259,12 @@ async function fleet(space: RioSpace, dots: (x: number, y: number, z: number, si
   }
   // tenders, sailing boats and schooners with guests, and their lamps
   const random = rng(12);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 86; i++) {
     if (i % 12 === 0) await breathe();
-    const x = -420 + random() * 1100, z = 170 + random() * 210 + bend(x) * 0.7, l = 4 + random() * 9;
-    if (Math.hypot(x + 50, z - 200) < 34) continue;
+    // half of them close in, below you as you arrive
+    const close = i >= 46;
+    const x = close ? -170 + random() * 330 : -420 + random() * 1100, z = close ? 128 + random() * 150 : 170 + random() * 210 + bend(x) * 0.7, l = close ? 3 + random() * 5 : 4 + random() * 9;
+    if (Math.abs(x + 27 + z * 0.12) < 15) continue;
     // a hull with a bow, a deck, a cabin with lit windows, a wheelhouse, a rail
     const w = l * 0.23, h = 0.9 + l * 0.07, way = random() < 0.5 ? 1 : -1;
     const ring = [[-1, 0.8, 1], [-0.3, 1, 0.92], [0.45, 0.86, 1], [0.8, 0.45, 1.15], [1, 0.02, 1.3]] as const;
@@ -278,6 +280,9 @@ async function fleet(space: RioSpace, dots: (x: number, y: number, z: number, si
     for (let q = c0 + 0.4; q < c1 - 0.9; q += 1.15) for (const s of [1, -1]) if (random() < 0.8) m.box(rows, q, h + 0.55, z + s * w * 0.71 - 0.02, q + 0.75, h + 1.1, z + s * w * 0.71 + 0.02);
     if (random() < 0.5) m.box(white, x, h, z - 0.06, x + 0.12, 9 + l, z + 0.06, 'b').bar(dark, [x, 9 + l, z], [x + way * l, h + 0.6, z], 0.04).bar(dark, [x, 9 + l, z], [x - way * l, h + 0.6, z], 0.04);
     dots(x, 10 + l, z, 1, [1, 0.9, 0.75]);
+    // a string of bulbs over the deck, and the lights again as a broken streak on the water towards you
+    if (i % 3) for (let q = 0; q < 7; q++) dots(x + way * l * (q / 3.5 - 0.9), h + 3 + Math.sin((q / 6) * 3.14) * 1.4, z, 0.36, [1, 0.7, 0.36]);
+    for (let q = 1; q < 6; q++) dots(x + (random() - 0.5) * 0.7, 0.25, z + w + q * (1.3 + q * 0.35), 0.8 - q * 0.09, [0.5 / q, 0.34 / q, 0.17 / q]);
     dots(x - l * 0.7, 2.6, z, 0.9, random() < 0.5 ? [1, 0.6, 0.25] : [0.4, 1, 0.5]);
   }
   const mat = space.painted();

@@ -16,7 +16,8 @@ export class Throng {
   /** how high somebody without delay jumps now, and a little earlier */
   readonly jump = uniform(0);
   readonly jumpLate = uniform(0);
-  private readonly parts: { mesh: THREE.Mesh; all: number }[] = [];
+  /** strips of the beach, so that what lies behind you is not drawn */
+  readonly parts: { mesh: THREE.Mesh; all: number; middle: THREE.Vector3; size: number }[] = [];
 
   async build(space: RioSpace, close: number, beyond: number, breathe: () => Promise<void>): Promise<this> {
     this.mesh.name = 'throng';
@@ -61,12 +62,11 @@ export class Throng {
       // thickest at the water, then the open sand, some on the promenade and the avenue
       const q = u < 0.42 ? 46 + random() * 30 : u < 0.88 ? 10 + random() * 40 : -30 + random() * 36;
       const z = q + bend(x), d = awayFromWay(x, z);
-      if (d < 11.5 || (full ? random() > Math.exp((14 - d) / 24) : Math.hypot(Math.max(0, -34 - x, x - 66), Math.max(0, 14 - z)) < 24) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
+      if (d < 11 || (full ? random() > Math.exp((14 - d) / 24) : Math.hypot(Math.max(0, -34 - x, x - 66), Math.max(0, 14 - z)) < 24) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
       const g = groundAt(x, z);
       place.set([x, g, z, (random() - 0.5) * 1.7 + (random() < 0.1 ? 3 : 0)], n++ * 4);
     }
-    const g = m.geometry();
-    g.setAttribute('place', new THREE.InstancedBufferAttribute(place.subarray(0, n * 4), 4));
+    const body = m.geometry();
     const at = attribute('place', 'vec4'), tag = attribute('tag', 'vec4');
     const mat = new THREE.MeshBasicNodeMaterial();
     const paint = varyingProperty('vec3', 'vThrong');
@@ -107,10 +107,23 @@ export class Throng {
       return vec3(q.x.mul(c).add(q.z.mul(s)), q.y.add(hop), q.z.mul(c).sub(q.x.mul(s))).mul(up).add(at.xyz);
     })();
     mat.colorNode = vec4(paint.mul(space.light(positionWorld, normalWorld).add(vec3(0.12, 0.13, 0.145))), 1);
-    const mesh = new THREE.Mesh(g, mat);
-    mesh.frustumCulled = false;
-    this.mesh.add(mesh);
-    this.parts.push({ mesh, all: n });
+    const wide = full ? 34 : 60;
+    const strips = new Map<number, number[]>();
+    for (let i = 0; i < n; i++) {
+      const k = Math.floor(place[i * 4]! / wide);
+      strips.set(k, [...(strips.get(k) ?? []), i]);
+    }
+    for (const [k, who] of strips) {
+      const g = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(body.attributes)) g.setAttribute(name, a);
+      g.setIndex(body.index);
+      g.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(who.flatMap((i) => [...place.subarray(i * 4, i * 4 + 4)])), 4));
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.frustumCulled = false; // placed in the shader
+      this.mesh.add(mesh);
+      const x = (k + 0.5) * wide;
+      this.parts.push({ mesh, all: who.length, middle: new THREE.Vector3(x, 3, 22 + bend(x)), size: Math.hypot(wide / 2, 56) });
+    }
   }
   /** Draws only a share of them: a globe on a table needs fewer. */
   show(share: number): void {

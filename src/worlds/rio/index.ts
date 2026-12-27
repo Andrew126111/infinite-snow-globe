@@ -6,6 +6,7 @@ import { AssetScope, disposeTree } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { countAt } from '../../places';
 import { nightAmbience } from '../city';
+import type { Person } from '../crowd/cast';
 import { Crowd, type CrowdOptions } from '../crowd/crowd';
 import type { EgyptSpace } from '../egypt/space';
 import { redUmbrella } from '../egypt/umbrella';
@@ -15,7 +16,7 @@ import { Signs } from '../street/sign';
 import type { StreetSpace } from '../street/space';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { Drift } from './air';
-import { BEAT, bend, BERTH, DOME, EDGE, GLASS, groundAt, jumpAt, KIOSK, PROMENADE, RISEN, risen, SETTLE, WATERLINE, WAVES } from './plan';
+import { BEAT, bend, BERTH, DOME, EDGE, GLASS, groundAt, jumpAt, KEPT_FREE, KIOSK, PROMENADE, RISEN, risen, SETTLE, WATERLINE, WAVES } from './plan';
 import { Sea } from './sea';
 import { ground, openCoconut, Small, standing } from './shore';
 import { PICTURE, RioSpace } from './space';
@@ -29,29 +30,30 @@ const REST = { from: 0.6, to: 0.72 } as const;
 const EYE = 1.68;
 const eye = (x: number, z: number): [number, number, number] => [x, groundAt(x, z) + EYE, z];
 const sea = [40, 300] as const;
-/** Who stands where, and from when to when they are drawn. Nobody within six metres of your way. */
+const bar = [KIOSK.x, KIOSK.z] as const;
+/** the lane up the beach runs a little askew; so do the people along it */
+const lane = -0.2;
+/** Who stands where, and from when to when they are drawn. Nobody closer than two and a half metres to your eyes. */
 export const PARTY: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; jumps: boolean }[] = [
   // in the shallows, jumping the waves
-  { from: 0.08, to: 0.69, jumps: true, o: { seed: 51, count: 220, phones: 0.06, areas: [
-    { centre: [21, 70.6], size: [78, 5], facing: sea, weight: 2.6 }, { centre: [64, 70], size: [26, 8], facing: sea, weight: 1.6 },
-    { centre: [68, 60], size: [22, 11], facing: sea, weight: 1.7 }, { centre: [-52, 68], size: [28, 12], facing: sea, weight: 0.25 },
-  ] } },
-  // on the wet sand behind you, between you and the town
-  { from: 0.06, to: 0.72, jumps: true, o: { seed: 52, count: 220, phones: 0.2, areas: [
-    { centre: [-6, 51.5], size: [62, 7.5], facing: sea, weight: 2.4 }, { centre: [31, 50.5], size: [15, 7], facing: sea, weight: 2.4 }, { centre: [-50, 56], size: [26, 14], facing: sea, weight: 1 },
-    { centre: [0, 40], size: [80, 13], facing: sea, weight: 0.55 },
+  { from: 0.06, to: 0.62, jumps: true, o: { seed: 51, count: 120, phones: 0.06, areas: [{ centre: [2, 68.8], size: [42, 7], facing: sea }] } },
+  { from: 0.08, to: 0.74, jumps: true, o: { seed: 56, count: 150, phones: 0.06, areas: [{ centre: [42, 69], size: [36, 8], facing: sea }, { centre: [61, 58.5], size: [15, 12], facing: sea, weight: 1.4 }] } },
+  // on the wet sand between you and the town
+  { from: 0.06, to: 0.6, jumps: true, o: { seed: 52, count: 125, phones: 0.16, areas: [{ centre: [-6, 54.2], size: [32, 5.4], facing: sea, weight: 2 }, { centre: [-6, 47], size: [36, 8], facing: sea, weight: 0.7 }] } },
+  { from: 0.1, to: 0.72, jumps: true, o: { seed: 57, count: 135, phones: 0.16, areas: [{ centre: [24, 54.2], size: [28, 5.4], facing: sea, weight: 2 }, { centre: [27, 47], size: [30, 8], facing: sea, weight: 0.8 }] } },
+  // who walks along the water, past you
+  { from: 0.1, to: 0.66, jumps: false, o: { seed: 58, count: 44, phones: 0.05, paths: [
+    { points: [[-42, 57.9], [33, 58], [39, 54.5], [43, 46]], width: 1.5, weight: 1 }, { points: [[-12, 65], [38, 65.2], [56, 66]], width: 0.75, weight: 1 },
   ] } },
   // up the beach, on both sides of the lane they leave you
-  { from: 0.44, to: 1, jumps: true, o: { seed: 53, count: 220, phones: 0.2, areas: [
-    { centre: [38, 36], size: [17, 17], facing: sea, weight: 1.8 }, { centre: [43, 18], size: [18, 15], facing: sea, weight: 1.5 }, { centre: [72, 39], size: [18, 20], facing: sea, weight: 1.8 }, { centre: [77, 20], size: [20, 14], facing: sea, weight: 1.8 }, { centre: [98, 34], size: [24, 26], facing: sea, weight: 0.5 },
+  { from: 0.44, to: 0.9, jumps: true, o: { seed: 53, count: 170, phones: 0.18, areas: [{ centre: [48.6, 30], size: [7.4, 40], turn: lane, facing: sea, weight: 1.6 }, { centre: [39, 32], size: [11, 32], turn: lane, facing: sea, weight: 0.7 }] } },
+  { from: 0.44, to: 1, jumps: true, o: { seed: 55, count: 170, phones: 0.18, areas: [{ centre: [63.2, 31.5], size: [7.4, 38], turn: lane, facing: sea, weight: 1.6 }, { centre: [73, 31], size: [11, 34], turn: lane, facing: sea, weight: 0.7 }] } },
+  // the promenade: a circle of dancers, the queue at the counter, the stream along the kerb
+  { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 170, phones: 0.14, areas: [
+    { centre: [47.4, 2.2], size: [17, 12], facing: [48, 2], weight: 1.2 }, { centre: [61, -6.6], size: [22, 3.4], facing: [61, 10], weight: 1.3 }, { centre: [32, 1], size: [12, 12], facing: sea, weight: 0.6 },
   ] } },
-  { from: 0.5, to: 0.93, jumps: true, o: { seed: 55, count: 170, phones: 0.15, areas: [
-    { centre: [43.5, 34], size: [8, 20], facing: sea, weight: 2 }, { centre: [64.5, 32], size: [5, 26], facing: sea, weight: 2 }, { centre: [49, 15], size: [7, 13], facing: sea, weight: 1.6 }, { centre: [69.5, 18], size: [6, 14], facing: sea, weight: 1.6 },
-    { centre: [60, 50], size: [6, 8], facing: sea, weight: 1.2 },
-  ] } },
-  // the promenade
-  { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 160, phones: 0.25, paths: [{ points: [[-60, -10], [140, -10], [140, -13.4], [-60, -13.4]], width: 1.5, closed: true, weight: 1 }], areas: [
-    { centre: [36, 1], size: [36, 12], facing: sea, weight: 1.4 }, { centre: [92, 1], size: [30, 12], facing: sea, weight: 1.4 }, { centre: [66, -9.4], size: [26, 3], facing: sea, weight: 1.3 },
+  { from: 0.62, to: 1, jumps: false, o: { seed: 59, count: 200, phones: 0.14, paths: [{ points: [[-20, -11], [140, -11], [140, -14.4], [-20, -14.4]], width: 2.2, closed: true, weight: 0.8 }], areas: [
+    { centre: [67, 9.6], size: [9, 3.6], facing: bar, weight: 2.4 }, { centre: [73.6, 3.4], size: [5, 11], facing: bar, weight: 2 }, { centre: [86, 1.5], size: [18, 12], facing: sea },
   ] } },
 ];
 /** clothes of this night: white, broken white, linen, and now and then yellow for money, pink for love, red for passion */
@@ -85,8 +87,8 @@ export class RioWorld implements World {
     { t: 0.62, pos: eye(42, 60), look: [92, 4, 74], fov: 58 },
     { t: 0.68, pos: eye(50.5, 51), look: [84, 4, 36], fov: 57 },
     { t: 0.74, pos: eye(55, 36), look: [66, 6, -4], fov: 57 },
-    { t: 0.82, pos: [59.5, 4.8, 11], look: [66, 4.6, -10], fov: 56 },
-    { t: 0.87, pos: eye(62.4, 0.5), look: [67, 4.7, 1], fov: 55 },
+    { t: 0.82, pos: [59.5, 5.5, 11], look: [65, 3.7, -8], fov: 58 },
+    { t: 0.87, pos: [62.4, 5.3, 0.5], look: [67, 4.5, 1], fov: 56 },
     { t: 0.93, pos: [65.6, PROMENADE + 1.6, 0.3], look: [67, PROMENADE + 1.3, 3], fov: 50 },
     { t: 1, pos: [KIOSK.x, KIOSK.high + GLASS * STAND + 0.055, BERTH.z - 0.46], look: [KIOSK.x, KIOSK.high + GLASS * STAND + 0.005, BERTH.z], fov: 38 },
   ]);
@@ -111,7 +113,8 @@ export class RioWorld implements World {
   private drift!: Drift;
   private plate!: THREE.Mesh;
   private signs: Signs | null = null;
-  private readonly crowds: { crowd: Crowd; from: number; to: number; jumps: boolean; feet: Float32Array }[] = [];
+  private readonly crowds: { crowd: Crowd; from: number; to: number; jumps: boolean; feet: Float32Array; middle: THREE.Vector3; size: number }[] = [];
+  private readonly ahead = new THREE.Vector3();
   private clock = -99;
   private rest = -1;
   private wave = 0;
@@ -138,7 +141,7 @@ export class RioWorld implements World {
     await ctx.breathe();
     const things = await standing(space, ctx.breathe);
     await ctx.breathe();
-    this.throng = await new Throng().build(space, low ? 1100 : 1950, low ? 2600 : level === 'medium' ? 5000 : 11000, ctx.breathe);
+    this.throng = await new Throng().build(space, low ? 1000 : 1900, low ? 2600 : level === 'medium' ? 5600 : 11000, ctx.breathe);
     await ctx.breathe();
     this.sea = new Sea(space, low);
     await ctx.breathe();
@@ -213,13 +216,19 @@ export class RioWorld implements World {
 
   /** The people near the way, thick on both sides. Nobody within six metres of it. */
   private async gather(ctx: WorldContext): Promise<void> {
+    const low = ctx.gpu.level === 'low';
     const common: Pick<CrowdOptions, 'outfit' | 'ground' | 'level' | 'lighting' | 'calm' | 'breathe' | 'sparklers' | 'hoods' | 'colours' | 'trousers' | 'barefoot'> = {
       outfit: 'warm', ground: groundAt, level: ctx.gpu.level, calm: ctx.reducedMotion, breathe: ctx.breathe, sparklers: 0.05, hoods: 0.02, colours: WHITES, trousers: LEGS, barefoot: 0.8,
       lighting: { lightsNode: this.space.lightsNode, light: ({ albedo }) => this.space.onPeople(albedo) },
     };
     for (const { o, from, to, jumps } of PARTY) {
-      const crowd = await Crowd.create({ ...common, ...o });
-      this.crowds.push({ crowd, from, to, jumps, feet: Float32Array.from(crowd.people, (p) => p.ground) });
+      const crowd = await Crowd.create({ ...common, ...o, count: Math.round(o.count * (low ? 0.4 : 1)) });
+      settle(crowd.people);
+      // the ball around them, to know when none of them can be seen
+      const middle = new THREE.Vector3(), xs = crowd.people.map((p) => p.x), zs = crowd.people.map((p) => p.z);
+      middle.set((Math.min(...xs) + Math.max(...xs)) / 2, 2.5, (Math.min(...zs) + Math.max(...zs)) / 2);
+      const size = o.paths ? 1e4 : 1.5 + Math.max(...crowd.people.map((p) => Math.hypot(p.x - middle.x, p.z - middle.z)));
+      this.crowds.push({ crowd, from, to, jumps, feet: Float32Array.from(crowd.people, (p) => p.ground), middle, size });
       this.near.add(crowd.group);
       await ctx.breathe();
     }
@@ -272,6 +281,7 @@ export class RioWorld implements World {
     this.plate.visible = p < 0.9;
     this.near.visible = inside;
     this.throng.show(p < 0.5 ? 0.45 : 1);
+    for (const o of this.throng.parts) o.mesh.visible = !inside || photo || this.inSight(f, o.middle, o.size);
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.03, 0.13, f.t));
     this.giant.mesh.position.copy(photo ? this.probe : f.pose.pos);
     this.small.update(f.simDt, f.time, f.calm);
@@ -291,7 +301,7 @@ export class RioWorld implements World {
     this.drift.update(f.simDt, f.pose.pos, f.storm);
     this.signs?.update(f.simDt, f.t > 0.02 ? new THREE.Vector3(0, 0, 40) : null);
     for (const c of this.crowds) {
-      c.crowd.group.visible = !photo && f.t >= c.from && f.t <= c.to;
+      c.crowd.group.visible = !photo && f.t >= c.from && f.t <= c.to && this.inSight(f, c.middle, c.size);
       if (!c.crowd.group.visible) continue;
       if (c.jumps) c.crowd.people.forEach((q, i) => { q.ground = c.feet[i]! + jumpAt(this.clock, q.r[2]!) * soft * (0.55 + 0.6 * q.r[1]!); });
       c.crowd.calm = f.calm;
@@ -345,6 +355,14 @@ export class RioWorld implements World {
     attention.weight = f.dt > 0 ? damp(attention.weight, want, 2.2, f.dt) : want;
     if (want === 0 && attention.weight < 0.002) attention.weight = 0;
     return edge;
+  }
+
+  /** Whether a ball may be in the picture. Generous: also right for very wide windows. */
+  private inSight(f: FrameInfo, middle: THREE.Vector3, size: number): boolean {
+    const to = this.ahead.copy(middle).sub(f.pose.pos), far = to.length();
+    if (far < size) return true;
+    const along = to.dot(forward.set(0, 0, -1).applyQuaternion(f.pose.quat)) / far;
+    return Math.acos(clamp(along, -1, 1)) - Math.asin(size / far) < 1.08;
   }
 
   // ------------------------------------------------------------------ touch
@@ -405,6 +423,21 @@ export class RioWorld implements World {
     this.space.dispose();
     disposeTree(this.scene);
     this.scope.dispose();
+  }
+}
+
+const forward = new THREE.Vector3();
+
+/** Children between the grown-ups, and nobody in the candles, under a sunshade or behind a cart. */
+export function settle(people: readonly Person[]): void {
+  for (const p of people) {
+    if (p.r[4]! < 0.11 && p.holds !== 'phone' && !p.lane) p.scale *= 0.58 + p.r[3]! * 0.2;
+    if (p.lane) continue;
+    for (const [x, z, r] of KEPT_FREE) {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < r) [p.x, p.z] = d > 0.01 ? [x + ((p.x - x) / d) * r, z + ((p.z - z) / d) * r] : [x + r, z];
+    }
+    p.ground = groundAt(p.x, p.z);
   }
 }
 
