@@ -148,7 +148,7 @@ export class Snowfall {
     const inHouse = step(p.x, HOUSE.front + 0.05).mul(step(HOUSE.back - 0.1, p.x)).mul(step(abs(p.z), 4.3)).mul(step(p.y, roof));
     const away = length(p.sub(cameraPosition));
     m.positionNode = p;
-    m.scaleNode = vec2(own.mul(0.012).add(0.011).mul(mix(float(1.7), float(1), close)).mul(inHouse.oneMinus()).mul(smoothstep(0.35, 0.9, away)));
+    m.scaleNode = vec2(own.mul(0.012).add(0.011).mul(this.whirl.y.mul(0.55).add(1)).mul(mix(float(1.7), float(1), close)).mul(inHouse.oneMinus()).mul(smoothstep(0.35, 0.9, away)));
     const look = varying(vec4(p, own));
     m.colorNode = Fn(() => {
       const light = space.outdoor(look.xyz, vec3(0, 0.6, 0), vec3(0.95)).mul(1.5).add(0.02);
@@ -167,7 +167,8 @@ export class Snowfall {
     const wind = 0.3 + storm * 3.2;
     this.fall.add(new THREE.Vector3(-0.5 * wind, -(0.85 + storm * 0.7), 0.42 * wind).multiplyScalar(dt * still));
     this.offset.value.copy(this.fall);
-    this.centre.value.copy(camera);
+    // indoors it falls in front of the windows, not round your head
+    this.centre.value.copy(camera).setX(camera.x < HOUSE.front ? HOUSE.front + 8.4 : camera.x);
   }
 }
 

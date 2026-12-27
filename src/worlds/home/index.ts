@@ -187,7 +187,7 @@ export class HomeWorld implements World {
 
   /** The words of a made globe, on wires across the street, facing you as you come down. */
   private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 6.4, -0.4);
+    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 9.3, 3);
     const g = this.signs.group;
     g.position.set(0, 0.2, 3);
     this.signs.onCrumble = (at) => this.cue?.('letters', at.clone().applyMatrix4(g.matrixWorld), 1);

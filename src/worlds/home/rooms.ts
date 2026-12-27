@@ -451,6 +451,20 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     frame(w, -14.55, G + 1.62, 0, 0.3, 0.42, OAK, 0.02, { c: 0x5f7a82, rough: 0.9, kind: 'cloth' });
   });
   await breathe();
+  // the bare corner by the passage: a slate with chalk drawings, a basket of logs, a broom, a step stool, a string of paper stars
+  w.group(B, G, -0.45, Math.PI / 2, () => {
+    frame(w, 0, 1.42, 0, 0.72, 0.52, OAK, -0.012, { c: 0x23302a, rough: 0.95 });
+    const chalk: Paint = { c: 0xd8d4c8, rough: 1 };
+    w.add(new THREE.TorusGeometry(0.1, 0.004, 4, 30), chalk, -0.16, 1.45, 0.008).box(chalk, 0.13, 0.02, 0.002, -0.16, 1.335, 0.008);
+    for (let i = 0; i < 9; i++) w.ball(chalk, 0.005, -0.16 + (q() - 0.5) * 0.12, 1.45 + (q() - 0.5) * 0.12, 0.008, [1, 1, 0.3], 5);
+    for (let i = 0; i < 4; i++) w.ball(chalk, 0.017, 0.06 + i * 0.075, 1.45 - (i % 2) * 0.03, 0.008, [1, 1, 0.15], 8).bar(chalk, [0.06 + i * 0.075, 1.43 - (i % 2) * 0.03, 0.008], [0.06 + i * 0.075, 1.34, 0.008], 0.004, 0.004, 4);
+    w.turned({ c: 0x8a6a42, rough: 1, kind: 'knit' }, [[0.2, 0], [0.25, 0.12], [0.24, 0.3], [0.225, 0.3], [0.2, 0.06]], 0.24, 0, 0.27, 24);
+    for (let i = 0; i < 8; i++) w.bar({ c: i % 2 ? 0x6a4a30 : 0x54402e, rough: 1, kind: 'wood' }, [0.12 + (i % 4) * 0.08, 0.1 + i * 0.03, 0.12 + (i % 3) * 0.08], [0.14 + (i % 4) * 0.08, 0.3 + i * 0.022, 0.32 + (i % 3) * 0.05], 0.036, 0.034, 9);
+    w.bar(OAK, [-0.5, 0.2, 0.12], [-0.42, 1.5, 0.03], 0.013).sheet({ c: 0xb8965a, rough: 1, kind: 'cloth' }, 8, 4, (u, v) => [-0.5 + (u - 0.5) * (0.12 + (1 - v) * 0.16), v * 0.24, 0.14 + 0.02 * Math.sin(u * 20)]);
+    w.box(OAK, 0.34, 0.03, 0.22, -0.18, 0.24, 0.2, undefined, 0.008).box(OAK, 0.03, 0.23, 0.2, -0.32, 0.115, 0.2).box(OAK, 0.03, 0.23, 0.2, -0.04, 0.115, 0.2);
+    for (let i = 0; i < 8; i++) { const x = -0.62 + i * 0.18, y = 2.12 - 0.12 * Math.sin((i / 7) * Math.PI); for (let j = 0; j < 3; j++) w.box({ c: i % 2 ? 0xd0a03c : 0xe9e2d0, rough: 0.8 }, 0.02, 0.12, 0.004, x, y, 0.03, [0, 0, (j * Math.PI) / 3]); }
+  });
+  await breathe();
   // back door frame and the bin bag waiting beside it
   const DZ = 2.5;
   for (const z of [DZ - 0.42, DZ + 0.42]) w.span({ c: 0xcfc8ba, rough: 0.5 }, [B, G, z - 0.05], [B + 0.03, G + 2.1, z + 0.05]);
