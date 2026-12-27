@@ -34,17 +34,17 @@ export interface Relative {
 const E = Math.PI / 2;
 /** Everybody who is up. The chair on the near side of the table is empty: it is yours. */
 export const FAMILY: readonly Relative[] = [
-  { room: 'hall', x: -12.95, z: -2.62, yaw: E - 0.12, scale: 0.97, doing: 'welcome', woman: true, long: true, hem: 0.3, top: 0x9c3526, legs: 0x2b3140, hair: 0x3d2a1c, skin: 0xd9a47e, hat: 1 },
+  { room: 'hall', x: -12.95, z: -2.62, yaw: E - 0.12, scale: 0.97, doing: 'welcome', woman: true, long: true, hem: 0.3, top: 0x9c3526, legs: 0x2b3140, hair: 0x3d2a1c, skin: 0xd9a47e, hat: 0 },
   { room: 'hall', x: -13.3, z: -1.95, yaw: E - 0.2, scale: 0.66, doing: 'cheer', hem: 0.24, top: 0xc99a35, legs: 0x3a4a5c, hair: 0x2a1d15, skin: 0xd9a47e, hat: 3 },
   { room: 'living', x: -10.36, z: 2.12, yaw: E + 0.25, scale: 1.0, doing: 'wave', hem: 0.24, top: 0x2f5a50, legs: 0x3a3128, hair: 0x1c1512, skin: 0xa87150, beard: 0.7 },
-  { room: 'living', x: -12.42, z: 3.2, yaw: Math.PI + 0.12, scale: 0.98, seat: 0.5, doing: 'cuddle', woman: true, long: true, hem: 0.26, top: 0xd2c2a0, legs: 0x3a4a5c, hair: 0x14100e, skin: 0xa87150 },
+  { room: 'living', x: -12.42, z: 3.2, yaw: Math.PI + 0.12, scale: 0.98, seat: 0.5, doing: 'cuddle', woman: true, long: true, hem: 0.26, top: 0x54687a, legs: 0x3a4a5c, hair: 0x14100e, skin: 0xa87150 },
   { room: 'living', x: -12.0, z: 3.17, yaw: Math.PI + 0.1, scale: 0.66, seat: 0.5, doing: 'lean', hem: 0.24, top: 0xa8402f, legs: 0x4a4650, hair: 0x14100e, skin: 0xa87150, hat: 4 },
-  { room: 'kitchen', x: -17.52, z: 1.72, yaw: E - 0.1, scale: 1.0, seat: 0.47, doing: 'toast', hem: 0.27, top: 0x4c5a48, legs: 0x332c26, hair: 0x8a8580, skin: 0xe6bc9c, beard: 0.95, hat: 0, glass: true, style: STYLE.open },
+  { room: 'kitchen', x: -17.52, z: 1.72, yaw: E - 0.1, scale: 1.0, seat: 0.47, doing: 'toast', hem: 0.27, top: 0x4c5a48, legs: 0x332c26, hair: 0x6a6560, skin: 0xe6bc9c, beard: 0.95, hat: 0, glass: true, style: STYLE.open },
   { room: 'kitchen', x: -16.8, z: 2.42, yaw: Math.PI - 0.15, scale: 0.68, seat: 0.47, doing: 'cheer', woman: true, long: true, hem: 0.3, top: 0xc07a8a, legs: 0x34568a, hair: 0x85633d, skin: 0xe6bc9c, hat: 2 },
   { room: 'kitchen', x: -17.3, z: 2.72, yaw: Math.PI - 0.6, scale: 1.02, doing: 'toast', hem: 0.24, top: 0x34506e, legs: 0x2a2826, hair: 0x4a2417, skin: 0xe6bc9c, beard: 0.5, hat: 3, glass: true },
   { room: 'kitchen', x: -16.4, z: 2.72, yaw: Math.PI + 0.1, scale: 0.95, doing: 'toast', woman: true, long: true, hem: 0.85, top: 0x7c2338, legs: 0x201c1c, hair: 0x1c1512, skin: 0xc68c65, hat: 4, glass: true },
-  { room: 'kitchen', x: -15.94, z: 2.42, yaw: Math.PI + 0.2, scale: 0.92, seat: 0.47, doing: 'toast', woman: true, hem: 0.32, top: 0x6f7f9a, legs: 0x3a3540, hair: 0xb0aca4, skin: 0xe6bc9c, hat: 1, glass: true, style: STYLE.buttoned },
-  { room: 'kitchen', x: -15.42, z: 2.74, yaw: Math.PI + 0.62, scale: 1.0, doing: 'toast', hem: 0.24, top: 0xb98a3a, legs: 0x2b3140, hair: 0x14100e, skin: 0x8a583c, hat: 2, glass: true },
+  { room: 'kitchen', x: -15.94, z: 2.42, yaw: Math.PI + 0.2, scale: 0.92, seat: 0.47, doing: 'toast', woman: true, hem: 0.32, top: 0x6f7f9a, legs: 0x3a3540, hair: 0x7a756e, long: true, skin: 0xe6bc9c, hat: 1, glass: true, style: STYLE.buttoned },
+  { room: 'kitchen', x: -18.02, z: 2.42, yaw: E + 0.35, scale: 1.0, doing: 'toast', hem: 0.24, top: 0xb98a3a, legs: 0x2b3140, hair: 0x14100e, skin: 0x8a583c, hat: 2, glass: true },
 ];
 
 const HAND = [-BODY.shoulderX + 0.004, 0.79, 0.05] as const;
@@ -109,24 +109,25 @@ export function holdPose(p: Relative, i: number, time: number, joy: number, calm
   reach(pose.handL, 1, rest[0], rest[1] + breath, rest[2]);
   reach(pose.handR, -1, rest[0], rest[1] + breath, rest[2]);
   if (p.doing === 'toast') {
-    reach(pose.handR, -1, 0.15 + 0.05 * Math.sin(own), lerp(1.36, 1.6, joy) + breath + beat * 0.05, 0.36);
+    reach(pose.handR, -1, 0.35 + 0.04 * Math.sin(own), lerp(1.36, 1.62, joy) + breath + beat * 0.05, 0.3);
     if (i % 3 === 0) reach(pose.handL, 1, 0.3, 1.3 + 0.25 * joy, 0.2);
   } else if (p.doing === 'cheer') {
     const up = 0.35 + 0.65 * joy;
-    for (const [hand, s] of [[pose.handL, 1], [pose.handR, -1]] as const) reach(hand, s, 0.24, lerp(1.1, 1.76, up) + beat * 0.07, 0.16);
+    for (const [hand, s] of [[pose.handL, 1], [pose.handR, -1]] as const) reach(hand, s, 0.4, lerp(1.1, 1.74, up) + beat * 0.07, 0.16);
   } else if (p.doing === 'welcome') {
-    reach(pose.handL, 1, lerp(0.3, 0.42, joy), 1.16 + 0.03 * Math.sin(time * 1.1), 0.34);
-    reach(pose.handR, -1, 0.34, lerp(1.0, 1.5, joy) + beat * 0.05, 0.24);
+    // one arm open towards the room, the other hand waves you in
+    reach(pose.handL, 1, 0.42, 1.02 + 0.02 * Math.sin(time * 1.1), 0.22);
+    reach(pose.handR, -1, 0.42 + 0.05 * Math.sin(time * 5 * slow), lerp(1.1, 1.62, joy), 0.17);
   } else if (p.doing === 'wave') {
-    reach(pose.handR, -1, 0.3 + 0.08 * Math.sin(time * 6 * slow), 1.68, 0.16);
+    reach(pose.handR, -1, 0.42 + 0.07 * Math.sin(time * 6 * slow), 1.68, 0.16);
   } else if (p.doing === 'cuddle') {
-    reach(pose.handL, 1, 0.4, 1.17, 0.12);
-    reach(pose.handR, -1, 0.02, 1.02 + breath, 0.28);
-    pose.chestRoll = -0.09;
-    pose.headYaw = 0.35 + 0.15 * turn;
+    reach(pose.handR, -1, 0.44, 1.14, 0.1);
+    reach(pose.handL, 1, 0.04, 1.03 + breath, 0.28);
+    pose.chestRoll = 0.08;
+    pose.headYaw = -0.35 + 0.15 * turn;
     pose.headPitch = -0.2;
   } else {
-    pose.chestRoll = 0.16;
+    pose.chestRoll = -0.15;
     pose.headYaw = turn * 0.6;
   }
   return pose;

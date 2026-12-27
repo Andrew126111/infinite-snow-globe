@@ -54,7 +54,7 @@ export function lampsAndRooms(low: boolean): { lamps: Lamps; rooms: Rooms } {
     landing: lamp(-15.6, TOP - 0.55, -2.5, 4, 8, warm, 0),
     living: lamp(-13.55, G + 1.62, 3.3, 6.4, 9, warm, 0.24),
     tree: lamp(-10.75, G + 1.1, 2.95, 1.7, 4.5, [1, 0.5, 0.2], 0),
-    telly: lamp(-12.6, G + 0.95, 3.1, 0.7, 4.5, [0.4, 0.58, 1], 0),
+    telly: lamp(-13.2, G + 0.9, 1.35, 0.8, 4.5, [0.4, 0.58, 1], 0),
     kitchen: lamp(-16.4, G + 1.72, 1.5, 5.2, 8, [1, 0.66, 0.36], 0.22),
     desk: lamp(-10.05, U + 1.12, 2.02, 3.1, 8, warm, 0.13),
     outside: lamp(-8.6, U + 1.9, 1.3, 0, 9, [1, 0.72, 0.45], 0),

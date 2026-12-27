@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, Fn, abs, attribute, cameraPosition, cross, dot, float, floor, hash, max, mix, normalWorld, normalize, positionWorld, sin, smoothstep, step, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, abs, attribute, cameraPosition, cross, dot, float, floor, hash, length, max, mix, normalWorld, normalize, positionWorld, sin, smoothstep, step, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { maple, spruce } from '../kingston/furniture';
 import { Maker, type Paint } from './maker';

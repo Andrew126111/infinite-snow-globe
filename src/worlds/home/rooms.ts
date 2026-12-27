@@ -240,7 +240,7 @@ export async function rooms(space: HomeSpace, scope: AssetScope, set: Rooms, glo
     const y = 0.105 + 0.075 * Math.min(1, knees) * Math.min(1, w / 0.16) - over * 0.96;
     return [x, y + 0.006 * Math.sin(u * 31 + v * 6), 0.08 - Math.min(w, deep) - 0.03 * Math.min(1, over * 9) - 0.022 * Math.sin(u * 26) * Math.min(1, over * 5)];
   };
-  b.sheet({ c: 0xb9a47c, rough: 1, kind: 'knit' }, 70, 44, lap);
+  b.sheet({ c: 0x8f7d5c, rough: 1, kind: 'knit' }, 70, 44, lap);
   await breathe();
   for (const o of [0.08, 0.86, 0.94]) b.sheet({ c: 0x8c3a2c, rough: 1, kind: 'knit' }, 70, 1, (u, v) => { const [x, y, z] = lap(u, o + (v - 0.5) * 0.035); return [x, y + 0.003, z - 0.004]; });
   const blanket = await b.build(skins.living, 'blanket');

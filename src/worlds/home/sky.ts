@@ -26,7 +26,7 @@ export function sky(space: HomeSpace): THREE.Mesh {
       const soft = 0.0012 + far * 0.0012;
       const under = (top: N): N => smoothstep(soft, -soft, y.sub(top));
       const body = under(float(0)).toVar();
-      const snowy = smoothstep(-0.02, 0, y).mul(body).toVar();
+      const snowy = smoothstep(-0.02, 0, y).mul(0.5).add(0.5).mul(body).toVar();
       const lit = float(0).toVar();
       for (let j = 0; j < 2; j++) {
         // two rows of houses out of step, so that they stand close, apart, or half behind each other
