@@ -152,7 +152,7 @@ export class HoiAnSpace {
       // today a cloud full of town light, long ago the moon
       const cloud = vec3(0.052, 0.046, 0.043).mul(n.y.mul(0.4).add(0.6)).mul(this.power.mul(0.75).add(0.25));
       const moon = vec3(0.2, 0.28, 0.42).mul(max(dot(n, vec3(MOON.x, MOON.y, MOON.z)), 0)).mul(0.62).add(vec3(0.02, 0.029, 0.045).mul(n.y.mul(0.35).add(0.65)));
-      total.addAssign(mix(cloud, moon, this.past).mul(open));
+      total.addAssign(mix(cloud, moon, this.clear).mul(open));
       const desk = normalize(vec3(-0.45, 0.75, 0.4));
       total.addAssign(vec3(1, 0.7, 0.42).mul(clamp(dot(n, desk), 0, 1).mul(0.8).add(0.06)).mul(this.deskLight));
       return albedo.mul(total).mul(open.mul(0.45).add(0.55));

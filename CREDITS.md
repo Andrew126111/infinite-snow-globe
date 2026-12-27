@@ -62,3 +62,5 @@ Contains information from OpenStreetMap, © OpenStreetMap contributors, made ava
 ## Map data
 
 The positions and sizes of the houses around the temple in the Tokyo world come from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adapted data is in `src/worlds/tokyo/footprints.ts` and stays under the same licence.
+
+The banks of the river, the canal and the two bridges in the Hoi An world come from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adapted data is in `src/worlds/hoian/plan.ts` and stays under the same licence.

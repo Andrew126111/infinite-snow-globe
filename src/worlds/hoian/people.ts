@@ -255,3 +255,17 @@ export function walking(spots: { element: (i: N) => N }, steps: { element: (i: N
     return spin(p).add(at.xyz);
   })();
 }
+
+/** Somebody with a red umbrella on the small bridge. Every world has one; here it is the only one who stands in both times. */
+export function redUmbrella(s: Shape, x: number, y: number, z: number, turn: number): void {
+  s.at(x, y, z, turn);
+  person(s, 'man', 5, false, 0);
+  const n = 16;
+  const at = (i: number, r: number, h: number): V3 => {
+    const a = (i / n) * Math.PI * 2, pull = i % 2 ? 1 : 0.93;
+    return [0.13 + Math.cos(a) * r * pull, h + (i % 2 ? 0 : 0.03 * r) - Math.cos(a) * r * 0.13, 0.08 + Math.sin(a) * r * pull];
+  };
+  const rows: [number, number][] = [[0.01, 2.06], [0.22, 2.03], [0.42, 1.95], [0.56, 1.84], [0.61, 1.76]];
+  for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < n; i++) s.quad({ color: 0xc01810, kind: KIND.cloth, gloss: 0.6, glow: 0.1 }, at(i, ...rows[k]!), at(i + 1, ...rows[k]!), at(i + 1, ...rows[k + 1]!), at(i, ...rows[k + 1]!), null, [0, 1, 0]);
+  s.bar({ color: 0x2a1c12, kind: KIND.timber }, [0.2, 1.0, 0.09], [0.13, 2.1, 0.08], 0.018);
+}

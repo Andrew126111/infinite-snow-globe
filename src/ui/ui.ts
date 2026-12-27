@@ -63,6 +63,7 @@ const WORLD_NAMES: Record<ShareWorld, [string, string]> = {
   chongqing: ['Chongqing', 'Midnight under the river'],
   kingston: ['Kingston at midnight', 'New Year on a snowy campus'],
   tokyo: ['Asakusa', 'The first temple bell of the year'],
+  hoian: ['Hội An', 'Midnight on a river that remembers'],
 };
 
 export interface UiEvents {
