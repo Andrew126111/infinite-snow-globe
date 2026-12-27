@@ -33,6 +33,8 @@ export class JourneyUi {
   private readonly count = el('div', { class: 'count-down', 'aria-hidden': 'true' });
   private readonly greeting = el('div', { class: 'greeting', role: 'status' });
   private readonly here = el('button', { type: 'button', class: 'here', 'aria-haspopup': 'dialog' });
+  private readonly offered = el('button', { type: 'button', class: 'offered', tabindex: '-1', 'aria-hidden': 'true' });
+  private offeredId: WorldId | null = null;
   private readonly list = el('ol', { class: 'places' });
   private readonly places: HTMLDialogElement;
   private readonly postcard = el('dialog', { class: 'postcard', 'aria-label': 'Postcard' });
@@ -51,7 +53,8 @@ export class JourneyUi {
       this.fill();
       this.places.showModal();
     });
-    root.append(this.arrival, this.count, this.greeting, this.here, this.places, this.postcard);
+    this.offered.addEventListener('click', () => this.offeredId && this.read(this.offeredId));
+    root.append(this.offered, this.arrival, this.count, this.greeting, this.here, this.places, this.postcard);
     this.at('desk');
   }
 
@@ -102,6 +105,20 @@ export class JourneyUi {
     this.arrival.classList.remove('on');
     this.greeting.replaceChildren(el('p', { class: 'wish', lang, dir: 'auto' }, text), ...(say ? [el('p', { class: 'say' }, `“${say}” · Happy New Year in ${language}`)] : []));
     this.flash('greeting', this.greeting, 6.5);
+  }
+
+  /** A small picture of the postcard while its globe is near: on a narrow screen the card itself may be out of sight, and keys cannot reach it. */
+  offer(id: WorldId | null): void {
+    const p = id && PLACES[id];
+    const next = p ? id : null;
+    if (next === this.offeredId) return;
+    this.offeredId = next;
+    this.offered.classList.toggle('on', !!p);
+    this.offered.tabIndex = p ? 0 : -1;
+    this.offered.setAttribute('aria-hidden', String(!p));
+    if (!p) return;
+    this.offered.setAttribute('aria-label', `Read the postcard from ${p.name}`);
+    this.offered.replaceChildren(el('img', { src: this.painting(next!), alt: '' }));
   }
 
   private painting(id: WorldId): string {

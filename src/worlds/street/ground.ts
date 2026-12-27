@@ -3,11 +3,21 @@ import { breathe } from '../../core/slices';
 import { type AssetScope } from '../../materials/assets';
 import { smoothstep as smooth } from '../../core/math';
 import { noise, noiseAt } from '../../materials/noise';
-import { groundAt } from '../newyork/kerbside';
 import { type N, Discard, Fn, If, abs, cameraPosition, cos, float, floor, fract, hash, length, max, mix, normalMap, positionWorld, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
 import { CROSSING } from './buildings';
 import { DISC, STREET, type StreetSpace } from './space';
 
+/** Height of the snow, metres, without ruts and footprints. `surfaceAt` below adds those. */
+export function groundAt(x: number, z: number): number {
+  const ax = Math.abs(x);
+  const lump = noiseAt(x * 0.043, z * 0.043)[0];
+  const fine = noiseAt(x * 0.21, z * 0.21)[1];
+  const cross = 1 - smooth(CROSSING.half, CROSSING.half - 1.4, Math.abs(z - CROSSING.z));
+  const bank = smooth(1, 0, Math.abs(ax - 4.75)) * (lump * 0.75 + 0.05) * 0.62;
+  const walk = ax >= STREET.road ? STREET.kerb : 0;
+  const drift = smooth(STREET.front - 1.1, STREET.front - 0.1, ax) * lump * 0.35;
+  return Math.max(bank, walk) * cross + drift * cross + fine * 0.05;
+}
 
 /** Where people walked on each pavement: distance from the middle, direction, phase. */
 const WALKED = [[6.5, 1, 0], [7.35, -1, 0.35]] as const;
@@ -71,31 +81,31 @@ export function dentAt(x: number, z: number): number {
 /** Height of the ground, metres: snow, kerb, ruts and footprints. It never changes, so it is worked out once. */
 export const surfaceAt = (x: number, z: number): number => groundAt(x, z) - dentAt(x, z) * 0.07;
 
+/** Trodden confetti: small coloured scraps, each turned its own way. Far away only their colour is left. */
+export const litter = (space: StreetSpace, under: N, st: N): N => Fn(() => {
+  const thick = space.litter.mul(smoothstep(0.32, 0.62, noise(st.mul(0.09)).r)).toVar();
+  const near = smoothstep(26, 9, length(cameraPosition.sub(positionWorld))).toVar();
+  const colour = vec3(under).toVar();
+  If(near.greaterThan(0), () => {
+    for (const [size, k] of [[0.085, 0], [0.13, 7]] as const) {
+      const q = st.div(size).add(k * 0.31).toVar();
+      const id = floor(q).toVar();
+      const seed = id.x.mod(512).mul(512).add(id.y.mod(512)).add(k * 991).toVar(); // hash() needs whole numbers above zero
+      const turn = hash(seed).mul(6.28).toVar();
+      const c = fract(q).sub(0.5).add(vec2(hash(seed.add(3)), hash(seed.add(4))).sub(0.5).mul(0.4)).toVar();
+      const r = vec2(c.x.mul(cos(turn)).sub(c.y.mul(sin(turn))), c.x.mul(sin(turn)).add(c.y.mul(cos(turn))));
+      const paper = step(abs(r.x), 0.24).mul(step(abs(r.y), 0.12)).mul(step(hash(seed.add(1)), thick)).mul(near);
+      const h = hash(seed.add(2));
+      const tone = mix(mix(vec3(0.72, 0.68, 0.6), vec3(0.62, 0.4, 0.11), step(0.42, h)), mix(vec3(0.46, 0.045, 0.04), vec3(0.06, 0.13, 0.32), step(0.86, h)), step(0.66, h));
+      colour.assign(mix(colour, tone, paper));
+    }
+  });
+  return mix(colour, vec3(0.5, 0.36, 0.24), thick.mul(near.oneMinus()).mul(0.12));
+})();
+
 export async function buildGround(scope: AssetScope, space: StreetSpace, drowned: boolean): Promise<THREE.Group> {
   const [asphalt, snowTex, paving] = await Promise.all([scope.textures('asphalt_02'), scope.textures(drowned ? 'coral_mud_01' : 'snow_02'), scope.textures('concrete_pavement_02')]);
   const group = new THREE.Group();
-
-  /** Trodden confetti: small coloured scraps, each turned its own way. Far away only their colour is left. */
-  const litter = (under: N, st: N): N => Fn(() => {
-    const thick = space.litter.mul(smoothstep(0.32, 0.62, noise(st.mul(0.09)).r)).toVar();
-    const near = smoothstep(26, 9, length(cameraPosition.sub(positionWorld))).toVar();
-    const colour = vec3(under).toVar();
-    If(near.greaterThan(0), () => {
-      for (const [size, k] of [[0.085, 0], [0.13, 7]] as const) {
-        const q = st.div(size).add(k * 0.31).toVar();
-        const id = floor(q).toVar();
-        const seed = id.x.mod(512).mul(512).add(id.y.mod(512)).add(k * 991).toVar(); // hash() needs whole numbers above zero
-        const turn = hash(seed).mul(6.28).toVar();
-        const c = fract(q).sub(0.5).add(vec2(hash(seed.add(3)), hash(seed.add(4))).sub(0.5).mul(0.4)).toVar();
-        const r = vec2(c.x.mul(cos(turn)).sub(c.y.mul(sin(turn))), c.x.mul(sin(turn)).add(c.y.mul(cos(turn))));
-        const paper = step(abs(r.x), 0.24).mul(step(abs(r.y), 0.12)).mul(step(hash(seed.add(1)), thick)).mul(near);
-        const h = hash(seed.add(2));
-        const tone = mix(mix(vec3(0.72, 0.68, 0.6), vec3(0.62, 0.4, 0.11), step(0.42, h)), mix(vec3(0.46, 0.045, 0.04), vec3(0.06, 0.13, 0.32), step(0.86, h)), step(0.66, h));
-        colour.assign(mix(colour, tone, paper));
-      }
-    });
-    return mix(colour, vec3(0.5, 0.36, 0.24), thick.mul(near.oneMinus()).mul(0.12));
-  })();
 
   const make = (far: boolean): THREE.MeshStandardNodeMaterial => {
     const m = new THREE.MeshStandardNodeMaterial();
@@ -113,7 +123,7 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     const snowColor = drowned ? bright.mul(vec3(0.52, 0.56, 0.42)) : mix(bright.mul(vec3(0.86, 0.92, 1.0)).mul(0.95), vec3(0.2, 0.19, 0.18), slush.mul(0.75).add(layers.dent.mul(0.18)));
     const steel = vec3(0.4, 0.4, 0.42);
     const clean = mix(mix(hard, snowColor, cover), steel, layers.rail);
-    const albedo = drowned ? clean : litter(clean, st);
+    const albedo = drowned ? clean : litter(space, clean, st);
     const water = layers.wet.mul(float(1).sub(cover)).toVar();
     const rough = mix(mix(mix(float(0.62), float(0.09), water), float(0.8), cover), float(0.24), layers.rail).sub(slush.mul(0.25)).clamp(0.06, 1);
     // bumps: scanned snow and asphalt, flattened where water lies

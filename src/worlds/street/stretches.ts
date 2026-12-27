@@ -14,6 +14,7 @@ export async function stretches(mesh: THREE.Mesh, metres: number): Promise<THREE
   const corner = (i: number): number => (g.index ? g.index.getX(i) : i);
   const parts = new Map<number, number[]>();
   for (let i = 0; i < n; i += 3) {
+    if (i % 24576 === 0) await breathe();
     const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
     const key = Math.floor((p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 / metres);
     const list = parts.get(key);
@@ -33,6 +34,7 @@ export async function stretches(mesh: THREE.Mesh, metres: number): Promise<THREE
     });
     const piece = new THREE.BufferGeometry();
     for (const [name, a] of Object.entries(g.attributes)) {
+      await breathe();
       const size = a.itemSize;
       const from = a.array;
       const to = new Float32Array(used.length * size);

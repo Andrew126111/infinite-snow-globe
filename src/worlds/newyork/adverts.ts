@@ -3,22 +3,25 @@ import { rng } from '../../core/math';
 import { breathe } from '../../core/slices';
 
 /**
- * What the big screens show: sixteen adverts for things that only exist in this globe. All of them
+ * What the big screens show: thirty-two adverts for things that only exist in this globe. All of them
  * are drawn here; no real company, product or show appears.
  *
- * One sheet of 2048 x 1024: eight tall ones on the left (256 x 512), eight wide ones on the right
- * (512 x 256).
+ * One sheet of 2048 x 2048, made of two halves. In each the tall ones are on the left (256 x 512) and
+ * the wide ones on the right (512 x 256). The lower half has four long bands (1024 x 128) as well.
  */
-export const TALL = ['umbrella', 'solstice', 'watch', 'reef', 'dunes', 'records', 'fern', 'cheers'] as const;
-export const WIDE = ['airways', 'books', 'moon', 'pretzel', 'glass', 'kingston', 'toast', 'midnight'] as const;
-export type Advert = (typeof TALL)[number] | (typeof WIDE)[number];
+export const TALL = ['umbrella', 'solstice', 'watch', 'reef', 'dunes', 'records', 'fern', 'cheers', 'silk', 'lasttaxi', 'swan', 'lantern'] as const;
+export const WIDE = ['airways', 'books', 'moon', 'pretzel', 'glass', 'kingston', 'toast', 'midnight', 'tide', 'comet', 'coats', 'harbour', 'cocoa', 'skates', 'orchard', 'letters'] as const;
+export const BANDS = ['bandtickets', 'bandnews', 'bandaurora', 'bandyear'] as const;
+export type Advert = (typeof TALL)[number] | (typeof WIDE)[number] | (typeof BANDS)[number];
 
 /** Where an advert lies on the sheet: left, bottom, width, height, 0..1. */
 export function place(name: Advert): readonly [number, number, number, number] {
   const t = (TALL as readonly string[]).indexOf(name);
-  if (t >= 0) return [(t % 4) / 8, t < 4 ? 0.5 : 0, 1 / 8, 0.5];
+  if (t >= 0) return [(t % 4) / 8, 0.75 - Math.floor(t / 4) / 4, 1 / 8, 1 / 4];
+  const b = (BANDS as readonly string[]).indexOf(name);
+  if (b >= 0) return [0, 0.1875 - b / 16, 1 / 2, 1 / 16];
   const w = (WIDE as readonly string[]).indexOf(name);
-  return [0.5 + (w % 2) / 4, 0.75 - Math.floor(w / 2) / 4, 1 / 4, 1 / 4];
+  return [0.5 + (w % 2) / 4, 0.875 - Math.floor(w / 2) / 8, 1 / 4, 1 / 8];
 }
 
 const SERIF = 'Didot, "Bodoni MT", Georgia, serif';
@@ -29,7 +32,7 @@ type G = CanvasRenderingContext2D;
 export async function advertSheet(year: number): Promise<THREE.CanvasTexture> {
   const c = document.createElement('canvas');
   c.width = 2048;
-  c.height = 1024;
+  c.height = 2048;
   const g = c.getContext('2d')!;
   const random = rng(1904);
   g.textAlign = 'center';
@@ -72,6 +75,22 @@ export async function advertSheet(year: number): Promise<THREE.CanvasTexture> {
   };
   const snow = (w: number, h: number, n: number, big: number): void => {
     for (let i = 0; i < n; i++) dot(random() * w, random() * h, 0.5 + random() ** 3 * big, `rgba(255,255,255,${0.25 + random() * 0.7})`);
+  };
+
+  /** soft folds of light, like cloth or water */
+  const folds = (w: number, h: number, colors: readonly string[], n: number): void => {
+    for (let i = 0; i < n; i++) {
+      const a = random() * 6;
+      const y = (i / n) * h * 1.1;
+      g.fillStyle = colors[i % colors.length]!;
+      g.globalAlpha = 0.16 + random() * 0.2;
+      g.beginPath();
+      g.moveTo(0, h);
+      for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin((x / w) * 5 + a) * h * 0.13 + Math.sin((x / w) * 11 + a * 3) * h * 0.05);
+      g.lineTo(w, h);
+      g.fill();
+    }
+    g.globalAlpha = 1;
   };
 
   const draw: Record<Advert, (g: G) => void> = {
@@ -346,7 +365,7 @@ export async function advertSheet(year: number): Promise<THREE.CanvasTexture> {
       sky(512, 256, '#e9c56a', '#c98f2c');
       for (let i = 0; i < 90; i++) dot(random() * 512, random() * 256, 1 + random() ** 2 * 9, `rgba(255,248,220,${0.12 + random() * 0.4})`);
       text(`Hello, ${year}.`, 256, 116, 84, `italic 600 {} ${SERIF}`, '#3a2206', 0, 470);
-      text('FROM EVERYONE ON THIS STREET', 256, 190, 22, `600 {} ${SANS}`, '#3a2206', 3);
+      text('FROM EVERYONE ON THIS SQUARE', 256, 190, 22, `600 {} ${SANS}`, '#3a2206', 3);
     },
     kingston: () => {
       sky(512, 256, '#10253f', '#3e6d8f', '#e2b48a');
@@ -383,13 +402,229 @@ export async function advertSheet(year: number): Promise<THREE.CanvasTexture> {
       text(String(year), 256, 122, 170, `800 {} ${HEAVY}`, '#fff6dd', 4);
       text('HAPPY NEW YEAR', 256, 218, 30, `700 {} ${SANS}`, '#ffdf96', 6);
     },
+    // cloth in the wind, nothing but colour
+    silk: () => {
+      sky(256, 512, '#1a0b2e', '#3a1140');
+      folds(256, 512, ['#f4b8a0', '#e2607a', '#8f2f78', '#ffd9b8'], 26);
+      text('SILK', 128, 420, 64, `400 {} ${SERIF}`, '#fff4ea', 12);
+      text('woven at night', 128, 466, 20, `italic {} ${SERIF}`, '#ffdccb', 1);
+    },
+    lasttaxi: () => {
+      sky(256, 512, '#04060d', '#10203a', '#3a3550');
+      // one cab on a wet street, all light behind it
+      glow(128, 300, 150, 'rgba(255,196,92,.75)', 'rgba(255,196,92,0)');
+      g.fillStyle = '#e9ad12';
+      g.beginPath();
+      g.moveTo(40, 350);
+      g.lineTo(52, 306);
+      g.lineTo(86, 300);
+      g.lineTo(100, 262);
+      g.lineTo(156, 262);
+      g.lineTo(170, 300);
+      g.lineTo(204, 306);
+      g.lineTo(216, 350);
+      g.fill();
+      g.fillStyle = '#0c1220';
+      g.fillRect(100, 272, 56, 26);
+      dot(62, 326, 9, '#fffbe6');
+      dot(194, 326, 9, '#fffbe6');
+      dot(70, 354, 15, '#090909');
+      dot(186, 354, 15, '#090909');
+      const f = g.createLinearGradient(0, 366, 0, 512);
+      f.addColorStop(0, 'rgba(255,205,110,.55)');
+      f.addColorStop(1, 'rgba(255,205,110,0)');
+      g.fillStyle = f;
+      g.fillRect(48, 366, 28, 140);
+      g.fillRect(180, 366, 28, 140);
+      text('THE LAST', 128, 84, 46, `800 {} ${HEAVY}`, '#ffd25a', 3, 230);
+      text('TAXI', 128, 156, 100, `800 {} ${HEAVY}`, '#ffd25a', 4, 230);
+      text('A COMEDY IN THE RAIN', 128, 484, 17, `600 {} ${SANS}`, '#f4e7c8', 2, 236);
+    },
+    swan: () => {
+      sky(256, 512, '#dfe9f2', '#a9c3da', '#5f86ad');
+      glow(128, 220, 170, 'rgba(255,255,255,.9)', 'rgba(255,255,255,0)');
+      g.fillStyle = '#ffffff';
+      for (let i = 0; i < 16; i++) {
+        g.save();
+        g.translate(128, 262);
+        g.rotate(-1.75 + i * 0.234);
+        g.beginPath();
+        g.ellipse(0, -74, 13, 78, 0, 0, 7);
+        g.globalAlpha = 0.55;
+        g.fill();
+        g.restore();
+      }
+      g.lineWidth = 9;
+      g.strokeStyle = '#27405e';
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(128, 268);
+      g.quadraticCurveTo(122, 330, 150, 392);
+      g.moveTo(128, 268);
+      g.quadraticCurveTo(150, 330, 92, 372);
+      g.stroke();
+      g.lineCap = 'butt';
+      dot(128, 214, 12, '#27405e');
+      text('The Winter Swan', 128, 446, 30, `italic 600 {} ${SERIF}`, '#ffffff', 0, 236);
+      text('BALLET ON ICE', 128, 480, 16, `600 {} ${SANS}`, '#eaf3fb', 5);
+    },
+    lantern: () => {
+      sky(256, 512, '#06131c', '#0e2f3a', '#1c5560');
+      for (let i = 0; i < 26; i++) {
+        const y = 60 + random() * 360;
+        const r = 5 + (y / 420) * 15;
+        const x = random() * 256;
+        glow(x, y, r * 3, 'rgba(255,170,80,.5)', 'rgba(255,170,80,0)');
+        g.fillStyle = '#ffc478';
+        g.fillRect(x - r * 0.6, y - r * 0.8, r * 1.2, r * 1.6);
+      }
+      text('Let one go.', 128, 466, 34, `italic {} ${SERIF}`, '#ffe9cf');
+    },
+    tide: () => {
+      sky(512, 256, '#032a3a', '#0b6a78', '#7fd0c4');
+      folds(512, 256, ['#e8fff8', '#46b9b4', '#0a5a6c', '#bfeee2'], 18);
+      text('TIDE', 128, 200, 52, `300 {} ${SANS}`, '#ffffff', 16, 230);
+    },
+    comet: () => {
+      sky(512, 256, '#070716', '#1b1440', '#4b2468');
+      snow(512, 256, 120, 1.4);
+      const f = g.createLinearGradient(80, 40, 380, 150);
+      f.addColorStop(0, 'rgba(255,240,210,0)');
+      f.addColorStop(1, 'rgba(255,240,210,.95)');
+      g.fillStyle = f;
+      g.beginPath();
+      g.moveTo(60, 22);
+      g.lineTo(392, 138);
+      g.lineTo(380, 164);
+      g.fill();
+      glow(388, 152, 66, 'rgba(255,248,225,1)', 'rgba(255,200,140,0)');
+      text('COMET', 170, 178, 66, `800 {} ${SANS}`, '#fff', 6, 260);
+      text('radio, all night', 170, 222, 24, `italic {} ${SERIF}`, '#e6d4ff');
+    },
+    coats: () => {
+      sky(512, 256, '#efe7da', '#d9cbb6');
+      const wool = ['#8c1f22', '#20344e', '#c08a2e', '#4c5a3c', '#2a2527'];
+      wool.forEach((color, i) => {
+        const x = 262 + i * 50;
+        g.fillStyle = color;
+        g.beginPath();
+        g.moveTo(x - 13, 74);
+        g.lineTo(x + 13, 74);
+        g.lineTo(x + 25, 104);
+        g.lineTo(x + 24, 222);
+        g.lineTo(x - 24, 222);
+        g.lineTo(x - 25, 104);
+        g.fill();
+        g.fillStyle = 'rgba(0,0,0,.28)';
+        g.fillRect(x - 1, 82, 2, 140);
+        dot(x, 58, 12, ['#6b432e', '#e6bc9c', '#a87150', '#f0cdb4', '#8a583c'][i]!);
+      });
+      text('Warm.', 124, 112, 72, `italic 600 {} ${SERIF}`, '#2a2018');
+      text('FIVE COATS, ONE WINTER', 124, 172, 15, `600 {} ${SANS}`, '#5b4a38', 2, 224);
+    },
+    harbour: () => {
+      sky(512, 256, '#f0a35c', '#d9596a', '#3c2c63');
+      dot(366, 122, 44, '#ffe7b0');
+      hills(512, 256, 178, 5, '#2a1f4c', 1);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `rgba(255,214,150,${0.15 + random() * 0.5})`;
+        g.fillRect(366 - 60 * random() + 20 * random(), 186 + i * 1.7, 30 + random() * 50, 1.4);
+      }
+      g.fillStyle = '#1b1433';
+      g.beginPath();
+      g.moveTo(236, 178);
+      g.lineTo(336, 178);
+      g.lineTo(322, 196);
+      g.lineTo(250, 196);
+      g.fill();
+      g.beginPath();
+      g.moveTo(288, 84);
+      g.lineTo(288, 172);
+      g.lineTo(334, 172);
+      g.fill();
+      text('SLOW FERRY', 132, 92, 40, `700 {} ${SANS}`, '#fff6e2', 2, 236);
+      text('Arrive tomorrow.', 132, 136, 24, `italic {} ${SERIF}`, '#fff0dc');
+    },
+    cocoa: () => {
+      sky(512, 256, '#4a1f14', '#2a0f0a');
+      folds(512, 256, ['#7a3a22', '#5a2616', '#a8623a', '#3a160c'], 14);
+      text('COCOA', 256, 116, 108, `800 {} ${HEAVY}`, '#ffe6c4', 10, 460);
+      text('the good kind', 256, 196, 30, `italic {} ${SERIF}`, '#ffcf9c');
+    },
+    skates: () => {
+      sky(512, 256, '#eaf6ff', '#a6d2ee', '#4d97c9');
+      g.strokeStyle = 'rgba(255,255,255,.9)';
+      for (let i = 0; i < 16; i++) {
+        g.lineWidth = 0.8 + random() * 2.4;
+        g.beginPath();
+        g.arc(100 + random() * 380, 260 + random() * 60, 70 + random() * 160, 3.3 + random() * 0.5, 5.4 + random() * 0.6);
+        g.stroke();
+      }
+      text('SKATE', 256, 100, 96, `800 {} ${SANS}`, '#0f3a5c', 12, 440);
+      text('OPEN TILL SUNRISE', 256, 172, 24, `600 {} ${SANS}`, '#0f3a5c', 7);
+    },
+    orchard: () => {
+      sky(512, 256, '#0f2a17', '#1f5a2c');
+      for (let i = 0; i < 46; i++) {
+        const [x, y, r] = [random() * 512, random() * 256, 14 + random() * 16];
+        const f = g.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r);
+        f.addColorStop(0, '#ffb08a');
+        f.addColorStop(0.35, '#d3271d');
+        f.addColorStop(1, '#6a0a0c');
+        g.fillStyle = f;
+        g.beginPath();
+        g.arc(x, y, r, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = 'rgba(12,34,18,.82)';
+      g.fillRect(96, 84, 320, 90);
+      text('PICKED TODAY', 256, 130, 42, `700 {} ${SANS}`, '#f7ffe9', 4, 300);
+    },
+    letters: () => {
+      sky(512, 256, '#f4efe4', '#e4dccb');
+      for (let i = 0; i < 9; i++) {
+        g.save();
+        g.translate(300 + (i % 3) * 78, 62 + Math.floor(i / 3) * 66);
+        g.rotate((random() - 0.5) * 0.5);
+        g.fillStyle = ['#ffffff', '#f3d9b4', '#dfe8ef'][i % 3]!;
+        g.fillRect(-33, -22, 66, 44);
+        g.strokeStyle = '#a88f6c';
+        g.lineWidth = 1.5;
+        g.strokeRect(-33, -22, 66, 44);
+        g.beginPath();
+        g.moveTo(-33, -22);
+        g.lineTo(0, 6);
+        g.lineTo(33, -22);
+        g.stroke();
+        dot(0, 6, 5, '#b3241a');
+        g.restore();
+      }
+      text('Dear you,', 128, 112, 48, `italic 600 {} ${SERIF}`, '#3b2c1c', 0, 226);
+      text('THE POST OFFICE OF NOWHERE', 130, 166, 14, `600 {} ${SANS}`, '#6d5a42', 1, 226);
+    },
+    bandtickets: () => {
+      sky(1024, 128, '#c3140f', '#7d0a0a');
+      text('TICKETS TONIGHT   *   HALF PRICE   *   FULL HEART', 512, 68, 56, `800 {} ${HEAVY}`, '#fff3e2', 5, 980);
+    },
+    bandnews: () => {
+      sky(1024, 128, '#04101f', '#0b2a4a');
+      text('SNOW TILL MORNING  +  FERRIES RUNNING  +  ONE RED UMBRELLA LOST', 512, 68, 46, `700 {} ${SANS}`, '#a9dcff', 2, 990);
+    },
+    bandaurora: () => {
+      sky(1024, 128, '#041018', '#08303a');
+      folds(1024, 128, ['#4fe0a8', '#2a9ad0', '#a7f0c8', '#7a5ad8'], 30);
+    },
+    bandyear: () => {
+      sky(1024, 128, '#f3c662', '#c98a22');
+      text(`HAPPY NEW YEAR ${year}   *   HAPPY NEW YEAR ${year}`, 512, 68, 60, `800 {} ${HEAVY}`, '#3a1d04', 4, 990);
+    },
   };
-  for (const name of [...TALL, ...WIDE]) {
+  for (const name of [...TALL, ...WIDE, ...BANDS]) {
     const [u, v, w, h] = place(name);
     g.save();
-    g.translate(u * 2048, (1 - v - h) * 1024);
+    g.translate(u * 2048, (1 - v - h) * 2048);
     g.beginPath();
-    g.rect(0, 0, w * 2048, h * 1024);
+    g.rect(0, 0, w * 2048, h * 2048);
     g.clip();
     draw[name](g);
     g.restore();

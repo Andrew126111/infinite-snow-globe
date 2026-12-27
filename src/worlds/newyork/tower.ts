@@ -1,145 +1,90 @@
 import * as THREE from 'three/webgpu';
-import { rng } from '../../core/math';
 import { breathe } from '../../core/slices';
 import {
   type N, Fn, attribute, cameraPosition, clamp, exp, float, floor, fract, fwidth, hash, length, mix, pow, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4,
 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
-import type { MaterialKey } from '../street/buildings';
-import type { Mesher } from '../street/mesher';
-import { TOWER, type StreetSpace } from '../street/space';
 import { GLYPH, lampWidth, writeLamps } from './font';
+import { Kit, type Paint } from './kit';
+import { TIMES } from './plan';
+import type { SquareSpace } from './space';
 
 type V3 = [number, number, number];
-/** Heights in metres. It must stay well under 74, or it would touch the pavement when the street folds over. */
-const H = { base: 9, band: 10.7, shaft: 44, crown: 46.8, mast: 58.6 } as const;
+const MID = (TIMES.front + TIMES.back) / 2;
 /** 12.5 feet across, as the real one has been since 2025 */
-const BALL = { r: 1.9, top: 56.4, bottom: 51.6 } as const;
+const BALL = { r: 1.9, top: TIMES.mast - 3, bottom: TIMES.roof + 6.2 } as const;
 /** the countdown board, in lamps */
-const BOARD = { w: 62, h: 34, lamp: 0.134, y: 19.6 } as const;
-const YEAR_Z = TOWER.z + TOWER.d * 0.3 + 0.35;
+const BOARD = { w: 62, h: 34, lamp: 0.138, y: 22.6 } as const;
+const YEAR_Z = TIMES.front + 0.6;
 /** the news band that runs round the tower */
-const BAND = { h: 7, lamp: 0.165, y: H.base + 0.28 } as const;
+const BAND = { h: 7, lamp: 0.2, y: TIMES.base + 0.35 } as const;
 /** the year on the roof, seven feet high, dark until midnight */
-const YEAR = { w: lampWidth('2027'), lamp: 0.305, y: H.crown + 0.35 } as const;
+const YEAR = { w: lampWidth('2027'), lamp: 0.36, y: TIMES.roof + 1 } as const;
 
 /**
- * A slim tower where the avenue splits, after One Times Square: its narrow front is one stack of
- * screens (see billboards.ts) with the countdown among them; on the roof stand the year and a mast
- * with a ball. About half as high as the real one, or it would hit the ground when the street folds.
- * It is made of the same materials as the houses, so it folds, snows in and lights up with them.
+ * One Times Square: a slim tower on a plot like a wedge, almost without windows, because its front
+ * is one stack of screens (see screens.ts). On the roof stand the year and a tall mast with the ball.
  */
-export async function buildTower(get: (k: MaterialKey) => Mesher): Promise<void> {
-  const random = rng(1904);
-  const cz = TOWER.z;
-  const faces = (w: number, d: number): { origin: V3; s: V3; o: V3; long: number }[] => [
-    { origin: [-w / 2, 0, cz + d / 2], s: [1, 0, 0], o: [0, 0, 1], long: w },
-    { origin: [w / 2, 0, cz + d / 2], s: [0, 0, -1], o: [1, 0, 0], long: d },
-    { origin: [w / 2, 0, cz - d / 2], s: [-1, 0, 0], o: [0, 0, -1], long: w },
-    { origin: [-w / 2, 0, cz - d / 2], s: [0, 0, 1], o: [-1, 0, 0], long: d },
-  ];
-  const aim = (f: { origin: V3; s: V3; o: V3 }): void => {
-    for (const k of ['stone', 'glass', 'iron', 'snow'] as const) {
-      const m = get(k);
-      m.origin = f.origin;
-      m.sDir = f.s;
-      m.oDir = f.o;
-      m.shade = 1;
+export async function buildTower(space: SquareSpace): Promise<THREE.Group> {
+  const kit = new Kit();
+  const dark: Paint = { color: 0x1b1d20, rough: 0.5, snow: 0.8 };
+  const panel: Paint = { color: 0x35383c, rough: 0.55, snow: 0.8 };
+  const steel: Paint = { color: 0x7d8287, rough: 0.35, snow: 0.7 };
+  const half = (z: number): number => (TIMES.w + ((TIMES.wBack - TIMES.w) * (TIMES.front - z)) / (TIMES.front - TIMES.back)) / 2;
+  const slab = (paint: Paint, y0: number, y1: number, more: number, rows: number): void => {
+    const g = new THREE.BoxGeometry(1, 1, 1, 2, rows, 4);
+    const p = g.attributes.position!;
+    for (let i = 0; i < p.count; i++) {
+      const z = MID + p.getZ(i) * (TIMES.front - TIMES.back + more * 2);
+      p.setXYZ(i, p.getX(i) * 2 * (half(z) + more), y0 + (p.getY(i) + 0.5) * (y1 - y0), z);
     }
+    g.computeVertexNormals();
+    kit.add(g, paint);
   };
-  const stone = get('stone');
-  const glass = get('glass');
-  const iron = get('iron');
-  const snow = get('snow');
-
-  const windowBay = (s0: number, s1: number, y0: number, y1: number, inset: number, lit: number): void => {
-    const D = 0.34;
-    const a = s0 + inset;
-    const b = s1 - inset;
-    const lo = y0 + (y1 - y0) * 0.2;
-    const hi = y1 - (y1 - y0) * 0.14;
-    stone.wall(s0, a, y0, y1, 0);
-    stone.wall(b, s1, y0, y1, 0);
-    // the panels between the piers lie a little deeper, which draws long vertical lines
-    stone.wall(a, b, y0, lo, -0.12, 0.85);
-    stone.wall(a, b, hi, y1, -0.12, 0.85);
-    stone.quad([a, y0, 0], [a, y0, -D], [a, y1, -D], [a, y1, 0], [1, 0, 0], [0, y0, D, y0, D, y1, 0, y1], [0.8, 0.5, 0.5, 0.8]);
-    stone.quad([b, y0, 0], [b, y0, -D], [b, y1, -D], [b, y1, 0], [-1, 0, 0], [0, y0, D, y0, D, y1, 0, y1], [0.8, 0.5, 0.5, 0.8]);
-    stone.quad([a, lo, -0.12], [b, lo, -0.12], [b, lo, -D], [a, lo, -D], [0, 1, 0], [a, 0, b, 0, b, D, a, D], [0.8, 0.8, 0.5, 0.5]);
-    stone.quad([a, hi, -0.12], [b, hi, -0.12], [b, hi, -D], [a, hi, -D], [0, -1, 0], [a, 0, b, 0, b, D, a, D], [0.5, 0.5, 0.3, 0.3]);
-    const w = b - a;
-    glass.tag = [random(), lit, w, hi - lo];
-    glass.quad([a, lo, -D], [b, lo, -D], [b, hi, -D], [a, hi, -D], [0, 0, 1], [-w / 2, 0, w / 2, 0, w / 2, hi - lo, -w / 2, hi - lo]);
-    iron.box((a + b) / 2 - 0.03, (a + b) / 2 + 0.03, lo, hi, -D, -D + 0.06, 'ktb', 0.8);
-    iron.box(a, b, (lo + hi) / 2 - 0.03, (lo + hi) / 2 + 0.03, -D, -D + 0.07, 'klr', 0.8);
-    snow.snow(a, b, lo, -D + 0.05, -0.02, 0.07, random, 3);
-  };
-  const block = async (w: number, d: number, y0: number, y1: number, storeys: number, cornice: number, blind = false): Promise<void> => {
-    for (const [k, f] of faces(w, d).entries()) {
-      aim(f);
-      if (blind && k === 0) {
-        // behind the screens there is nothing but wall
-        iron.wall(0, w, y0, y1, 0, 0.8);
-        continue;
-      }
-      const bays = Math.max(2, Math.round(f.long / 2.25));
-      const bw = f.long / bays;
-      const h = (y1 - y0) / storeys;
-      for (let j = 0; j < storeys; j++) for (let i = 0; i < bays; i++) windowBay(i * bw, (i + 1) * bw, y0 + j * h, y0 + (j + 1) * h, bw * 0.24, random() < 0.42 ? 0.6 + random() * 0.6 : 0);
-      // finials on the piers and a cornice under them
-      stone.moulding(-cornice, f.long + cornice, y1 - 0.9, 0, [[0, 0], [0.12, 0.1], [0.14, 0.35], [cornice, 0.6], [cornice, 0.85], [0, 0.9]]);
-      snow.snow(-cornice + 0.02, f.long + cornice - 0.02, y1, 0, cornice - 0.02, 0.14, random, 3);
-      for (let i = 0; i <= bays; i++) stone.box(i * bw - 0.16, i * bw + 0.16, y1, y1 + 0.75, -0.34, 0.02, 'b');
-      await breathe();
-    }
-    aim({ origin: [-w / 2, 0, cz + d / 2], s: [1, 0, 0], o: [0, 0, 1] });
-    snow.snow(0.1, w - 0.1, y1 - 0.02, -d + 0.1, -0.1, 0.3, random, 4);
-  };
-
-  // ground floor: tall shop windows between heavy piers
-  for (const f of faces(TOWER.w, TOWER.d)) {
-    aim(f);
-    const bays = Math.round(f.long / 3);
-    const bw = f.long / bays;
-    for (let i = 0; i < bays; i++) windowBay(i * bw, (i + 1) * bw, 0, H.base, 0.5, 1.15);
-    // dark iron box that carries the news band
-    iron.box(-0.42, f.long + 0.42, H.base, H.band, -0.1, 0.42, 'k', 0.9);
-    snow.snow(-0.42, f.long + 0.42, H.band, -0.05, 0.42, 0.12, random, 3);
-    await breathe();
+  slab(panel, 0, TIMES.roof, 0, 16);
+  slab(dark, TIMES.base, TIMES.band, 0.35, 1);
+  slab(dark, TIMES.roof - 1, TIMES.roof + 0.7, 0.3, 1);
+  for (const y of [25.9, 43.9, 49.7, 66.3]) slab(dark, y - 0.25, y + 0.25, 0.25, 1);
+  await breathe();
+  // shop windows at the foot
+  for (let i = 0; i < 3; i++) kit.box({ color: 0xffffff, glow: 0xffe9cc, power: 1.1 }, 2.4, 6.6, 0.1, -2.9 + i * 2.9, 4, TIMES.front + 0.04);
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const z = TIMES.front - 3 - i * 3.9;
+    kit.box({ color: 0xffffff, glow: i % 3 ? 0xffe2bd : 0xd8e8ff, power: 0.9 }, 0.1, 6.4, 2.9, s * (half(z) + 0.02), 3.9, z);
   }
-  await block(TOWER.w, TOWER.d, H.band, H.shaft, 10, 0.3, true);
-  await block(TOWER.w * 0.84, TOWER.d * 0.6, H.shaft, H.crown, 1, 0.2);
-
-  // frame of the countdown board, on the front
-  aim(faces(TOWER.w, TOWER.d)[0]!);
-  const bw = (BOARD.w * BOARD.lamp) / 2;
-  const bh = (BOARD.h * BOARD.lamp) / 2;
-  const mid = TOWER.w / 2;
-  iron.box(mid - bw - 0.22, mid + bw + 0.22, BOARD.y - bh - 0.22, BOARD.y + bh + 0.22, 0, 0.5, 'k', 0.9);
-  snow.snow(mid - bw - 0.22, mid + bw + 0.22, BOARD.y + bh + 0.22, 0.02, 0.5, 0.16, random, 4);
-
-  // feet and rails for the big figures on the roof
+  // window rows on the flanks above and behind the screens
+  for (const s of [-1, 1]) for (let j = 0; j < 16; j++) for (let i = 0; i < 5; i++) {
+    const [z, y] = [TIMES.front - 17 - i * 2.8, 17 + j * 3.8];
+    const lit = (i * 7 + j * 11 + s) % 5 < 2;
+    kit.box(lit ? { color: 0x222222, glow: 0xffdfae, power: 0.5 } : { color: 0x07090c, rough: 0.08 }, 0.08, 2.1, 1.7, s * (half(z) + 0.02), y, z);
+  }
+  await breathe();
+  // frame of the countdown
+  const [bw, bh] = [(BOARD.w * BOARD.lamp) / 2, (BOARD.h * BOARD.lamp) / 2];
+  kit.box(dark, bw * 2 + 0.3, bh * 2 + 0.3, 0.42, 0, BOARD.y, TIMES.front + 0.25);
+  // feet and rails for the big figures
   const yw = (YEAR.w * YEAR.lamp) / 2;
-  iron.origin = [0, 0, YEAR_Z - 0.12];
-  iron.sDir = [1, 0, 0];
-  iron.oDir = [0, 0, 1];
-  for (const y of [YEAR.y - 0.12, YEAR.y + GLYPH.h * YEAR.lamp]) iron.box(-yw - 0.15, yw + 0.15, y, y + 0.1, -0.05, 0.05, '');
-  for (let i = 0; i <= 6; i++) iron.box(-yw + (i / 6) * yw * 2 - 0.04, -yw + (i / 6) * yw * 2 + 0.04, H.crown - 0.1, YEAR.y + GLYPH.h * YEAR.lamp, -0.12, -0.04, '');
-
-  // the mast with its stays
-  iron.origin = [0, 0, cz];
-  iron.sDir = [0, 0, 1];
-  iron.oDir = [1, 0, 0];
-  iron.rod([0, H.crown, 0], [0, H.mast, 0], 0.13, 8);
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) iron.rod([a * 1.8, H.crown, b * 1.5], [0, 49.4, 0], 0.03, 4);
-  for (let y = H.crown + 0.8; y < H.mast - 1; y += 0.8) iron.rod([0, y, -0.28], [0, y, 0.28], 0.02, 4);
+  for (const y of [YEAR.y - 0.1, YEAR.y + GLYPH.h * YEAR.lamp + 0.1]) kit.box(steel, yw * 2 + 0.4, 0.12, 0.12, 0, y, YEAR_Z - 0.18);
+  for (let i = 0; i <= 6; i++) kit.bar(steel, [-yw + (i / 6) * yw * 2, TIMES.roof, YEAR_Z - 0.18], [-yw + (i / 6) * yw * 2, YEAR.y + GLYPH.h * YEAR.lamp, YEAR_Z - 0.18], 0.06);
+  // the mast, a lattice that gets thinner, with rings and stays
+  const top = TIMES.mast;
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    kit.bar(steel, [x * 0.55, TIMES.roof, MID + z * 0.55], [x * 0.16, top, MID + z * 0.16], 0.07);
+    kit.bar(steel, [x * 4, TIMES.roof + 0.6, MID + z * 5], [0, TIMES.roof + 13, MID], 0.035);
+  }
+  for (let y = TIMES.roof + 1; y < top; y += 1.6) {
+    const r = 0.55 - (0.39 * (y - TIMES.roof)) / (top - TIMES.roof);
+    kit.box(steel, r * 2, 0.06, 0.06, 0, y, MID + r).box(steel, r * 2, 0.06, 0.06, 0, y, MID - r).box(steel, 0.06, 0.06, r * 2, r, y, MID).box(steel, 0.06, 0.06, r * 2, -r, y, MID);
+  }
+  kit.add(new THREE.CylinderGeometry(2.6, 3, 0.7, 24), dark, 0, BALL.bottom - BALL.r - 0.5, MID);
+  return kit.build(space, true, undefined);
 }
 
 /** Lamps, board, ball: the part of the tower that shines and changes. */
 export class TowerLights {
   readonly group = new THREE.Group();
   /** street metres, unfolded */
-  readonly ballAt = new THREE.Vector3(0, BALL.top, TOWER.z);
+  readonly ballAt = new THREE.Vector3(0, BALL.top, MID);
   private readonly pixels = new Uint8Array(BOARD.w * BOARD.h);
   private readonly board: THREE.DataTexture;
   private readonly news: THREE.DataTexture;
@@ -149,7 +94,7 @@ export class TowerLights {
   private readonly calm = uniform(0);
   private shown = -1;
 
-  constructor(private readonly space: StreetSpace, private readonly year: number) {
+  constructor(private readonly space: SquareSpace, private readonly year: number) {
     const lampMap = (data: Uint8Array, w: number, h: number): THREE.DataTexture => {
       const t = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, w, h, THREE.RedFormat, THREE.UnsignedByteType);
       t.wrapS = THREE.RepeatWrapping;
@@ -158,7 +103,7 @@ export class TowerLights {
     };
     this.board = lampMap(this.pixels, BOARD.w, BOARD.h);
     // two lines of news: the lower one for the old year, the upper one for the new
-    const before = `ONE MINUTE LEFT OF ${year - 1} * SNOW TILL MORNING * MIND THE STEP * LOST, ONE RED UMBRELLA * STAND CLOSE TO SOMEONE * `;
+    const before = `ONE MINUTE LEFT OF ${year - 1} * SNOW TILL MORNING * MIND THE GAP * LOST, ONE RED UMBRELLA * STAND CLOSE TO SOMEONE * `;
     const after = 'HAPPY NEW YEAR * '.repeat(Math.ceil(before.length / 17)).slice(0, before.length);
     const long = lampWidth(before) + 1;
     // and the figures on the roof in a third
@@ -173,7 +118,7 @@ export class TowerLights {
   }
 
   private get home(): N {
-    return float(-TOWER.z);
+    return float(-TIMES.front);
   }
 
   /** Warm filament lamps on black boards: round up close, an even glow from far away. */
@@ -190,18 +135,21 @@ export class TowerLights {
         kind.push(k);
       }
     };
-    const front = TOWER.z + TOWER.d / 2;
+    const front = TIMES.front;
     const bw = BOARD.w * BOARD.lamp;
     const bh = BOARD.h * BOARD.lamp;
     quad([-bw / 2, BOARD.y - bh / 2, front + 0.51], [1, 0, 0], bw, bh, 0, BOARD.w, BOARD.h, 0);
     const out = 0.43;
-    const long = TOWER.d + out * 2;
-    const wide = TOWER.w + out * 2;
     const u = (m: number): number => m / BAND.lamp;
     const bandH = BAND.h * BAND.lamp;
-    quad([-TOWER.w / 2 - out, BAND.y, front + out - long], [0, 0, 1], long, bandH, 0, u(long), BAND.h, 1);
-    quad([-TOWER.w / 2 - out, BAND.y, front + out], [1, 0, 0], wide, bandH, u(long), u(long + wide), BAND.h, 1);
-    quad([TOWER.w / 2 + out, BAND.y, front + out], [0, 0, -1], long, bandH, u(long + wide), u(long * 2 + wide), BAND.h, 1);
+    const [near, far] = [TIMES.w / 2 + out, TIMES.wBack / 2 + out];
+    const deep = TIMES.front - TIMES.back;
+    const long = Math.hypot(deep, far - near);
+    const wide = near * 2;
+    const flank: V3 = [(near - far) / long, 0, deep / long];
+    quad([-far, BAND.y, front + out - deep], flank, long, bandH, 0, u(long), BAND.h, 1);
+    quad([-near, BAND.y, front + out], [1, 0, 0], wide, bandH, u(long), u(long + wide), BAND.h, 1);
+    quad([near, BAND.y, front + out], [-flank[0], 0, -flank[2]], long, bandH, u(long + wide), u(long * 2 + wide), BAND.h, 1);
     quad([(-YEAR.w * YEAR.lamp) / 2, YEAR.y, YEAR_Z], [1, 0, 0], YEAR.w * YEAR.lamp, GLYPH.h * YEAR.lamp, 0, YEAR.w, GLYPH.h, 2);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).fill(0).map((_, i) => (i % 3 === 2 ? 1 : 0)), 3));
@@ -240,7 +188,7 @@ export class TowerLights {
   private ball(): THREE.Mesh {
     const g = new THREE.IcosahedronGeometry(BALL.r, 3);
     const m = new THREE.MeshBasicNodeMaterial();
-    m.positionNode = this.space.vertex((p) => p.add(vec3(0, this.height, TOWER.z)), false, true, this.home);
+    m.positionNode = this.space.vertex((p) => p.add(vec3(0, this.height, MID)), false, true, this.home);
     m.colorNode = Fn(() => {
       this.space.cutOff();
       const n = attribute('normal', 'vec3');
@@ -262,9 +210,9 @@ export class TowerLights {
     const which = attribute('which', 'float');
     const m = new THREE.SpriteNodeMaterial(GLOW);
     m.fog = false;
-    const spot = mix(vec3(0, this.height, TOWER.z), vec3(0, BOARD.y, TOWER.z + TOWER.d / 2 + 1.5), which).toVar();
+    const spot = mix(vec3(0, this.height, MID), vec3(0, BOARD.y, TIMES.front + 1.5), which).toVar();
     m.positionNode = Fn(() => this.space.bendPoint(spot))();
-    m.scaleNode = vec2(mix(float(22), float(26), which));
+    m.scaleNode = vec2(mix(float(34), float(24), which));
     m.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       const glow = mix(float(0.0042).div(d.mul(d).add(0.006)).sub(0.0041), pow(clamp(d.oneMinus(), 0, 1), 2.4).mul(0.34), which).max(0);

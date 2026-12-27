@@ -17,6 +17,7 @@ import { EgyptWorld } from './worlds/egypt';
 import { HomeWorld } from './worlds/home';
 import { KingstonWorld } from './worlds/kingston/kingston';
 import { TokyoWorld } from './worlds/tokyo';
+import { HoiAnWorld } from './worlds/hoian';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -41,7 +42,8 @@ function route(first: string | undefined): WorldSpec[] {
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
   const home: WorldSpec = { id: 'home', make: () => new HomeWorld(), seconds: 64, engraving: 'The light left on for you' };
   const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 70, engraving: 'Where paper learns to fly' };
-  const places = [city, tokyo, kingston, chongqing, egypt, home];
+  const hoian: WorldSpec = { id: 'hoian', make: () => new HoiAnWorld(), seconds: 66, engraving: 'What the river remembers' };
+  const places = [city, tokyo, kingston, chongqing, hoian, egypt, home];
   // no longer on the way, but globes that were shared with it still open it
   const chosen = [...places, drowned].find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)].map((w) => ({ ...w, title: PLACES[w.id]?.name }));

@@ -431,6 +431,11 @@ export class Engine {
     this.focus = 0;
   }
 
+  /** the place inside the globe in front of you */
+  get next(): WorldId {
+    return this.spec(this.place.step + 1).id;
+  }
+
   /** on the way to another place, in the dark */
   jumping = false;
 
