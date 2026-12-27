@@ -292,7 +292,11 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   for (const [y0, y1] of [[0.2, 0.9], [1.05, 1.35]] as const) for (const z of [0.1, 0.5]) for (const s of [0, -0.045]) leaf.box({ c: 0x4d1915, rough: 0.45 }, 0.012, y1 - y0, 0.32, s, (y0 + y1) / 2, z + 0.16, undefined, 0.005);
   for (const z of [0.1, 0.5]) leaf.box({ c: 0xffb46a, glow: 0.5, rough: 0.3 }, 0.05, 0.36, 0.32, -0.022, 1.68, z + 0.16);
   leaf.ball({ c: 0xb08d47, rough: 0.3, metal: 0.9 }, 0.032, -0.09, 1.0, 0.84).ball({ c: 0xb08d47, rough: 0.3, metal: 0.9 }, 0.032, 0.05, 1.0, 0.84);
-  leaf.add(new THREE.TorusGeometry(0.19, 0.055, 7, 18).rotateY(Math.PI / 2), { c: 0x1f3a22, rough: 1, kind: 'knit' }, 0.05, 1.52, 0.46);
+  leaf.add(new THREE.TorusGeometry(0.19, 0.028, 7, 40).rotateY(Math.PI / 2), { c: 0x16281a, rough: 1 }, 0.05, 1.52, 0.46);
+  for (let i = 0; i < 170; i++) {
+    const a = i * 0.7391, r = 0.19 + Math.sin(i * 5.3) * 0.035;
+    leaf.add(new THREE.ConeGeometry(0.012, 0.1, 4), { c: [0x1f3a22, 0x2c4a2c, 0x365a34][i % 3]!, rough: 1 }, 0.055 + (i % 4) * 0.009, 1.52 + Math.sin(a) * r, 0.46 + Math.cos(a) * r, [a + 1.2 + Math.sin(i) * 0.6, 0, Math.cos(i * 3) * 0.7]);
+  }
   for (let i = 0; i < 9; i++) leaf.ball({ c: 0x9c1d18, rough: 0.35 }, 0.016, 0.095, 1.52 + Math.sin(i * 0.7) * 0.19, 0.46 + Math.cos(i * 0.7) * 0.19, [1, 1, 1], 6);
   door.add(await leaf.build(space.painted(rooms.hall), 'front door', false));
   door.position.set(front - 0.1, G, DOOR.z - DOOR.width / 2 + 0.005);
