@@ -60,7 +60,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const bump = texture(sand.normal, p.xz.div(1.7)).xy.sub(0.5);
     // a hundred thousand feet have been here
     const steps = noise(p.xz.div(4.1)).rg.sub(0.5).add(noise(p.xz.div(1.35)).rg.sub(0.5).mul(0.7));
-    const wet = smoothstep(space.edge.sub(13), space.edge.sub(4), q.add(noise(p.xz.div(19)).r.sub(0.5).mul(5))).max(smoothstep(53, 58, q)).toVar();
+    const wet = smoothstep(space.edge.sub(13), space.edge.sub(4), q.add(noise(p.xz.div(19)).r.sub(0.5).mul(5))).max(smoothstep(44, 53, q.add(noise(p.xz.div(23)).g.sub(0.5).mul(9)))).toVar();
     const film = wet.mul(smoothstep(0.38, 0.6, noise(p.xz.div(vec2(17, 8))).r.mul(0.6).add(noise(p.xz.div(4.7)).g.mul(0.3)).add(smoothstep(-9, 0, q.sub(space.edge)).mul(0.25)).add(space.rise.mul(0.2)))).toVar();
     const near = exp(away.div(-45));
     const slope = bump.mul(0.8).add(steps.mul(0.95)).mul(wet.mul(0.9).oneMinus()).mul(near.mul(0.8).add(0.2)).add(noise(p.xz.div(2.3).add(space.time.mul(0.01))).rg.sub(0.5).mul(0.05).mul(wet)).toVar();
@@ -76,7 +76,12 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const drift = space.time.mul(0.006);
     const net = (size: number): N => abs(noise(p.xz.div(size).add(vec2(drift, 0))).r.add(noise(p.xz.div(size * 0.71).sub(vec2(0, drift))).g).sub(1)).mul(3.2);
     const lace = smoothstep(0.3, 0.02, net(5.2)).mul(0.75).add(smoothstep(0.34, 0.05, net(1.7)).mul(0.55)).mul(smoothstep(0.3, 0.62, noise(p.xz.div(vec2(21, 11))).g.add(space.foam.mul(0.25)))).min(1).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
-    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8));
+    // petals that have come down: one in every second hand's breadth, more of them as the night goes on
+    const cell = p.xz.div(0.34), id = floor(cell).toVar();
+    const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
+    const o = fract(cell).sub(vec2(own.mul(0.6).add(0.2), fract(own.mul(17)).mul(0.6).add(0.2)));
+    const fallen = smoothstep(0.075, 0.055, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.42).add(0.05))).mul(exp(away.div(-26)));
+    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }
   await breathe();

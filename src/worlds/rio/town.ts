@@ -231,7 +231,7 @@ export const BARGES: readonly (readonly [number, number])[] = [-3, -2, -1, 0, 1,
 /** Barges with their racks of tubes, and the cruise ships that come to watch. */
 function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: number, c: V3) => void): THREE.Mesh {
   const m = new Mass();
-  const hull: Paint = { color: 0x2b2f33 }, rust: Paint = { color: 0x5a3426 }, white: Paint = { color: 0xb9c3cc, glow: 0.2 }, rows: Paint = { color: 0xffd08e, glow: 6 }, dark: Paint = { color: 0x1a2430 };
+  const hull: Paint = { color: 0x2b2f33 }, rust: Paint = { color: 0x5a3426 }, white: Paint = { color: 0x8e9aa6, glow: 0.1 }, rows: Paint = { color: 0xffd08e, glow: 6 }, dark: Paint = { color: 0x1a2430 };
   for (const [x, z] of BARGES) {
     m.box(hull, x - 21, -0.5, z - 6, x + 21, 1.6, z + 6, 'b');
     m.box(rust, x - 18, 1.6, z - 4, x - 6, 3.2, z + 4, 'b').box(rust, x + 4, 1.6, z - 4, x + 17, 3, z + 4, 'b');
@@ -247,7 +247,7 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
     for (let d = 0; d < 8; d++) {
       const a = x - L * (0.94 - d * 0.014), b = x + L * (0.78 - d * 0.045), y = 11 + d * 3;
       m.box(white, a, y, z - 12, b, y + 3, z + 12, 'b');
-      for (let q = a + 2; q < b - 3; q += 5.2) if ((q * 7 + d * 13) % 5 > 0.8) m.box(rows, q, y + 0.8, z - 12.2, q + 3.4, y + 2.2, z - 12, 'k');
+      for (let q = a + 2; q < b - 3; q += 5.2) if ((q * 7 + d * 13) % 5 > 0.8) m.box(rows, q, y + 0.8, z - 17, q + 3.4, y + 2.2, z - 16.8, 'k'); // well in front, or far ships flicker
     }
     m.box(white, x - L * 0.5, 35, z - 6, x - L * 0.32, 47, z + 6, 'b');
     // a string of lamps from bow to stern over the mast
