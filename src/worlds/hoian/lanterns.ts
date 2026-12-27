@@ -120,6 +120,7 @@ const TOUCHES = 5;
 export class Lanterns {
   readonly group = new THREE.Group();
   readonly spots: THREE.Vector3[];
+  readonly halos: THREE.Mesh;
   private readonly touched = uniformArray(Array.from({ length: TOUCHES }, () => new THREE.Vector4(0, -99, 0, -99)));
   private next = 0;
 
@@ -144,7 +145,8 @@ export class Lanterns {
       mesh.name = `lanterns ${k}`;
       this.group.add(mesh);
     });
-    this.group.add(this.halos());
+    this.halos = this.glowing();
+    this.group.add(this.halos);
   }
 
   /** How a lamp hangs askew: the damp breeze, a storm, or a hand that has just pushed it. */
@@ -210,7 +212,7 @@ export class Lanterns {
   }
 
   /** The damp air around every lamp glows a little. */
-  private halos(): THREE.Mesh {
+  private glowing(): THREE.Mesh {
     const { space } = this;
     const n = this.all.length;
     const at = new Float32Array(n * 4), hue = new Float32Array(n * 4);

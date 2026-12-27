@@ -172,7 +172,7 @@ export class HoiAnWorld implements World {
     const river = [-104, 60] as const;
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; below: number }[] = [
       // the quay as you come along it, and the bridge
-      { from: 0.03, to: 0.4, below: 0.24, o: { seed: 71, count: 300, phones: 0.3, areas: [
+      { from: 0.03, to: 0.365, below: 0.24, o: { seed: 71, count: 300, phones: 0.3, areas: [
         strip([22.5, 77], [-26, 55.6], 2.4, 1.8, 2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
         { centre: [-59.6, 77], size: [3.8, 34], turn: 0.153, facing: river, weight: 2.4 },
       ] } },
@@ -182,7 +182,7 @@ export class HoiAnWorld implements World {
         strip([-91.4, 19], [-90.6, -8], 1.6, 1.6, 1.2, [-104, 30]), { centre: [-105, -12], size: [14, 2], facing: [-104, 30], weight: 1.6 }, { centre: [-119, 24.6], size: [9, 5], facing: river, weight: 2 },
       ] } },
       // An Hoi on the other side
-      { from: 0.02, to: 0.6, below: 0.93, o: { seed: 73, count: 260, phones: 0.25, areas: [
+      { from: 0.02, to: 0.6, below: 0.66, o: { seed: 73, count: 260, phones: 0.25, areas: [
         strip([-159, 75.4], [-92, 95.4], 5, 5.4, 1, [-104, 30]), strip([-88, 97], [-70, 104.4], 5, 5, 1, [-80, 40]), strip([-54, 104], [-12, 116.6], 5, 5.4, 1, [-40, 60]), strip([-11, 117], [58, 142.4], 5, 5, 0.5, [0, 70]),
       ] } },
     ];
@@ -301,6 +301,7 @@ export class HoiAnWorld implements World {
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
     this.boats.show(which);
+    this.lanterns.halos.visible = !inWater;
     for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to) && !(inWater && o.below > 0.94 && t < 0.415);
   }
 
@@ -324,7 +325,8 @@ export class HoiAnWorld implements World {
     // look down into the water, where the first lamp is lit
     const { attention } = this;
     const c = this.clock;
-    attention.point.set(-101, -1.7, 22);
+    const canal = smoothstep(0.4, 0.45, f.t);
+    attention.point.set(-86 - 15 * canal, -1.7, 64 - 42 * canal);
     const want = c > 0 && f.t < 0.55 ? 0.8 * smoothstep(1.4, 4, c) * (1 - smoothstep(13, 17, c)) * (1 - smoothstep(0.5, 0.55, f.t)) : 0;
     attention.weight = f.dt > 0 ? damp(attention.weight, want, 2, f.dt) : want;
     if (want === 0 && (attention.weight < 0.002 || f.t > TURN.from)) attention.weight = 0;
