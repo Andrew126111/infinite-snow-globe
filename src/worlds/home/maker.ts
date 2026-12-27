@@ -103,7 +103,7 @@ export class Maker {
       o += P.count;
       work += P.count;
       g.dispose();
-      if (work > 1500) {
+      if (work > 900) {
         work = 0;
         await breathe();
       }

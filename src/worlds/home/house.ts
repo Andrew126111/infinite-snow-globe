@@ -206,6 +206,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   await done(bedFloor, space.scanned(plank, rooms.bedroom, { size: 1.5, tint: 0xa5855f, rough: 0.8, turn: true }), 'bedroom floor');
   frames.bedroom.span(white, [BED_WALL, TOP, HALL], [IN.front, TOP + 0.03, IN.south]);
 
+  await breathe();
   // window boards and reveals, skirting, door casings
   const reveal = (to: Maker, w: { z: number; y: number; w: number; h: number }): void => {
     const [a, b, c, d] = hole(w);
@@ -242,6 +243,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
     to.box(white, 0.025, 0.1, 2.84, x + s * 0.012, G + 2.21, 1.2);
   }
 
+  await breathe();
   // stairs
   const tread: Paint = { c: 0x7c5836, rough: 0.5, kind: 'wood' };
   const rise = (U - G) / STAIRS.risers, run = (STAIRS.top - STAIRS.foot) / (STAIRS.risers - 1);
@@ -249,6 +251,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   const mid = (STAIRS.z0 + STAIRS.z1) / 2;
   for (let i = 0; i < STAIRS.risers; i++) {
     const x = STAIRS.foot + i * run, y = G + (i + 1) * rise;
+    if (i % 5 === 4) await breathe();
     h.span(white, [x, y - rise, STAIRS.z0], [x + 0.02, y - 0.03, STAIRS.z1]);
     if (i < STAIRS.risers - 1) h.span(tread, [x - 0.03, y - 0.032, STAIRS.z0], [x + run + 0.02, y, STAIRS.z1 + 0.03], 0.012);
     // a worn red runner with pale edges and a brass rod in every corner
@@ -257,11 +260,13 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
     h.bar({ c: 0xb08d47, rough: 0.3, metal: 0.9 }, [x + 0.012, y - rise + 0.018, mid - 0.36], [x + 0.012, y - rise + 0.018, mid + 0.36], 0.007);
     if (i < STAIRS.risers - 1) for (const o of [0.07, 0.2]) h.turned(white, [[0.02, 0], [0.014, 0.12], [0.022, 0.2], [0.012, 0.32], [0.018, 0.6], [0.012, 0.9]], x + o, y, STAIRS.z1 - 0.02, 7);
   }
+  await breathe();
   // closed side under the stairs
   h.sheet(white, 14, 1, (u, v) => { const x = STAIRS.foot + u * (STAIRS.top - STAIRS.foot); return [x, G + v * (stairAt(x, true) - G - 0.05), STAIRS.z1]; });
   const rail: Paint = { c: 0x5a3520, rough: 0.35, kind: 'wood' };
   h.bar(rail, [STAIRS.foot - 0.05, G + 1.02, STAIRS.z1 - 0.02], [STAIRS.top, U + 0.95, STAIRS.z1 - 0.02], 0.033, 0.033, 9);
   h.turned(rail, [[0.055, 0], [0.055, 0.2], [0.035, 0.26], [0.05, 0.6], [0.035, 0.95], [0.06, 1.0], [0.06, 1.06], [0.03, 1.09], [0.055, 1.15], [0.045, 1.2], [0, 1.215]], STAIRS.foot - 0.05, G, STAIRS.z1 - 0.02, 14);
+  await breathe();
   // the gallery upstairs
   h.box(rail, STAIRS.top - IN.back - 0.02, 0.05, 0.065, (STAIRS.top + IN.back) / 2, U + 0.95, STAIRS.z1 + 0.05);
   for (let x = IN.back + 0.1; x < STAIRS.top; x += 0.115) h.bar(white, [x, U, STAIRS.z1 + 0.05], [x, U + 0.93, STAIRS.z1 + 0.05], 0.013, 0.013, 6);
