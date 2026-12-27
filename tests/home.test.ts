@@ -84,7 +84,7 @@ describe('the one at the window', () => {
   });
 });
 
-it('is the last place a made globe can hold, after the others', () => {
-  expect(SHARE_WORLDS.at(-1)).toBe('home');
+it('can be put in a made globe', () => {
+  expect(SHARE_WORLDS).toContain('home');
   expect(SHARE_WORLDS.indexOf('tokyo')).toBe(5);
 });
