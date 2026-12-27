@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { noise } from '../../materials/noise';
 import {
-  type N, Discard, Fn, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, length, lights, log2, max, min, mix, normalLocal, normalWorld,
+  type N, Discard, Fn, If, abs, cameraPosition, clamp, cos, cross, dot, exp, float, fog, length, lights, log2, max, min, mix, normalLocal, normalWorld,
   normalize, positionLocal, positionView, positionWorld, pow, reflect, round, select, sign, sin, smoothstep, step, texture, uniform, varyingProperty, vec2, vec3, vec4,
 } from '../../core/tsl';
 
@@ -256,7 +256,11 @@ export class StreetSpace {
   lamps(albedo: N, rough: N, reflectivity: N = float(0.04)): N {
     return Fn(() => this.lampSum(albedo, rough, reflectivity))();
   }
-  private lampSum(albedo: N, rough: N, reflectivity: N): N {
+  private lampSum(colour: N, roughness: N, mirroring: N): N {
+    // Lights that are off are skipped, not multiplied by zero. What the branches share is worked out before them.
+    const albedo = vec3(colour).toVar();
+    const rough = float(roughness).toVar();
+    const reflectivity = float(mirroring).toVar();
     const p = this.flat;
     const n = this.normal().toVar();
     const v = this.view().toVar();
@@ -264,45 +268,55 @@ export class StreetSpace {
     const gap = STREET.lampGap;
     const a = rough.mul(rough).max(0.002).toVar();
     const a2 = a.mul(a);
-    for (const side of [-1, 1]) {
-      const shift = side < 0 ? 0 : gap / 2;
-      const nearest = round(p.z.sub(shift).div(gap)).toVar();
-      for (const k of [-1, 0, 1]) {
-        const row = nearest.add(k).toVar();
-        const lamp = vec3(side * STREET.lampX, STREET.lampHeight, row.mul(gap).add(shift));
-        const to = lamp.sub(p).toVar();
-        const d2 = dot(to, to).toVar();
-        const l = to.div(d2.sqrt()).toVar();
-        const nl = clamp(dot(n, l), 0, 1).toVar();
-        const h = normalize(l.add(v));
-        const nh = clamp(dot(n, h), 0, 1);
-        const denom = nh.mul(nh).mul(a2.sub(1)).add(1);
-        const spec = a2.div(denom.mul(denom).mul(3.1416)).mul(0.25).div(max(nl.max(dot(n, v)).mul(0.9), 0.08)).min(60);
-        const fresnel = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(h, v)), 0, 1), 5)));
-        const dead = this.deadLamp;
-        const alive = this.lampOn(step(abs(row.sub(dead.x)), 0.5).mul(dead.y.mul(side).greaterThan(0)));
-        // the metal cap of the lamp shades everything above it
-        const cap = smoothstep(0.75, 0.05, l.y.negate());
-        const power = float(30).div(d2.add(0.8)).mul(cap).mul(alive);
-        total.addAssign(albedo.mul(0.318).add(spec.mul(fresnel)).mul(nl).mul(power));
+    const rows = (): void => {
+      for (const side of [-1, 1]) {
+        const shift = side < 0 ? 0 : gap / 2;
+        const nearest = round(p.z.sub(shift).div(gap)).toVar();
+        for (const k of [-1, 0, 1]) {
+          const row = nearest.add(k).toVar();
+          const lamp = vec3(side * STREET.lampX, STREET.lampHeight, row.mul(gap).add(shift));
+          const to = lamp.sub(p).toVar();
+          const d2 = dot(to, to).toVar();
+          const l = to.div(d2.sqrt()).toVar();
+          const nl = clamp(dot(n, l), 0, 1).toVar();
+          const h = normalize(l.add(v));
+          const nh = clamp(dot(n, h), 0, 1);
+          const denom = nh.mul(nh).mul(a2.sub(1)).add(1);
+          const spec = a2.div(denom.mul(denom).mul(3.1416)).mul(0.25).div(max(nl.max(dot(n, v)).mul(0.9), 0.08)).min(60);
+          const fresnel = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(h, v)), 0, 1), 5)));
+          const dead = this.deadLamp;
+          const alive = this.lampOn(step(abs(row.sub(dead.x)), 0.5).mul(dead.y.mul(side).greaterThan(0)));
+          // the metal cap of the lamp shades everything above it
+          const cap = smoothstep(0.75, 0.05, l.y.negate());
+          const power = float(30).div(d2.add(0.8)).mul(cap).mul(alive);
+          total.addAssign(albedo.mul(0.318).add(spec.mul(fresnel)).mul(nl).mul(power));
+        }
       }
-    }
+    };
+    if (this.sea) If(this.deadLamp.z.greaterThan(0), rows); // down there only the lamp you touched
+    else rows();
     total.mulAssign(this.lampColor.mul(this.lampPower));
-    total.addAssign(albedo.mul(this.tramLight(p, n)));
-    const toCar = this.alarm.xyz.sub(p).toVar();
-    const carGap = dot(toCar, toCar).toVar();
-    total.addAssign(albedo.mul(vec3(1, 0.36, 0.04)).mul(this.alarm.w).mul(clamp(dot(n, toCar.div(carGap.sqrt())).mul(0.6).add(0.4), 0, 1)).mul(float(5).div(carGap.add(1.6))));
+    If(this.tram.w.greaterThan(0), () => {
+      total.addAssign(albedo.mul(this.tramLight(p, n)));
+    });
+    If(this.alarm.w.greaterThan(0), () => {
+      const toCar = this.alarm.xyz.sub(p).toVar();
+      const carGap = dot(toCar, toCar).toVar();
+      total.addAssign(albedo.mul(vec3(1, 0.36, 0.04)).mul(this.alarm.w).mul(clamp(dot(n, toCar.div(carGap.sqrt())).mul(0.6).add(0.4), 0, 1)).mul(float(5).div(carGap.add(1.6))));
+    });
     // soft spill from windows across the street and next door: very blurry lookups of the same map
     const facing = clamp(n.x.mul(0.5).add(0.5), 0, 1);
     const spill = mix(this.glow(float(-1), p.y.mul(0.5).add(2), p.z, float(9)), this.glow(float(1), p.y.mul(0.5).add(2), p.z, float(9)), facing);
     total.addAssign(albedo.mul(spill).mul(0.2));
     // sharp-ish reflections on wet and glossy things
-    const f = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(n, v)), 0, 1), 5))).mul(rough.oneMinus().mul(rough.oneMinus()));
+    const f = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(n, v)), 0, 1), 5))).mul(rough.oneMinus().mul(rough.oneMinus())).toVar();
     const bounce = reflect(v.negate(), n).toVar();
     total.addAssign(this.mirror(p, bounce, rough).mul(f));
     if (!this.sea) {
-      total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
-      total.addAssign(this.flash.mul(f).mul(smoothstep(0.05, 0.5, bounce.y)));
+      If(max(this.flash.x, max(this.flash.y, this.flash.z)).greaterThan(0), () => {
+        total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
+        total.addAssign(this.flash.mul(f).mul(smoothstep(0.05, 0.5, bounce.y)));
+      });
       // the screens hang everywhere round the square, so their light has no direction, only a place
       const square = smoothstep(-74, -122, p.z).mul(smoothstep(-232, -204, p.z)).mul(exp(p.y.max(0).mul(-0.022)));
       total.addAssign(albedo.mul(this.screens).mul(square).mul(n.y.mul(0.2).add(n.z.mul(0.25)).add(0.7)));

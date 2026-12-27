@@ -6,9 +6,11 @@ import { Input } from './core/input';
 import { Engine, type WorldSpec } from './engine';
 import { cardFromHash } from './share/link';
 import { Guide } from './ui/guide';
+import { JourneyUi } from './ui/journey';
 import { loadSettings, Ui } from './ui/ui';
 import { CITY_SECONDS, CityWorld } from './worlds/city';
 import { ChongqingWorld } from './worlds/chongqing';
+import { PLACES } from './places';
 import { DeskWorld } from './worlds/desk';
 import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
@@ -39,9 +41,10 @@ function route(first: string | undefined): WorldSpec[] {
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
   const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 70, engraving: 'Where paper learns to fly' };
   const hoian: WorldSpec = { id: 'hoian', make: () => new HoiAnWorld(), seconds: 66, engraving: 'What the river remembers' };
-  const places = [city, tokyo, kingston, drowned, chongqing, hoian, egypt];
-  const chosen = places.find((w) => w.id === first);
-  return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];
+  const places = [city, tokyo, kingston, chongqing, hoian, egypt];
+  // no longer on the way, but globes that were shared with it still open it
+  const chosen = [...places, drowned].find((w) => w.id === first);
+  return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)].map((w) => ({ ...w, title: PLACES[w.id]?.name }));
 }
 
 async function boot(): Promise<void> {
@@ -66,7 +69,15 @@ async function boot(): Promise<void> {
     calm: (on) => (engine.reducedMotion = on),
     restart: () => location.reload(),
   });
-  const guide = new Guide(engine, ui, card);
+  const journey = new JourneyUi(root, worlds.map((w) => w.id), {
+    jump: (id) => {
+      ui.say(`On the way to ${PLACES[id]?.name ?? 'your desk'}`, 30);
+      void engine.jump(id).finally(() => ui.hush());
+    },
+    send: (id, words) => ui.make(id, words),
+  });
+  engine.onPostcard = (id) => journey.read(id);
+  const guide = new Guide(engine, ui, journey, card);
 
   const input = new Input(canvas, {
     grab: (x, y) => {
@@ -111,8 +122,8 @@ async function boot(): Promise<void> {
   });
   canvas.classList.add('ready');
   // a fast line should still get to read the title
-  setTimeout(() => title?.classList.add('gone'), 1600);
-  setTimeout(() => title?.remove(), 4000);
+  setTimeout(() => title?.classList.add('gone'), 4200);
+  setTimeout(() => title?.remove(), 6500);
 
   if (params.has('debug')) {
     Object.assign(window, {

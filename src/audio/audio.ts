@@ -52,7 +52,7 @@ export class GlobeAudio {
   private glass!: BiquadFilterNode;
   private effects!: GainNode;
   private echo!: GainNode;
-  private layers!: Record<WorldId, Layer>;
+  private layers!: Partial<Record<WorldId, Layer>>;
   private clock!: PannerNode;
   private clockGain!: GainNode;
   private tramPan!: PannerNode;
@@ -654,7 +654,7 @@ export class GlobeAudio {
     if (!c || c.state !== 'running') return;
     const now = c.currentTime;
     for (const id of Object.keys(this.layers) as WorldId[]) {
-      const l = this.layers[id];
+      const l = this.layers[id]!;
       const w = s.worlds[id] ?? 0;
       l.gain.gain.setTargetAtTime(w, now, 0.08);
       l.send.gain.setTargetAtTime(w * l.reverb, now, 0.3);
@@ -669,7 +669,7 @@ export class GlobeAudio {
     if (now > this.nextBar - 0.25) {
       const chord = CHORDS[this.bar++ % CHORDS.length]!;
       const at = Math.max(this.nextBar, now + 0.02);
-      for (const id of Object.keys(this.layers) as WorldId[]) if ((s.worlds[id] ?? 0) > 0.02) this.layers[id].play(chord, at);
+      for (const id of Object.keys(this.layers) as WorldId[]) if ((s.worlds[id] ?? 0) > 0.02) this.layers[id]!.play(chord, at);
       this.nextBar = at + BAR;
     }
     if (now > this.nextTick) {
@@ -886,8 +886,8 @@ export class GlobeAudio {
         break;
       }
       case 'count': // a street full of people saying one number
-        for (const [f, q, loud] of [[520, 3, 0.7], [1150, 4, 0.4], [240, 2, 0.8]] as const) this.burst('white', t, 0.2, loud, this.filter('bandpass', f * (0.94 + this.random() * 0.12), q), out);
-        this.bell(74, t, 0.12, out);
+        this.shout(t, strength);
+        this.bell(74, t, 0.08, out);
         break;
       case 'templebell': { // a very large bronze bell struck with a log: a dull blow, then a hum that beats slowly
         const low = 82;
@@ -937,6 +937,9 @@ export class GlobeAudio {
         for (const [n, a] of [[38, 0.16], [45, 0.1], [50, 0.06]] as const) this.tone('sine', hz(n), t, 9).connect(this.envelope(t, 2.4, a, 2.2, out));
         this.burst('brown', t, 3, 0.2, this.filter('lowpass', 260), out);
         break;
+      case 'hurray': // the cheer alone, where the place has bells of its own
+        this.cheer(t, false);
+        break;
       case 'midnight':
         this.cheer(t);
         break;
@@ -962,8 +965,27 @@ export class GlobeAudio {
     s.start();
   }
 
+  /** One number, shouted by a street full of people: many throats around the same vowel, never quite together. */
+  private shout(t: number, strength: number): void {
+    const out = this.amp(0.5 * Math.min(1, strength), this.effects);
+    out.connect(this.amp(0.5, this.echo));
+    const vowel = [this.filter('bandpass', 560, 4), this.filter('bandpass', 1150, 5)];
+    vowel.forEach((f, i) => f.connect(this.amp(i ? 0.5 : 1, out)));
+    for (let i = 0; i < 14; i++) {
+      const at = t + this.random() * 0.09;
+      const pitch = (i % 2 ? 128 : 215) * (0.88 + this.random() * 0.28);
+      const v = this.envelope(at, 0.04, 0.1, 0.16 + this.random() * 0.08, vowel[0]!);
+      v.connect(vowel[1]!);
+      const o = this.tone('sawtooth', pitch, at, 0.6);
+      o.frequency.setValueAtTime(pitch * 1.08, at);
+      o.frequency.exponentialRampToValueAtTime(pitch * 0.9, at + 0.4);
+      o.connect(v);
+    }
+    this.burst('white', t, 0.22, 0.3, this.filter('bandpass', 900, 1.2), out);
+  }
+
   /** The new year: a roar that rolls down the street, bells over it, horns somewhere behind. */
-  private cheer(t: number): void {
+  private cheer(t: number, bells = true): void {
     const c = this.ctx!;
     for (const [f, q, loud] of [[430, 1.1, 0.34], [900, 1.6, 0.26], [1900, 1.4, 0.1]] as const) {
       const s = c.createBufferSource();
@@ -981,6 +1003,7 @@ export class GlobeAudio {
       s.start(t, this.random());
       s.stop(t + 9.7);
     }
+    if (!bells) return;
     [62, 69, 74, 77, 81].forEach((n, i) => { for (let k = 0; k < 3; k++) this.bell(n, t + 0.05 + i * 0.27 + k * 1.75, 0.2 * (1 - k * 0.22), this.effects); });
     for (const [n, at] of [[58, 0.7], [62, 1.6], [57, 3.1]] as const) this.tone('sawtooth', hz(n), t + at, 1).connect(this.filter('lowpass', 700)).connect(this.envelope(t + at, 0.09, 0.05, 0.6, this.echo));
   }

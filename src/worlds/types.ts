@@ -3,9 +3,10 @@ import type { Gpu } from '../core/gpu';
 import type { Pose, Rail } from '../core/math';
 import type { N } from '../core/tsl';
 import type { GlobeCard } from '../share/link';
+import type { CardSpot } from '../globe/postcard';
 import type { Giant } from './giant';
 
-export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'tokyo' | 'hoian';
+export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'tokyo' | 'hoian' | 'home' | 'rio';
 
 export interface WorldContext {
   gpu: Gpu;
@@ -77,10 +78,13 @@ export interface World {
   /** something worth turning your head for; the camera leans towards it by `weight` */
   attention?: { point: THREE.Vector3; weight: number };
 
-  /** the glass sky and your own giant hand, for worlds under an open sky */
-  readonly giant?: Giant;
   /** whole seconds to midnight while the crowd counts (10..1), 0 from the stroke on, null before the count */
   countdown?: number | null;
+  /** where the postcard stands next to the globe, when the usual spot is taken */
+  readonly cardSpot?: CardSpot;
+
+  /** the glass sky and your own giant hand, for worlds under an open sky */
+  readonly giant?: Giant;
   /** things that sound all the time */
   readonly hums?: { kind: 'clock' | 'tram'; point: THREE.Vector3; loud: number }[];
 
