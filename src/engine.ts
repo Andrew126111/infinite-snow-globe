@@ -4,7 +4,7 @@ import { type Gpu, prepareCamera } from './core/gpu';
 import { breathe, nextFrame, setSlice } from './core/slices';
 import { Journey, type Place } from './core/journey';
 import { steadyLights } from './core/steady';
-import { clamp, damp, lerp, lookQuat, noise1, Pose, smoothstep, Spring } from './core/math';
+import { clamp, damp, lerp, lookQuat, noise1, Pose, pullFocus, smoothstep, Spring } from './core/math';
 import { Portal } from './core/portal';
 import { DivePath, diveState, type DiveState } from './globe/dive';
 import { GlobeFlakes, heightTexture } from './globe/flakes';
@@ -806,10 +806,13 @@ export class Engine {
     // focus: on the globe while it is near, otherwise the middle distance
     let target = slot.world.dome.radius < 5 ? 0.7 : 14;
     let aperture = look.aperture;
+    let rate = 3.2;
     if (link && link.outer === slot) {
       const dist = this.outerPose.pos.distanceTo(link.globe.portal.position);
       const near = smoothstep(link.globe.portal.outerRadius * 40, link.globe.portal.outerRadius * 14, dist);
-      target = lerp(target, Math.max(dist - link.globe.portal.outerRadius * 0.85, 0.0002), near);
+      target = pullFocus(target, Math.max(dist - link.globe.portal.outerRadius * 0.85, 0.0002), near);
+      aperture *= lerp(1, 0.5, near); // the room behind goes soft, not to mush
+      rate = lerp(rate, 12, near);
     }
     const watch = slot.world.attention;
     if (watch && watch.weight > 0) target = lerp(target, this.outerPose.pos.distanceTo(watch.point), watch.weight);
@@ -827,10 +830,10 @@ export class Engine {
         aperture *= lerp(1, 0.35, smoothstep(0.1, 0.3, u)) * (1 - pull);
       }
     } else if (crossed) aperture *= 0.5;
-    this.focus = this.focus === 0 || diving ? target : damp(this.focus, target, 3.2, dt);
+    this.focus = this.focus === 0 || diving ? target : 1 / damp(1 / this.focus, 1 / target, rate, dt);
     lens.focus.value = this.focus;
     lens.aperture.value = aperture;
-    lens.shutter.value = this.reducedMotion ? 0 : CONFIG.post.shutter;
+    lens.shutter.value = this.reducedMotion ? 0 : diving ? CONFIG.post.diveShutter : CONFIG.post.shutter;
   }
 
   /** Names of the loaded worlds, for the memory check in tests. */

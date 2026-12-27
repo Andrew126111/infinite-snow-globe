@@ -1,6 +1,6 @@
 import { CONFIG } from '../config';
 
-export const SHARE_WORLDS = ['city', 'drowned', 'egypt', 'chongqing', 'kingston'] as const;
+export const SHARE_WORLDS = ['city', 'drowned', 'egypt', 'chongqing', 'kingston', 'tokyo'] as const;
 export type ShareWorld = (typeof SHARE_WORLDS)[number];
 export interface GlobeCard {
   name: string;
