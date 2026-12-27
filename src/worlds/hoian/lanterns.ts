@@ -48,7 +48,7 @@ export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3
   }
   // strings over the street, from the poles to the eaves
   for (const [px, pz] of POLES) {
-    for (const h of [...HOUSES].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)).slice(0, 2)) {
+    for (const h of [...HOUSES].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)).slice(0, 3)) {
       const a = new THREE.Vector3(px, QUAY + 4.5, pz), b = new THREE.Vector3(h.x + Math.sin(h.turn) * 0.8, QUAY + 5, h.z + Math.cos(h.turn) * 0.8);
       const sag = 0.55;
       strings.push([a, b, sag]);
@@ -58,6 +58,13 @@ export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3
         add(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t), a.z + (b.z - a.z) * t, 1, 0.92);
       }
     }
+  }
+  // and across the lanes between the houses
+  for (const [ax, az, bx, bz] of [[-26, 55.6, -35.5, 51.4], [-27.6, 52.4, -34, 48.6], [-50.5, 43.6, -60.4, 38.4], [-49.2, 40.6, -58.8, 35.2], [-88.8, 23.8, -91.2, 20.6]] as const) {
+    const a = new THREE.Vector3(ax, QUAY + 4.6, az), b = new THREE.Vector3(bx, QUAY + 4.6, bz);
+    strings.push([a, b, 0.5]);
+    const n = Math.floor(a.distanceTo(b) / 1.05);
+    for (let i = 1; i < n; i++) add(a.x + ((bx - ax) * i) / n, a.y - 2 * (i / n) * (1 - i / n), a.z + ((bz - az) * i) / n, 1, 0.95);
   }
   // the bridge to An Hoi wears them along both sides
   const [dx, dz] = [AN_HOI.b[0] - AN_HOI.a[0], AN_HOI.b[1] - AN_HOI.a[1]];

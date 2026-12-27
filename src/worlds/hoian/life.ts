@@ -98,6 +98,40 @@ function bougainvillea(s: Shape, h: (typeof HOUSES)[number], side: number, seed:
 }
 const pick = <T>(l: readonly T[], random: () => number): T => l[Math.floor(random() * l.length)]!;
 
+/** The bare side wall of a corner house, seen from the lane: shutters, a lit window, vines, and whatever is leant against it. */
+function gable(s: Shape, x: number, z: number, turn: number): void {
+  // z runs out of the wall, x along it; negative x is further from the river
+  const at = (along: number, out: number): readonly [number, number] => [x + Math.cos(turn) * along + Math.sin(turn) * out, z - Math.sin(turn) * along + Math.cos(turn) * out];
+  const green: Paint = { color: 0x24483c, kind: KIND.timber, gloss: 0.3 };
+  for (const [a, y, lit] of [[2.6, 1.0, 1], [6.4, 1.0, 0], [4.4, 3.7, 1], [8.2, 3.7, 0]] as const) {
+    const [px, pz] = at(a, 0.03);
+    s.at(px, QUAY + y, pz, turn);
+    s.quad(lit ? { color: 0xffffff, kind: KIND.room, glow: 0.9 } : green, [-0.5, 0, 0.02], [0.5, 0, 0.02], [0.5, 1.3, 0.02], [-0.5, 1.3, 0.02], [[a, 1], [a + 1, 1], [a + 1, 2.3], [a, 2.3]], [0, 0, 1]);
+    for (const k of [-1, 1]) {
+      s.box(WOOD, k * 0.55 - 0.05, -0.06, 0, k * 0.55 + 0.05, 1.36, 0.08, 'k');
+      if (lit) {
+        s.box(green, k * 0.86 - 0.26, 0, 0.02, k * 0.86 + 0.26, 1.3, 0.07, 'k');
+        for (let i = 0; i < 9; i++) s.box({ ...green, color: 0x18332a }, k * 0.86 - 0.2, 0.1 + i * 0.13, 0.07, k * 0.86 + 0.2, 0.14 + i * 0.13, 0.085, 'k');
+      }
+    }
+    s.box({ color: 0x8a8373, kind: KIND.stone }, -0.68, -0.14, 0, 0.68, -0.05, 0.16, 'k');
+    s.box({ color: 0x4a2c20, kind: KIND.tile }, -0.8, 1.4, 0, 0.8, 1.46, 0.42, 'k');
+  }
+  lanternStand(s, ...at(4.4, 0.8), turn, 77 + Math.round(x));
+  bicycle(s, ...at(1.0, 0.5), turn + 1.4);
+  bicycle(s, ...at(7.3, 0.55), turn + 1.72);
+  const random = rng(Math.round(-x));
+  s.at(...((q) => [q[0], QUAY, q[1]] as const)(at(0.3, 0.1)), turn);
+  s.bar({ color: 0x4a3826, kind: KIND.timber }, [0, 0, 0.1], [0.4, 4.4, 0.12], 0.08);
+  for (let i = 0; i < 260; i++) {
+    const u = random();
+    const c: V3 = [0.4 + (random() - 0.35) * 3.6 * (1 - u * 0.4), 4.9 - u * 2.2 + (random() - 0.5) * 0.7, 0.12 + random() * 0.5 * (1 - u * 0.5)];
+    const r = 0.1 + random() * 0.09, a = random() * 6.3;
+    const [p, q] = [Math.cos(a) * r, Math.sin(a) * r];
+    s.quad({ color: random() < 0.6 ? pick([0x9c2458, 0xb03468, 0x86204e], random) : 0x2f4a20, kind: KIND.leaf, gloss: 0.2 }, [c[0] - p, c[1] - q * 0.6, c[2]], [c[0] + q, c[1] - r * 0.8, c[2] + 0.05], [c[0] + p, c[1] + q * 0.6, c[2]], [c[0] - q, c[1] + r * 0.8, c[2] + 0.05]);
+  }
+}
+
 /** The lantern maker's place by the canal: bench, frames without silk, rolls of silk, paste pot, his lamp. */
 function maker(s: Shape): void {
   const era = 0;
@@ -169,9 +203,11 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
     await breathe();
   }
 
-  candleSeller(s, -79.6, 38.2, 0.4, 501);
+  candleSeller(s, -80.6, 32.4, 0.4, 501);
   candleSeller(s, -30.5, 61.8, 0.5, 502);
   candleSeller(s, -93.4, 30.4, 0.3, 503);
+  for (const [x, z] of [[-35.5, 51.4], [-60.4, 38.4]] as const) gable(s, x, z, 1.093);
+  await breathe();
   // landings, with somebody who sets a candle on the water
   for (const [x, z, turn] of [[-46, 57.9, 0.48], [-81, 39.7, 0.48], [-26, 67.1, 0.42]] as const) {
     steps(s, x, z, turn, 2.6);
