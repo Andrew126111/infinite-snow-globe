@@ -24,13 +24,15 @@ export function sky(space: HomeSpace): THREE.Mesh {
       const f = fract(cell).sub(0.5);
       const high = hash(id).mul(0.03).add(0.052 - k * 0.012);
       const top = high.add(max(float(0.024).sub(abs(f).mul(0.05)), 0));
-      const inside = smoothstep(0.0022, -0.0022, d.y.sub(top)).mul(step(-0.2, d.y));
+      const inside = smoothstep(0.0022, -0.0022, d.y.sub(top)).mul(smoothstep(-0.03, -0.004, d.y));
       const dark = mix(vec3(0.031, 0.03, 0.037), vec3(0.046, 0.044, 0.051), k / 2).mul(smoothstep(0.004, 0.012, top.sub(d.y)).mul(-0.5).add(1.4));
       const pane = vec2(fract(f.mul(4).add(0.5)), fract(d.y.div(0.019)));
       const which = hash(floor(f.mul(4).add(0.5)).add(floor(d.y.div(0.019).add(40)).mul(17)).add(id.mul(5)));
       const lit = step(0.62, which).mul(smoothstep(0.24, 0.16, abs(pane.x.sub(0.5)))).mul(smoothstep(0.26, 0.18, abs(pane.y.sub(0.5)))).mul(step(d.y, high.sub(0.004)));
       out.assign(mix(out, dark.add(vec3(1, 0.52, 0.2).mul(lit).mul(which.mul(0.55).sub(0.12))), inside.mul(0.9 - k * 0.2)));
     }
+    // fields and gardens under it, in the haze of the falling snow
+    out.assign(mix(out, vec3(0.05, 0.054, 0.072).mul(cloud.mul(0.4).add(0.8)), smoothstep(0, -0.035, d.y)));
     out.assign(mix(out, deskRoom(d), space.reveal));
     return vec4(out, 1);
   })();

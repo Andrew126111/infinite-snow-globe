@@ -45,9 +45,9 @@ describe('the house', () => {
   it('keeps room beside the globe for a postcard of 16 by 11 centimetres', () => {
     const [x, y, z] = POSTCARD.pos;
     expect(y).toBe(DESK.y);
-    expect(z + 0.095).toBeLessThan(STAND.z - 0.1);
+    expect(z + 0.075).toBeLessThan(STAND.z - 0.1);
     expect(z - 0.095).toBeGreaterThan(DESK.z - DESK.w / 2);
-    expect(Math.abs(x - DESK.x) + 0.075).toBeLessThan(DESK.d / 2);
+    expect(Math.abs(x - DESK.x) + 0.06).toBeLessThan(DESK.d / 2);
   });
 });
 

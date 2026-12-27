@@ -84,7 +84,7 @@ export function roofSnow(k: Maker, a: V3, b: V3, c: V3, d: V3, thick: number, se
     const lip = Math.min(1, Math.sqrt(Math.min(1, e * 0.8 + 0.02)) * Math.sqrt(Math.min(1, f * 0.8 + 0.02)));
     const h = thick * lip * (0.86 + 0.16 * Math.sin(u * 9 + seed) + 0.1 * Math.sin(u * 23 + v * 5 + seed * 3));
     const p = A.clone().lerp(B, u).lerp(C.clone().lerp(D, u), v).addScaledVector(n, h);
-    if (v === 0) p.y -= 0.03 + 0.04 * Math.sin(u * 31 + seed);
+    if (v === 0) p.y -= 0.03 + 0.03 * Math.sin(u * Math.min(31, nu * 1.1) + seed);
     return [p.x, p.y, p.z];
   });
 }
@@ -95,7 +95,7 @@ export function windowAt(k: Maker, panes: Panes | null, trim: Paint, x: number, 
   const t = 0.085;
   k.box(trim, w + t * 2, t, 0.07, x, y + h / 2 + t / 2, z + 0.03).box(trim, t, h, 0.07, x - w / 2 - t / 2, y, z + 0.03).box(trim, t, h, 0.07, x + w / 2 + t / 2, y, z + 0.03);
   k.box(trim, w + 0.28, 0.05, 0.15, x, y - h / 2 - 0.025, z + 0.06);
-  k.box(trim, w, 0.045, 0.045, x, y, z + 0.03);
+  if (panes) k.box(trim, w, 0.045, 0.045, x, y, z + 0.03);
   if (!fine) return;
   k.box(trim, 0.028, h, 0.03, x, y, z + 0.028);
   k.ball(SNOW, 0.5, x, y - h / 2, z + 0.08, [w * 1.05, 0.13, 0.13], 10);
@@ -144,7 +144,7 @@ function neighbour(k: Maker, panes: Panes, lights: Lights, h: House): void {
     }
     if (h.gable || storeys === 1) if (h.gable) windowAt(k, panes, trim, 0, e + (top - e) * 0.34, 0, 0.8, 0.95, n++, r() < 0.6 ? 1 : 0, fine);
     for (const s of [-1, 1]) k.group((s * w) / 2, 0, 0, (s * Math.PI) / 2, () => {
-      for (const z of [-0.25, -0.68]) for (let f = 0; f < storeys; f++) windowAt(k, panes, trim, s * z * d, f * 2.75 + 1.95, 0, 0.9, 1.25, n++, r() < 0.5 ? 1 : 0, false);
+      for (const z of [-0.25, -0.68]) for (let f = 0; f < storeys; f++) windowAt(k, panes, trim, -s * z * d, f * 2.75 + 1.95, 0, 0.9, 1.25, n++, r() < 0.5 ? 1 : 0, false);
     });
     k.group(0, 0, -d, Math.PI, () => {
       for (const a of [-0.28, 0.24]) for (let f = 0; f < storeys; f++) windowAt(k, panes, trim, a * w, f * 2.75 + 1.95, 0, 1.0, 1.25, n++, r() < 0.55 ? 1 : 0, false);

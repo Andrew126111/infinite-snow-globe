@@ -179,6 +179,32 @@ export async function upstairs(space: HomeSpace, scope: AssetScope, set: Rooms, 
   await breathe();
   // snow against the outside of the panes and on the sill
   for (let i = 0; i < 3; i++) k.sheet({ c: 0x9aa8bc, rough: 0.9 }, 14, 4, (u, v) => { const z = w0 + 0.04 + (i + u) * ((WINDOW.w - 0.08) / 3); return [-9.545 + v * 0.05, WINDOW.y - WINDOW.h / 2 + (0.02 + 0.055 * (Math.abs(u - 0.5) * 2) ** 2.2 + 0.012 * Math.sin(z * 14)) * (1 - v * v), z]; });
+  await breathe();
+  // everything else that lives in such a room
+  k.group(0, 0, IN.south, Math.PI, () => {
+    for (const [x, y, w, hh, c, t] of [[12.35, 1.55, 0.56, 0.42, 0x2a3a5a, 0.01], [13.05, 1.62, 0.34, 0.46, 0x7a4a3a, -0.02], [13.6, 1.5, 0.3, 0.3, 0x4a6a5a, 0.03], [11.35, 1.75, 0.4, 0.54, 0xb8a47a, -0.015]] as const) k.group(x, U + y, 0, [0, 0, t], () => {
+      k.box(PAPER, w, hh, 0.001, 0, 0, 0.002).box({ c, rough: 0.9 }, w * 0.92, hh * 0.92, 0.001, 0, 0, 0.003);
+      if (c === 0x2a3a5a) for (let i = 0; i < 40; i++) k.ball({ c: 0xe8e0c8, rough: 1 }, 0.002 + q() * 0.003, (q() - 0.5) * w * 0.85, (q() - 0.5) * hh * 0.85, 0.004, [1, 1, 0.2], 5);
+      else if (c === 0x7a4a3a) k.add(new THREE.CircleGeometry(0.08, 24), { c: 0xd8a024, rough: 1 }, 0, 0.06, 0.0045).add(new THREE.CircleGeometry(0.13, 3).rotateZ(Math.PI / 2), { c: 0x2f4a5a, rough: 1 }, -0.03, -0.13, 0.005);
+      else k.add(new THREE.TorusGeometry(0.07, 0.006, 4, 26), { c: 0xe8e0c8, rough: 1 }, 0, 0, 0.004).ball({ c: 0xe8e0c8, rough: 1 }, 0.03, 0.02, -0.01, 0.004, [1, 1, 0.1], 12);
+    });
+  });
+  // bunting from corner to corner
+  for (let i = 0; i < 17; i++) { const u = i / 16, c = [0xb03024, 0xd0a03c, 0x2f6a62, 0x34568a][i % 4]!, x = -14.3 + u * 4.4, y = TOP - 0.16 - 0.32 * Math.sin(u * Math.PI); k.sheet({ c, rough: 1, kind: 'cloth' }, 2, 2, (a, b) => [x + (a - 0.5) * 0.19 * (1 - b), y - b * 0.2, IN.south - 0.06 - 0.02 * Math.sin(a * 3 + i)]); }
+  // toy box, tower of blocks, ball, satchel, train, books on the floor, a lamp by the bed
+  k.span(OAK, [-11.55, U, IN.south - 0.46], [-10.75, U + 0.36, IN.south - 0.04], 0.01);
+  for (let i = 0; i < 12; i++) k.box({ c: [0xb03024, 0xd0a03c, 0x2f6a62, 0x34568a, 0xd8cdb4][i % 5]!, rough: 0.6 }, 0.1, 0.1, 0.1, -11.4 + (i % 5) * 0.13, U + 0.38 + (i > 6 ? 0.07 : 0), IN.south - 0.32 + (i % 3) * 0.1, [q() * 2, q() * 2, q()], 0.006);
+  for (let i = 0; i < 6; i++) k.box({ c: [0x34568a, 0xb03024, 0xd0a03c, 0x2f6a62][i % 4]!, rough: 0.6 }, 0.07, 0.07, 0.07, -11.2 + (i % 2) * 0.004, U + 0.05 + i * 0.07, 2.62, [0, i * 0.35, 0], 0.005);
+  for (let i = 0; i < 5; i++) k.box({ c: [0xd0a03c, 0x2f6a62, 0xb03024][i % 3]!, rough: 0.6 }, 0.07, 0.07, 0.07, -11.45 + q() * 0.6, U + 0.048, 2.3 + q() * 0.35, [0, q() * 3, 0], 0.005);
+  k.ball({ c: 0xb8683c, rough: 0.4 }, 0.11, -12.15, U + 0.11, 2.85, [1, 1, 1], 20);
+  clay(k, { c: 0x5a3a24, rough: 0.6 }, [[-10.55, U + 0.18, 2.85, 0.14], [-10.55, U + 0.1, 2.75, 0.12], [-10.55, U + 0.1, 2.95, 0.12]], 0.04, 18);
+  await breathe();
+  k.turned({ c: 0x8a9a92, rough: 0.35 }, [[0, 0], [0.05, 0.005], [0.055, 0.04], [0.02, 0.12], [0.01, 0.14]], -12.14, nt, 3.6, 18).turned({ c: 0xf0d2a0, rough: 0.8, glow: 0.8, kind: 'cloth' }, [[0.1, 0.13], [0.065, 0.27]], -12.14, nt, 3.6, 24);
+  glow.add([-12.14, nt + 0.2, 3.55], 0.7, [1, 0.55, 0.24], 0.4);
+  // paper planets on threads, over the desk
+  for (const [x, y, z, r, c] of [[-10.5, 0.42, 0.1, 0.07, 0xd0a03c], [-10.75, 0.55, -0.2, 0.045, 0xb8683c], [-10.3, 0.62, -0.35, 0.055, 0x5f7a92], [-10.9, 0.36, 0.25, 0.035, 0xb03024]] as const) k.ball({ c, rough: 0.9 }, r, x, TOP - y, z, [1, 1, 1], 16).bar(PAPER, [x, TOP - y + r, z], [x, TOP, z], 0.0008, 0.0008, 3);
+  k.add(new THREE.TorusGeometry(0.105, 0.007, 4, 30).rotateX(1.2), { c: 0xd8cdb4, rough: 0.9 }, -10.5, TOP - 0.42, 0.1);
+  for (let i = 0; i < 6; i++) k.box([PAPER, { c: 0xd8c48c, rough: 1 }][i % 2]!, 0.21, 0.001, 0.29, -11.1 + q() * 0.9, U + 0.014 + i * 0.001, 0.2 + q() * 0.5, [0, q() * 3, 0]);
   confetti(k, 50, -12, U + 0.014, 1, 2.6, 2.4, 14);
   streamer(k, [-13.2, TOP - 0.02, -0.9], [-10.2, TOP - 0.02, 3.2], 0.22, 2);
   // the door leaf, open against the wall

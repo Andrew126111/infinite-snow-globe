@@ -27,7 +27,9 @@ export const DESK = { x: -9.94, z: 1.45, y: HOUSE.upper + 0.74, w: 1.7, d: 0.68 
 /** The way out: a globe on the desk. */
 export const STAND = new Vector3(-9.9, DESK.y, 1.32);
 /** Kept clear for the postcard of this place: its middle on the desk, and its turn. */
-export const POSTCARD = { pos: [-9.96, DESK.y, 0.98], yaw: -Math.PI / 2 + 0.18 } as const;
+export const CARD = { angle: -62, away: 2.75 } as const;
+const beside = -Math.PI / 2 + (CARD.angle * Math.PI) / 180;
+export const POSTCARD = { pos: [STAND.x + Math.sin(beside) * 0.08 * CARD.away, DESK.y, STAND.z + Math.cos(beside) * 0.08 * CARD.away], yaw: -Math.PI / 2 + 0.42 } as const;
 
 /** The eye: centre of the eyeball and metres for each millimetre of a real one. */
 export const EYE = { centre: new Vector3(36, 7.6, WINDOW.z + 1.2), scale: 1.2 } as const;

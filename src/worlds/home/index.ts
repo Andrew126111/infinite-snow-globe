@@ -15,7 +15,7 @@ import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { Eye } from './eye';
 import { ground } from './ground';
 import { G, house, type HouseParts, type Lamps, lampsAndRooms, U } from './house';
-import { BEATS, DOME, EYE, eyeAt, groundAt, STAND, TREMBLE, UMBRELLA, whirlAt, WINDOW } from './plan';
+import { BEATS, CARD, DOME, EYE, eyeAt, groundAt, STAND, TREMBLE, UMBRELLA, whirlAt, WINDOW } from './plan';
 import { CAT, CUP, type Living, rooms, TREE } from './rooms';
 import { glassDome, sky, Snowfall } from './sky';
 import { HomeSpace } from './space';
@@ -91,6 +91,7 @@ export class HomeWorld implements World {
   readonly attention = { point: new THREE.Vector3(), weight: 0 };
   /** the kitchen clock: twenty past twelve */
   readonly hums = [{ kind: 'clock' as const, point: new THREE.Vector3(-18.6, G + 2.18, 1.2), loud: 0 }];
+  readonly cardSpot = CARD;
   cue?: SoundCue;
   giant!: Giant;
   /** seconds since the first tremble; -99 before it */

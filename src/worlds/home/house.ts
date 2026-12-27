@@ -32,13 +32,13 @@ export interface Lamps {
 export interface Rooms { hall: Room; living: Room; kitchen: Room; bedroom: Room }
 
 export function lampsAndRooms(low: boolean): { lamps: Lamps; rooms: Rooms } {
-  const lamp = (x: number, y: number, z: number, power: number, reach: number, colour: readonly [number, number, number], shadow: boolean): THREE.PointLight => {
+  const lamp = (x: number, y: number, z: number, power: number, reach: number, colour: readonly [number, number, number], shadow: number): THREE.PointLight => {
     const l = new THREE.PointLight(new THREE.Color(...colour), power, reach, 2);
     l.position.set(x, y, z);
     if (shadow) {
       l.castShadow = true;
       l.shadow.mapSize.setScalar(low ? 256 : 512);
-      l.shadow.camera.near = 0.06;
+      l.shadow.camera.near = shadow; // the shade itself lets light through
       l.shadow.camera.far = reach;
       l.shadow.bias = -0.003;
       l.shadow.normalBias = 0.012;
@@ -50,14 +50,14 @@ export function lampsAndRooms(low: boolean): { lamps: Lamps; rooms: Rooms } {
   };
   const warm = [1, 0.62, 0.32] as const;
   const lamps: Lamps = {
-    hall: lamp(-12.9, CEIL - 0.5, -2.2, 4.2, 9, warm, true),
-    landing: lamp(-15.6, TOP - 0.55, -2.5, 4, 8, warm, false),
-    living: lamp(-13.55, G + 1.62, 3.3, 5.6, 9, warm, true),
-    tree: lamp(-10.75, G + 1.1, 2.95, 1.7, 4.5, [1, 0.5, 0.2], false),
-    telly: lamp(-12.6, G + 0.95, 3.1, 0.7, 4.5, [0.4, 0.58, 1], false),
-    kitchen: lamp(-16.4, G + 1.72, 1.5, 5.2, 8, [1, 0.66, 0.36], true),
-    desk: lamp(-10.05, U + 1.12, 2.02, 2.3, 7, warm, true),
-    outside: lamp(-8.6, U + 1.9, 1.3, 0, 9, [1, 0.72, 0.45], false),
+    hall: lamp(-12.9, CEIL - 0.5, -2.2, 4.6, 9, warm, 0.19),
+    landing: lamp(-15.6, TOP - 0.55, -2.5, 4, 8, warm, 0),
+    living: lamp(-13.55, G + 1.62, 3.3, 6.4, 9, warm, 0.24),
+    tree: lamp(-10.75, G + 1.1, 2.95, 1.7, 4.5, [1, 0.5, 0.2], 0),
+    telly: lamp(-12.6, G + 0.95, 3.1, 0.7, 4.5, [0.4, 0.58, 1], 0),
+    kitchen: lamp(-16.4, G + 1.72, 1.5, 5.2, 8, [1, 0.66, 0.36], 0.22),
+    desk: lamp(-10.05, U + 1.12, 2.02, 3.1, 8, warm, 0.13),
+    outside: lamp(-8.6, U + 1.9, 1.3, 0, 9, [1, 0.72, 0.45], 0),
   };
   const room = (min: Room['min'], max: Room['max'], list: THREE.Light[], ambient: readonly [number, number, number]): Room => ({ min, max, lightsNode: lights(list), ambient: vec3(...ambient) });
   return {
@@ -66,7 +66,7 @@ export function lampsAndRooms(low: boolean): { lamps: Lamps; rooms: Rooms } {
       hall: room([IN.back, G, IN.north], [IN.front, TOP, HALL], [lamps.hall, lamps.landing], [0.15, 0.1, 0.064]),
       living: room([MID, G, HALL], [IN.front, CEIL, IN.south], [lamps.living, lamps.tree, lamps.telly], [0.115, 0.076, 0.052]),
       kitchen: room([IN.back, G, HALL], [MID, CEIL, IN.south], [lamps.kitchen], [0.15, 0.104, 0.066]),
-      bedroom: room([BED_WALL, U, HALL], [IN.front, TOP, IN.south], [lamps.desk, lamps.outside], [0.072, 0.054, 0.048]),
+      bedroom: room([BED_WALL, U, HALL], [IN.front, TOP, IN.south], [lamps.desk, lamps.outside], [0.13, 0.096, 0.074]),
     },
   };
 }
@@ -99,7 +99,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   const { front, back, south, north, eaves, ridge } = HOUSE;
   const holes: Hole[] = [hole(LIVING_WINDOW), hole(WINDOW), hole(LANDING_WINDOW), [DOOR.z - DOOR.width / 2, DOOR.z + DOOR.width / 2, G, G + DOOR.height]];
   around(north, south, -0.3, eaves, holes, (a, b, c, d) => k.span(boards, [front - 0.1, c, a], [front, d, b]));
-  k.span(boards, [back, -0.3, south - 0.1], [front, eaves, south]).span(boards, [back, -0.3, north], [front, eaves, north + 0.08]).span(boards, [back, -0.3, north], [back + 0.1, eaves, south]);
+  k.span(boards, [back, -0.3, south - 0.1], [front, eaves, south]).span(boards, [back, -0.3, north], [front, eaves, north + 0.04]).span(boards, [back, -0.3, north], [back + 0.1, eaves, south]);
   k.span({ c: 0x5a5651, rough: 0.95, kind: 'brick' }, [back - 0.05, -0.4, north - 0.05], [front + 0.045, 0.4, south + 0.05]);
   for (const z of [north, south]) k.box(trim, 0.14, eaves - 0.4, 0.14, front, eaves / 2 + 0.2, z);
   const slope = (ridge - eaves) / south, over = 0.45;
@@ -126,7 +126,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   for (const s of [-0.98, 0.98]) k.box(trim, 0.12, 2.3, 0.12, front + 1.24, G + 1.14, DOOR.z + s).box(trim, 1.15, 0.07, 0.06, front + 0.62, G + 0.92, DOOR.z + s);
   for (const s of [-0.98, 0.98]) for (let i = 0; i < 7; i++) k.bar(trim, [front + 0.14 + i * 0.16, G, DOOR.z + s], [front + 0.14 + i * 0.16, G + 0.9, DOOR.z + s], 0.018, 0.018, 5);
   k.box(trim, 1.6, 0.13, 2.4, front + 0.72, G + 2.36, DOOR.z);
-  roofSnow(k, [front + 1.55, G + 2.42, DOOR.z - 1.25], [front + 1.55, G + 2.42, DOOR.z + 1.25], [front, G + 2.72, DOOR.z - 1.25], [front, G + 2.72, DOOR.z + 1.25], 0.26, 8, 16, 6);
+  roofSnow(k, [front + 1.55, G + 2.42, DOOR.z - 1.25], [front + 1.55, G + 2.42, DOOR.z + 1.25], [front, G + 2.72, DOOR.z - 1.25], [front, G + 2.72, DOOR.z + 1.25], 0.24, 8, 30, 8);
   k.box({ c: 0x17181a, rough: 0.5 }, 0.13, 0.24, 0.13, front + 0.09, G + 1.72, DOOR.z + 0.72).box({ c: 0xffb060, glow: 5 }, 0.08, 0.15, 0.08, front + 0.12, G + 1.72, DOOR.z + 0.72);
   glow.add([front + 0.18, G + 1.72, DOOR.z + 0.72], 1.5, [1, 0.55, 0.22], 0.5);
   k.bar({ c: 0x7a5a38, kind: 'wood' }, [front + 0.1, G, DOOR.z + 0.84], [front + 0.05, G + 1.3, DOOR.z + 0.86], 0.016).box({ c: 0x8c2c20, rough: 0.4, snow: 0.5 }, 0.05, 0.38, 0.34, front + 0.14, G + 0.16, DOOR.z + 0.83, [0, 0, 0.15], 0.02);
@@ -181,7 +181,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   around(MID, IN.front, G, CEIL, [gap(GAPS.living, G)], (a, b, c, d) => live.span(p, [a, c, HALL], [b, d, HALL + 0.055]));
   around(HALL, IN.south, G, CEIL, [gap(GAPS.kitchen, G, 2.16)], (a, b, c, d) => live.span(p, [MID, c, a], [MID + 0.06, d, b]));
   live.span(p, [MID, G, IN.south], [IN.front, CEIL, IN.south + 0.1]);
-  await done(live, space.scanned(plaster, rooms.living, { size: 1.7, tint: 0x8f9a80, rough: 0.95 }), 'living walls');
+  await done(live, space.scanned(plaster, rooms.living, { size: 1.7, tint: 0xa3ab90, rough: 0.95 }), 'living walls');
   const liveFloor = new Maker().span(p, [MID, G - 0.06, HALL], [IN.front, G, IN.south]);
   await done(liveFloor, space.scanned(plank, rooms.living, { size: 1.5, tint: 0x9a7a58, rough: 0.75, turn: true }), 'living floor');
   frames.living.span(white, [MID, CEIL, HALL], [IN.front, CEIL + 0.02, IN.south]);
@@ -191,7 +191,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   around(HALL, IN.south, G, CEIL, [gap(GAPS.kitchen, G, 2.16)], (a, b, c, d) => kit.span(p, [MID - 0.06, c, a], [MID, d, b]));
   around(IN.back, MID, G, CEIL, [gap(GAPS.back, G)], (a, b, c, d) => kit.span(p, [a, c, HALL], [b, d, HALL + 0.055]));
   kit.span(p, [IN.back, G, IN.south], [MID, CEIL, IN.south + 0.1]).span(p, [IN.back - 0.1, G, HALL], [IN.back, CEIL, IN.south]);
-  await done(kit, space.scanned(plaster, rooms.kitchen, { size: 1.7, tint: 0xd8b878, rough: 0.9 }), 'kitchen walls');
+  await done(kit, space.scanned(plaster, rooms.kitchen, { size: 1.7, tint: 0xcfc4a4, rough: 0.9 }), 'kitchen walls');
   const kitFloor = new Maker().span(p, [IN.back, G - 0.06, HALL], [MID, G, IN.south]);
   await done(kitFloor, tiles(space, rooms.kitchen), 'kitchen floor');
   frames.kitchen.span(white, [IN.back, CEIL, HALL], [MID, CEIL + 0.02, IN.south]);
@@ -201,7 +201,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   around(HALL, IN.south, U, TOP, [hole(WINDOW)], (a, b, c, d) => bed.span(p, [IN.front, c, a], [front - 0.1, d, b]));
   around(BED_WALL, IN.front, U, TOP, [gap(GAPS.bedroom, U, 2.04)], (a, b, c, d) => bed.span(p, [a, c, HALL], [b, d, HALL + 0.055]));
   bed.span(p, [BED_WALL, U, IN.south], [IN.front, TOP, IN.south + 0.1]).span(p, [BED_WALL - 0.06, U, HALL], [BED_WALL, TOP, IN.south]);
-  await done(bed, space.scanned(plaster, rooms.bedroom, { size: 1.7, tint: 0x8696a0, rough: 0.95 }), 'bedroom walls');
+  await done(bed, space.scanned(plaster, rooms.bedroom, { size: 1.7, tint: 0xa9b6b8, rough: 0.95 }), 'bedroom walls');
   const bedFloor = new Maker().span(p, [BED_WALL, U - 0.03, HALL], [IN.front, U, IN.south]);
   await done(bedFloor, space.scanned(plank, rooms.bedroom, { size: 1.5, tint: 0xa5855f, rough: 0.8, turn: true }), 'bedroom floor');
   frames.bedroom.span(white, [BED_WALL, TOP, HALL], [IN.front, TOP + 0.03, IN.south]);

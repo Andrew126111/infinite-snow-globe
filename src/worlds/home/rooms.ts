@@ -99,6 +99,23 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     h.add(new THREE.ConeGeometry(0.02, 0.11, 4), { c: i % 3 ? 0x1f3a24 : 0x2c4a2c, rough: 1 }, x, y, z, [q() * 6, q() * 6, q() * 6]);
     if (i % 5 === 0) glow.add([x, y + 0.02, z + 0.04], 0.09, [1, 0.58, 0.24], 0.8);
   }
+  await breathe();
+  // the long wall: pictures, a radiator with mittens drying on it, pencil marks of how tall somebody was
+  h.group(0, 0, HALL - 0.056, Math.PI, () => {
+    for (const [x, y, w, hh, c, t] of [[13.3, 1.62, 0.3, 0.4, 0x7a6a4a, 0.01], [13.78, 1.7, 0.24, 0.2, 0x5f7a82, -0.03], [13.76, 1.4, 0.22, 0.26, 0x8a5a44, 0.02], [14.3, 1.58, 0.42, 0.32, 0x6a7a62, 0], [16.5, 1.6, 0.28, 0.36, 0x8a7a92, -0.01]] as const) frame(h, x, G + y, 0, w, hh, w > 0.29 ? WALNUT : BRASS, t, { c, rough: 0.9, kind: 'cloth' });
+    for (let i = 0; i < 16; i++) h.box({ c: 0xcfc8ba, rough: 0.4 }, 0.055, 0.6, 0.09, 14.75 + i * 0.065, G + 0.42, 0.07, undefined, 0.02);
+    h.box(OAK, 1.2, 0.03, 0.2, 15.24, G + 0.8, 0.1, undefined, 0.008);
+    for (const [x, c] of [[14.95, 0xa32018], [15.1, 0xa32018], [15.4, 0x34568a], [15.56, 0x34568a]] as const) h.ball({ c, rough: 1, kind: 'knit' }, 0.06, x, G + 0.835, 0.1, [0.85, 0.35, 1.3], 12).ball({ c, rough: 1, kind: 'knit' }, 0.025, x + 0.05, G + 0.835, 0.07, [1, 0.6, 1.4], 8);
+    for (let i = 0; i < 8; i++) h.box({ c: 0x4a4238 }, 0.07 + (i % 3) * 0.02, 0.003, 0.001, 12.87, G + 0.82 + i * 0.075 + (i % 2) * 0.012, 0.001);
+  });
+  // more shoes of more guests, and a crate of empty bottles
+  for (const [x, z, t, c, s] of [[-13.6, -1.62, 0.2, 0x5a4630, 0.95], [-13.44, -1.6, -0.1, 0x5a4630, 0.95], [-14.0, -1.63, 0, 0x33383c, 1.05], [-13.83, -1.66, 0.3, 0x33383c, 1.05]] as const) {
+    boot(h, x, G, z, Math.PI + t, c, s);
+    await breathe();
+  }
+  h.box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.44, 0.02, 0.32, -16.5, G + 0.02, -1.68);
+  for (const s of [-1, 1]) for (const y of [0.09, 0.2]) h.box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.44, 0.07, 0.014, -16.5, G + y, -1.68 + s * 0.16).box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.014, 0.07, 0.32, -16.5 + s * 0.22, G + y, -1.68);
+  for (let i = 0; i < 9; i++) bottle(h, -16.64 + (i % 3) * 0.14, G + 0.03, -1.78 + Math.floor(i / 3) * 0.1, i % 3 ? 0x1d3a26 : 0x3a2414);
   await put(h, 'hall', 'hall things');
 
   // ================================================================ living room
@@ -178,6 +195,23 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   drape(l, IN.front - 0.08, G + 0.12, G + 2.38, 2.42, 2.9, 0x8a4a34, 4);
   l.bar(BRASS, [IN.front - 0.08, G + 2.4, -0.08], [IN.front - 0.08, G + 2.4, 3], 0.011).ball(BRASS, 0.024, IN.front - 0.08, G + 2.4, -0.1).ball(BRASS, 0.024, IN.front - 0.08, G + 2.4, 3.02);
   for (let i = 0; i < 6; i++) l.turned({ c: 0x8a5a34, rough: 0.9 }, [[0.035, 0], [0.045, 0.07]], IN.front + 0.05, G + 0.78, 0.65 + i * 0.32, 12).ball({ c: 0x2f4a2c, rough: 1 }, 0.06, IN.front + 0.05, G + 0.89, 0.65 + i * 0.32, [0.8, 1, 1], 7);
+  await breathe();
+  // side table with a cup and somebody's glasses, basket of wool, guitar, blanket over the chair, more pictures, a garland
+  l.turned(OAK, [[0.13, 0], [0.12, 0.02], [0.02, 0.05], [0.018, 0.46], [0.2, 0.48], [0.2, 0.5], [0, 0.5]], -10.35, G, 0.62, 24);
+  cup(l, -10.4, G + 0.5, 0.58, 0x2f5a50, 1);
+  stack(l, -10.27, G + 0.5, 0.7, 2, 63);
+  l.turned({ c: 0xa07a48, rough: 1, kind: 'knit' }, [[0.13, 0], [0.19, 0.1], [0.18, 0.24], [0.165, 0.24], [0.15, 0.05]], -13.72, G, 2.72, 22);
+  for (const [x, y, z, c] of [[-13.76, 0.2, 2.7, 0xb03024], [-13.64, 0.21, 2.78, 0xd8cdb4], [-13.7, 0.28, 2.66, 0x3e5a68]] as const) l.ball({ c, rough: 1, kind: 'knit' }, 0.075, x, G + y, z, [1, 1, 1], 14);
+  l.group(-11.2, G, 3.62, [0.2, Math.PI, 0.06], () => {
+    for (const [y, r] of [[0.2, 0.17], [0.44, 0.13]] as const) l.add(new THREE.CylinderGeometry(r, r, 0.09, 30).rotateX(Math.PI / 2), { c: 0xa8683a, rough: 0.25, kind: 'wood' }, 0, y, 0);
+    l.box({ c: 0xa8683a, rough: 0.25, kind: 'wood' }, 0.2, 0.2, 0.088, 0, 0.33, 0).add(new THREE.CircleGeometry(0.045, 20), { c: 0x120c08 }, 0, 0.36, 0.0455).box(WALNUT, 0.05, 0.5, 0.025, 0, 0.78, 0.045).box(WALNUT, 0.075, 0.15, 0.02, 0, 1.08, 0.035);
+    for (let i = 0; i < 5; i++) l.bar(STEEL, [-0.016 + i * 0.008, 0.18, 0.052], [-0.016 + i * 0.008, 1.05, 0.06], 0.0007, 0.0007, 3);
+  });
+  l.group(0, 0, IN.south, Math.PI, () => {
+    for (const [x, y, w, hh, c, t] of [[13.25, 1.45, 0.22, 0.28, 0x9a4a30, -0.02], [13.3, 1.85, 0.26, 0.2, 0x3e5a68, 0.02], [11.35, 1.95, 0.22, 0.28, 0x8a7a55, -0.01], [12.42, 2.08, 0.3, 0.2, 0x5a4a5a, 0.01]] as const) frame(l, x, G + y, 0, w, hh, x > 13 ? OAK : WALNUT, t, { c, rough: 0.9, kind: 'cloth' });
+  });
+  for (let i = 0; i < 60; i++) { const u = i / 59; l.add(new THREE.ConeGeometry(0.03, 0.13, 4), { c: i % 3 ? 0x1f3a24 : 0x2c4a2c, rough: 1 }, -13.5 + u * 2.7, G + 2.33 - 0.12 * Math.abs(Math.sin(u * Math.PI * 2)), IN.south - 0.04, [q() * 6, q() * 6, q() * 6]); if (i % 4 === 0) glow.add([-13.5 + u * 2.7, G + 2.33 - 0.12 * Math.abs(Math.sin(u * Math.PI * 2)), IN.south - 0.08], 0.1, [1, 0.58, 0.24], 0.8); }
+  l.sheet({ c: 0xc09a3a, rough: 1, kind: 'knit' }, 20, 26, (u, v) => { const a = v * 2 - 1; return [-10.27 - a * 0.1 - (Math.abs(a) < 0.25 ? 0 : Math.sign(a) * 0.05), G + 1.0 - Math.max(0, Math.abs(a) - 0.12) * 0.55 + 0.006 * Math.sin(u * 20), 1.08 + u * 0.42 + 0.012 * Math.sin(v * 9)]; });
   await put(l, 'living', 'living things');
 
   // the one who stayed: a long shape under a knitted blanket
@@ -213,7 +247,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   for (let i = 0; i < 6; i++) c.add(new THREE.TorusGeometry(0.105 - Math.abs(i - 2.5) * 0.012, 0.006, 4, 14, 1.5), { c: 0x7a3f18, rough: 1, kind: 'cloth' }, -0.09 + i * 0.03, 0.048, -0.01, [0, Math.PI / 2 + 0.2, 0.8]);
   const cat = await c.build(skins.living, 'cat');
   cat.position.copy(CAT);
-  cat.rotation.y = -1.1;
+  cat.rotation.y = -2.84;
   group.add(cat);
   await breathe();
 
@@ -222,7 +256,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   const needles = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.85 });
   const tip = noise(positionWorld.xy.mul(2.1)).g;
   needles.emissiveNode = vec3(0.05, 0.026, 0.008).mul(space.fairy).mul(tip);
-  needles.colorNode = mix(vec3(0.02, 0.055, 0.028), vec3(0.05, 0.11, 0.05), tip);
+  needles.colorNode = mix(vec3(0.012, 0.036, 0.02), vec3(0.03, 0.075, 0.036), tip);
   const tree = new THREE.Mesh(fir, space.indoors(needles, set.living));
   tree.name = 'tree';
   tree.scale.setScalar(0.186);
@@ -230,6 +264,14 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   tree.rotation.set(0.015, 0.6, -0.02);
   tree.castShadow = tree.receiveShadow = true;
   group.add(tree);
+  // a second round of twigs, turned, so that no light shines through it
+  const more = new THREE.Mesh(fir, tree.material);
+  more.name = 'tree, inner twigs';
+  more.scale.set(0.165, 0.182, 0.165);
+  more.position.copy(TREE);
+  more.rotation.y = 0.6 + 2.1;
+  more.castShadow = more.receiveShadow = true;
+  group.add(more);
   const d = new Maker();
   const high = 11 * 0.186;
   for (let i = 0; i < 74; i++) {
@@ -377,6 +419,20 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; w.box({ c: 0x1c1712 }, 0.005, i % 3 ? 0.014 : 0.026, 0.001, Math.sin(a) * 0.112, Math.cos(a) * 0.112, 0.037, [0, 0, -a]); }
     for (const [turn, l1, t1] of [[(20 / 60) * Math.PI * 2, 0.1, 0.005], [(20 / 720) * Math.PI * 2, 0.066, 0.008]] as const) w.box({ c: 0x1c1712 }, t1, l1, 0.002, (Math.sin(turn) * l1) / 2, (Math.cos(turn) * l1) / 2, 0.039, [0, 0, -turn]);
     w.ball(BRASS, 0.007, 0, 0, 0.04);
+  });
+  await breathe();
+  // the wall towards the hall: pans on hooks, a low cupboard with what did not fit on the table, aprons, a calendar of pictures
+  w.group(0, 0, HALL + 0.056, 0, () => {
+    w.box(OAK, 1.5, 0.04, 0.03, -15.55, G + 1.86, 0.015);
+    for (const [x, r, c] of [[-16.12, 0.13, 0x9a5a34], [-15.82, 0.11, 0x9a5a34], [-15.56, 0.09, 0x2a2826], [-15.3, 0.12, 0x2a2826]] as const) w.add(new THREE.CylinderGeometry(r, r * 0.92, 0.05, 28).rotateX(Math.PI / 2), { c, rough: 0.3, metal: 0.7 }, x, G + 1.42, 0.05).bar({ c, rough: 0.3, metal: 0.7 }, [x, G + 1.42 + r, 0.05], [x, G + 1.84, 0.03], 0.009);
+    w.sheet({ c: 0xa33528, rough: 1, kind: 'cloth' }, 18, 14, (u, v) => [-14.98 + (u - 0.5) * 0.36 * (0.5 + 0.5 * Math.min(1, v * 2.5)), G + 1.8 - v * 0.8, 0.05 + 0.025 * Math.sin(u * 15) * v]);
+    w.span(cream, [-16.35, G, 0.01], [-14.95, G + 0.8, 0.42], 0.006).span(OAK, [-16.38, G + 0.8, 0], [-14.92, G + 0.835, 0.45], 0.008);
+    for (let i = 0; i < 3; i++) w.box({ c: 0xc2bda6, rough: 0.5 }, 0.43, 0.68, 0.015, -16.1 + i * 0.46, G + 0.42, 0.425, undefined, 0.006).ball(BRASS, 0.013, -15.93 + i * 0.46, G + 0.55, 0.44);
+    for (let i = 0; i < 5; i++) plate(w, -16.1, G + 0.835 + i * 0.012, 0.22, 0.12);
+    for (let i = 0; i < 7; i++) glass(w, -15.85 + (i % 4) * 0.085, G + 0.835, 0.14 + Math.floor(i / 4) * 0.1, i % 3 ? 0 : 0.3);
+    w.turned({ c: 0x8a9a92, rough: 0.3 }, [[0, 0], [0.08, 0.01], [0.14, 0.08], [0.15, 0.1], [0.13, 0.09], [0, 0.03]], -15.28, G + 0.835, 0.23, 26);
+    for (let i = 0; i < 8; i++) w.ball({ c: 0xc8661c, rough: 0.55 }, 0.034, -15.28 + Math.cos(i * 1.1) * 0.06, G + 0.9 + (i > 5 ? 0.04 : 0), 0.23 + Math.sin(i * 1.1) * 0.06, [1, 0.88, 1], 12);
+    frame(w, -14.55, G + 1.62, 0, 0.3, 0.42, OAK, 0.02, { c: 0x5f7a82, rough: 0.9, kind: 'cloth' });
   });
   await breathe();
   // back door frame and the bin bag waiting beside it

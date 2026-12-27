@@ -59,11 +59,11 @@ export function hat(k: Maker, x: number, y: number, z: number, i: number, turn: 
     for (let j = 0; j < 12; j++) k.bar({ c: PARTY[(i + j) % 5]!, rough: 0.7 }, [0, 0.176, 0], [Math.cos(j * 0.9) * 0.026, 0.19 + (j % 3) * 0.008, Math.sin(j * 0.9) * 0.026], 0.0014, 0.0014, 3);
   });
 }
-export function streamer(k: Maker, a: V3, b: V3, sag: number, i: number, r = 0.022): void {
+export function streamer(k: Maker, a: V3, b: V3, sag: number, i: number, r = 0.034): void {
   const n = 90;
   k.sheet({ c: PARTY[i % 5]!, rough: 0.9 }, n, 1, (u, v) => {
     const w = u * n * 0.42;
-    return [a[0] + (b[0] - a[0]) * u + Math.cos(w) * r, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * sag + Math.sin(w) * r, a[2] + (b[2] - a[2]) * u + Math.sin(w) * r * 0.4 + (v - 0.5) * 0.014];
+    return [a[0] + (b[0] - a[0]) * u + Math.cos(w) * r, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * sag + Math.sin(w) * r, a[2] + (b[2] - a[2]) * u + Math.sin(w) * r * 0.4 + (v - 0.5) * 0.034];
   });
 }
 export function confetti(k: Maker, n: number, x: number, y: number, z: number, wx: number, wz: number, seed: number): void {
