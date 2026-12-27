@@ -344,7 +344,7 @@ function kneeler(m: Mass, x: number, z: number, turn: number, k: number): void {
 }
 
 /** Tents, sunshades, cool boxes, chairs, nets, the lifeguard post, loudspeaker towers and floodlight masts. */
-function furniture(space: RioSpace): THREE.Mesh {
+async function furniture(space: RioSpace, breathe: () => Promise<void>): Promise<THREE.Mesh> {
   const m = new Mass();
   const random = rng(41);
   const clear = (x: number, z: number, d: number): boolean => awayFromWay(x, z) > d;
@@ -356,6 +356,7 @@ function furniture(space: RioSpace): THREE.Mesh {
   for (const x of [-330, -262, -196, -126, -58, 140, 208, 262, 330]) kiosk(m, x, bend(x) + 4.6, false);
   // white party tents with a warm lamp under each
   for (let i = 0; i < 74; i++) {
+    if (i % 20 === 0) await breathe();
     const x = -230 + random() * 520, q = 13 + random() * 30, z = q + bend(x);
     if (!clear(x, z, 9.5)) continue;
     const y = groundAt(x, z), s = 1.5 + random() * 0.5;
@@ -384,12 +385,17 @@ function furniture(space: RioSpace): THREE.Mesh {
     }
   }
   for (const [i, [x, z]] of SHADES.entries()) {
+    if (i % 5 === 0) await breathe();
     const y = groundAt(x, z), c = [0xc9402f, 0xe8b13a, 0x2f6fa0, 0x3f8a5a][i % 4]!;
     parasol(m, x, y, z, 1.25, c);
     for (const [ox, oz, a] of [[0.85, 0.5, 0.3], [-0.85, 0.6, -0.4]] as const) deckchair(m, x + ox, y, z + oz, a, c);
     m.box({ color: i % 2 ? 0x3f6f96 : 0xb5402e, gloss: 0.4 }, x - 0.3, y, z - 0.8, x + 0.32, y + 0.4, z - 0.4, 'b').box(WHITE, x - 0.32, y + 0.4, z - 0.82, x + 0.34, y + 0.47, z - 0.38, 'b');
   }
-  for (const [i, [x, z]] of CARTS.entries()) cart(m, x, groundAt(x, z), z, i);
+  for (const [i, [x, z]] of CARTS.entries()) {
+    if (i % 3 === 0) await breathe();
+    cart(m, x, groundAt(x, z), z, i);
+  }
+  await breathe();
   // towers of loudspeakers and small screens, every eighty metres
   for (const x of [-214, -132, 118, 196, 270]) {
     const z = 30 + bend(x), y = 2.5;
@@ -659,5 +665,5 @@ export class Small {
 export async function standing(space: RioSpace, breathe: () => Promise<void>): Promise<THREE.Mesh[]> {
   const trees = palms(space);
   await breathe();
-  return [trees, furniture(space)];
+  return [trees, await furniture(space, breathe)];
 }
