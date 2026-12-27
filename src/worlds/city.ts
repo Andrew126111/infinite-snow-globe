@@ -89,6 +89,7 @@ export class CityWorld implements World {
   /** world seconds lost while time stood still */
   private lost = 0;
   private left = 60;
+  countdown: number | null = null;
   /** seconds since midnight struck, -1 before */
   private since = -1;
   private readonly space = new StreetSpace();
@@ -294,9 +295,9 @@ export class CityWorld implements World {
     this.lights.update(left, ballDrop(t), f.calm);
     if (inside && left !== this.left && this.left - left === 1) {
       if (left === 0) this.cue?.('midnight', this.lights.ballAt, 1);
-      else if (left <= 10) this.cue?.('count', this.lights.ballAt, 0.4 + (10 - left) * 0.06);
     }
     this.left = left;
+    this.countdown = inside ? left : null;
     // they get louder with every number; at midnight the wave starts just ahead of you
     if (left === 0 && this.since < 0) this.people.cheerFrom(f.pose.pos.z - 14);
     const cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;

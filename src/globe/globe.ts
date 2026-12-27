@@ -20,6 +20,8 @@ export interface GlobeOptions {
   innerTarget: THREE.RenderTarget;
   roomCube: THREE.CubeTexture;
   engraving: string;
+  /** the place inside, in larger letters above the engraving */
+  title?: string;
 }
 
 /** What the engine needs from a way into the next world, be it a glass globe or an air bubble. */
@@ -144,7 +146,7 @@ export class Globe implements Gate {
     bead.rotation.x = Math.PI / 2;
     bead.position.y = -1.085 * r;
 
-    const plate = scope.own(this.engrave(this.o.engraving));
+    const plate = scope.own(this.engrave(this.o.engraving, this.o.title));
     const plateMat = new THREE.MeshPhysicalNodeMaterial({ metalness: 1 });
     const cut = texture(plate, uv()).r;
     plateMat.colorNode = mix(vec3(0.8, 0.57, 0.26).mul(noise(uv().mul(vec2(2.3, 0.6))).r.mul(0.5).add(0.7)), vec3(0.012, 0.007, 0.004), cut.mul(1.6).clamp(0, 1));
@@ -162,7 +164,7 @@ export class Globe implements Gate {
   }
 
   /** Engraved lettering for the brass plate, drawn as plain text. */
-  private engrave(text: string): THREE.CanvasTexture {
+  private engrave(text: string, title?: string): THREE.CanvasTexture {
     const c = document.createElement('canvas');
     c.width = 1024;
     c.height = 158;
@@ -174,10 +176,16 @@ export class Globe implements Gate {
     g.strokeRect(14, 14, c.width - 28, c.height - 28);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    let size = 74;
-    do g.font = `500 ${size--}px "Iowan Old Style", Palatino, Georgia, serif`;
-    while (g.measureText(text).width > c.width - 110 && size > 20);
-    g.fillText(text, c.width / 2, c.height / 2 + 4);
+    const line = (words: string, y: number, largest: number): void => {
+      let size = largest;
+      do g.font = `500 ${size--}px "Iowan Old Style", Palatino, Georgia, serif`;
+      while (g.measureText(words).width > c.width - 110 && size > 20);
+      g.fillText(words, c.width / 2, y);
+    };
+    if (title) {
+      line(title.toUpperCase(), 63, 72);
+      line(text, 119, 40);
+    } else line(text, c.height / 2 + 4, 74);
     const t = new THREE.CanvasTexture(c);
     t.anisotropy = 8;
     return t;
