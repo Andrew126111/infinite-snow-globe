@@ -335,7 +335,7 @@ export class HoiAnWorld implements World {
   /** Sets the town to one of its two times for the next drawing. */
   private show(which: Era, power: number, clear: number, inWater: boolean, t: number): void {
     this.space.era(which, power, clear, inWater);
-    this.strollers.mesh.visible = which === 'now' && t > 0.09 && (inWater ? t > 0.45 && t < TURN.to + 0.02 : t < 0.5);
+    this.strollers.mesh.visible = which === 'now' && t > 0.09 && !inWater && t < 0.5;
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
     this.boats.show(which, this.whole);
