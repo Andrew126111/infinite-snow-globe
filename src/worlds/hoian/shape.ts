@@ -36,6 +36,10 @@ export class Shape {
   get triangles(): number {
     return this.index.length / 3;
   }
+  /** Number of points so far, for things that need another number per point. */
+  get points(): number {
+    return this.pos.length / 3;
+  }
   /** Everything added from here on stands at this place, turned around y. */
   at(x = 0, y = 0, z = 0, turn = 0, size = 1): this {
     this.m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn), new THREE.Vector3(size, size, size));

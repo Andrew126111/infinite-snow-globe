@@ -143,11 +143,15 @@ export function backRows(): readonly (readonly [number, number, number, number, 
 export const BENCH = new Vector3(-97.4, QUAY + 0.74, -4.4);
 export const GLASS = 0.13;
 const EYE = 1.68;
+/** A flat empty place on the bench beside the glass, 16 x 11 cm and more, lit by the maker's lamp. */
+export const POSTCARD = { pos: [BENCH.x + 0.33, BENCH.y, BENCH.z + 0.1], yaw: -0.12 } as const;
 /** Middle of the open water in front of the canal, where the picture turns over. */
-export const TURN = { x: -104, z: 52, from: 0.56, to: 0.69 } as const;
+export const TURN = { x: -104, z: 52, from: 0.575, to: 0.725 } as const;
 /** From here on you are in the other time. */
-export const SWAP = 0.625;
-export const MIDNIGHT = 0.425;
+export const SWAP = 0.65;
+/** The crowd starts to count here, and midnight has come by here at the latest. */
+export const COUNT = 0.33;
+export const MIDNIGHT = 0.47;
 /** Seconds after midnight: the water is still, the first lantern below is lit, the last one is. */
 export const STILL = 4.2;
 export const FIRST_LAMP = 6.6;
@@ -156,30 +160,42 @@ export const ALL_LIT = 14;
 const Y = QUAY + EYE;
 const KEYS: readonly PoseKey[] = [
   { t: 0, pos: [-28, 78, 226], look: [-56, 4, 40], fov: 54 },
-  { t: 0.06, pos: [24, 32, 146], look: [-40, 3, 72], fov: 55 },
-  { t: 0.11, pos: [26, 5.2, 104], look: [-42, 5, 80], fov: 56 },
-  { t: 0.16, pos: [2, 2.1, 93.5], look: [-60, 5.2, 66], fov: 56 },
-  { t: 0.21, pos: [-24, 2.3, 76], look: [-64, 5, 42], fov: 56 },
-  { t: 0.25, pos: [-35.5, Y, 59.6], look: [-60, 4.5, 41], fov: 56 },
-  { t: 0.32, pos: [-52.5, Y, 50.4], look: [-78, 4.3, 32], fov: 56 },
-  { t: 0.39, pos: [-73, Y, 40.6], look: [-104, 4.0, 14], fov: 56 },
+  { t: 0.05, pos: [24, 32, 146], look: [-40, 3, 72], fov: 55 },
+  { t: 0.095, pos: [26, 5.2, 104], look: [-42, 5, 80], fov: 56 },
+  { t: 0.145, pos: [2, 2.1, 93.5], look: [-60, 5.2, 66], fov: 56 },
+  { t: 0.19, pos: [-24, 2.3, 76], look: [-64, 5, 42], fov: 56 },
+  { t: 0.225, pos: [-35.5, Y, 59.6], look: [-60, 4.5, 41], fov: 56 },
+  { t: 0.3, pos: [-52.5, Y, 50.4], look: [-78, 4.3, 32], fov: 56 },
+  { t: 0.385, pos: [-73, Y, 40.6], look: [-104, 4.0, 14], fov: 56 },
   { t: 0.435, pos: [-85, Y - 0.05, 39.4], look: [-109, 3.0, -4], fov: 54 },
   { t: 0.5, pos: [-101, 2.3, 50.6], look: [-104.4, 1.2, -10], fov: 50 },
-  { t: 0.56, pos: [-104, 2.2, 52], look: [-104.4, 1.0, -10], fov: 50 },
-  { t: 0.69, pos: [-104, 1.95, 52], look: [-104.4, 1.6, -10], fov: 50 },
-  { t: 0.735, pos: [-101.4, 2.2, 41], look: [-103, 2.2, -10], fov: 52 },
-  { t: 0.78, pos: [-95.6, Y, 27.4], look: [-101.4, 3, -12], fov: 55 },
-  { t: 0.86, pos: [-95.6, Y, 11], look: [-101.6, 3, -12], fov: 55 },
-  { t: 0.925, pos: [-96, Y - 0.08, 0.6], look: [-98.8, 2.3, -8], fov: 52 },
-  { t: 0.97, pos: [-96.9, BENCH.y + 0.42, -2.5], look: [-97.5, BENCH.y + 0.2, -4.4], fov: 46 },
-  { t: 1, pos: [BENCH.x + 0.2, BENCH.y + 0.215, BENCH.z + 0.76], look: [BENCH.x, BENCH.y + 0.145, BENCH.z], fov: 38 },
+  { t: TURN.from, pos: [TURN.x, 2.2, TURN.z], look: [-104.4, 1.0, -10], fov: 50 },
+  { t: TURN.to, pos: [TURN.x, 1.95, TURN.z], look: [-104.4, 1.6, -10], fov: 50 },
+  { t: 0.765, pos: [-101.4, 2.2, 41], look: [-103, 2.2, -10], fov: 52 },
+  { t: 0.805, pos: [-95.6, Y, 27.4], look: [-101.4, 3, -12], fov: 55 },
+  { t: 0.88, pos: [-95.6, Y, 11], look: [-101.6, 3, -12], fov: 55 },
+  { t: 0.94, pos: [-96, Y - 0.08, 0.6], look: [-98.8, 2.3, -8], fov: 52 },
+  { t: 0.975, pos: [-96.9, BENCH.y + 0.42, -2.5], look: [-97.4, BENCH.y + 0.2, -4.4], fov: 46 },
+  { t: 1, pos: [BENCH.x + 0.12, BENCH.y + 0.215, BENCH.z + 0.78], look: [BENCH.x + 0.03, BENCH.y + 0.145, BENCH.z], fov: 38 },
 ];
+
+/**
+ * The earliest the clock may stand here, in seconds since midnight. Whoever hurries drags it along; whoever
+ * stands still hears it tick by itself. So nobody misses the count, and 0 is always the stroke.
+ */
+export function clockAt(t: number): number {
+  if (t < COUNT) return -99;
+  if (t < MIDNIGHT) return lerp(-10.5, 0, (t - COUNT) / (MIDNIGHT - COUNT));
+  return lerp(0, ALL_LIT, clamp((t - MIDNIGHT) / (TURN.from + 0.015 - MIDNIGHT))) + 6 * smoothstep(TURN.from, TURN.to, t);
+}
+/** What the crowd shouts: 10 to 1, then 0; null before the count. */
+export const countAt = (clock: number): number | null => (clock < -10 ? null : Math.max(0, Math.ceil(-clock)));
 
 /** How far the picture has turned over: 0 = upright, 0.5 = straight down into the water, 1 = upright on the other side. */
 export const turned = (t: number): number => {
   const k = clamp((t - TURN.from) / (TURN.to - TURN.from));
   // even speed in the middle, slow at both ends
-  return k * k * k * (k * (k * 6 - 15) + 10) * 0.55 + smoothstep(0, 1, k) * 0.45;
+  return smoothstep(0, 1, k) * 0.6 + k * k * k * (k * (k * 6 - 15) + 10) * 0.4;
 };
 
 const X = new Vector3(1, 0, 0);

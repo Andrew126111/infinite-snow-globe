@@ -5,7 +5,7 @@ import type { N } from '../core/tsl';
 import type { GlobeCard } from '../share/link';
 import type { Giant } from './giant';
 
-export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'tokyo';
+export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'tokyo' | 'hoian';
 
 export interface WorldContext {
   gpu: Gpu;
@@ -79,6 +79,8 @@ export interface World {
 
   /** the glass sky and your own giant hand, for worlds under an open sky */
   readonly giant?: Giant;
+  /** whole seconds to midnight while the crowd counts (10..1), 0 from the stroke on, null before the count */
+  countdown?: number | null;
   /** things that sound all the time */
   readonly hums?: { kind: 'clock' | 'tram'; point: THREE.Vector3; loud: number }[];
 
