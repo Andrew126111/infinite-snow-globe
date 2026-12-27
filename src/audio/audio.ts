@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo(), hoian: this.hoian() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -484,6 +484,41 @@ export class GlobeAudio {
           when += run ? 0.13 : BAR * (0.14 + this.random() * 0.07);
         }
         if (this.random() < 0.6) this.breathFlute(chord[2 + Math.floor(this.random() * 3)]! + 12, at + BAR * 0.42, 3.2, 0.05, music);
+      },
+    };
+  }
+
+  /** Evening on a slow river: water against boats, oars, soft talk on the quay. Dan tranh, a zither of steel strings, and a bamboo flute. */
+  private hoian(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.8);
+    this.loop('brown', 0.7).connect(this.filter('lowpass', 210)).connect(this.amp(0.2, air));
+    const voices = this.amp(0.34, air);
+    for (const [f, q, loud, rate] of [[360, 1.8, 0.11, 0.17], [690, 2.4, 0.07, 0.29], [1400, 2.6, 0.022, 0.41]] as const) {
+      const band = this.filter('bandpass', f, q);
+      this.wobble(band.frequency, rate, f * 0.18);
+      const g = this.amp(loud, voices);
+      this.wobble(g.gain, rate * 1.6, loud * 0.45);
+      this.loop('white', 0.5 + rate).connect(band).connect(g);
+    }
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void voices.gain.setTargetAtTime(0.34 + 0.08 * s.speed, at, 0.8),
+      play: (chord, at) => {
+        // water under the boats, and an oar that dips and drips
+        for (let i = 0; i < 5; i++) this.blip(at + this.random() * BAR, 0.012 + this.random() * 0.02, air);
+        const oar = at + this.random() * BAR * 0.5;
+        this.burst('brown', oar, 0.4, 0.09, this.filter('bandpass', 420, 1.2), air);
+        for (let i = 0; i < 4; i++) this.blip(oar + 0.7 + i * 0.13 + this.random() * 0.05, 0.02, air);
+        // the hand sweeps up the strings, then plays a few notes that are pressed after the pluck
+        const sweep = this.random() < 0.45;
+        if (sweep) [0, 1, 2, 3, 4].forEach((k, i) => this.zither(chord[k]! + 12, at + i * 0.085, 0.085 + i * 0.012, music));
+        else this.zither(chord[0]! + 12, at, 0.15, music);
+        let when = at + BAR * (sweep ? 0.34 : 0.2);
+        for (const k of [4, 2, 3, 1]) {
+          if (this.random() < 0.72) this.zither(chord[k]! + 12, when, 0.1 + this.random() * 0.05, music, this.random() < 0.5);
+          when += BAR * (0.12 + this.random() * 0.07);
+        }
+        if (this.random() < 0.6) this.flute(chord[1 + Math.floor(this.random() * 3)]! + 12, at + BAR * 0.36, 2.6, 0.045, music);
       },
     };
   }
@@ -893,6 +928,14 @@ export class GlobeAudio {
       case 'incense': // ash settles, the coals breathe
         this.burst('white', t, 0.9, 0.2, this.filter('bandpass', 900, 0.8), out);
         for (let i = 0; i < 9; i++) this.burst('white', t + this.random() * 1.2, 0.005, 0.4 * this.random(), this.filter('bandpass', 2600, 2), out);
+        break;
+      case 'ripple': // a finger in still water
+        for (let i = 0; i < 4; i++) this.blip(t + i * 0.09 + this.random() * 0.04, 0.22 - i * 0.045, out);
+        this.burst('brown', t, 0.25, 0.16, this.filter('bandpass', 520, 1.4), out);
+        break;
+      case 'stillness': // every wave lies down: the river hums one low note and lets it go
+        for (const [n, a] of [[38, 0.16], [45, 0.1], [50, 0.06]] as const) this.tone('sine', hz(n), t, 9).connect(this.envelope(t, 2.4, a, 2.2, out));
+        this.burst('brown', t, 3, 0.2, this.filter('lowpass', 260), out);
         break;
       case 'hurray': // the cheer alone, where the place has bells of its own
         this.cheer(t, false);
