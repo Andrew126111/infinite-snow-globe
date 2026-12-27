@@ -1,2 +1,2 @@
-Rio, state of work: all parts written (plan, space, town, sea, shore, throng, air, index); nothing seen on screen yet.
-Next: pictures along the route, five rounds of fixes, perf, WebGL2 and phone, REFERENCE.md, CREDITS.md.
+Rio, state of work: complete and running; four rounds of pictures so far.
+Next: the wall more like glass, crowd still fuller, burst reflections, kiosk; then perf, dives, calm mode, touch, WebGL2, phone, card, loading steps.

@@ -110,7 +110,7 @@ export class RioWorld implements World {
     await ctx.breathe();
     const things = standing(space);
     await ctx.breathe();
-    this.throng = new Throng(space, low ? 1700 : level === 'medium' ? 4600 : 7000);
+    this.throng = new Throng(space, low ? 800 : 2300, low ? 3000 : level === 'medium' ? 8500 : 12000);
     await ctx.breathe();
     this.sea = new Sea(space, low);
     await ctx.breathe();

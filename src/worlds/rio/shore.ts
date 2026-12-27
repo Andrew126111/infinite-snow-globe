@@ -191,7 +191,7 @@ function kiosk(m: Mass, x: number, z: number, full: boolean): void {
     m.add(k % 2 ? WHITE : { color: 0xd8d5cb, gloss: 0.2 }, new THREE.CylinderGeometry(r - 0.12, r - 0.12, tall, sides, 1, true), x, y + h + tall / 2, z);
   }
   m.add(DARK, new THREE.CylinderGeometry(r - 0.18, r - 0.18, 1, sides, 1, true), x, y + 0.5, z);
-  m.add({ color: 0x5e4632, gloss: 0.5 }, new THREE.RingGeometry(r - 0.62, r + 0.16, sides * 2), x, y + 1.08, z, [-Math.PI / 2, 0, 0]);
+  m.add({ color: 0x4c3a2b, gloss: 0.5 }, new THREE.RingGeometry(r - 0.62, r + 0.16, sides * 2), x, y + 1.08, z, [-Math.PI / 2, 0, 0]);
   m.add({ color: 0x6f5238, gloss: 0.4 }, new THREE.CylinderGeometry(r + 0.16, r + 0.16, 0.06, sides * 2, 1, true), x, y + 1.05, z);
   m.add({ color: 0x6f5238, gloss: 0.4 }, new THREE.CylinderGeometry(r - 0.62, r - 0.62, 0.06, sides, 1, true), x, y + 1.05, z);
   for (let k = 0; k < 6; k++) {
@@ -201,14 +201,19 @@ function kiosk(m: Mass, x: number, z: number, full: boolean): void {
   m.add(WHITE, new THREE.CylinderGeometry(4.3, 4.45, 0.16, sides * 2), x, y + 3.12, z);
   m.add({ color: 0xffd9a6, glow: 7 }, new THREE.RingGeometry(1.5, 1.75, sides * 2), x, y + 3.03, z, [Math.PI / 2, 0, 0]);
   m.add(WHITE, new THREE.CylinderGeometry(1.6, 3.2, 0.5, sides), x, y + 3.42, z);
-  // the cold room and shelves in the middle, to one side so that you can look through
-  m.box(STEEL, x + 0.75, y, z - 0.9, x + 1.55, y + 2.1, z + 0.9, 'b');
-  m.box({ color: 0xfff0d2, glow: 5 }, x + 0.72, y + 1.2, z - 0.7, x + 0.75, y + 1.95, z + 0.7, 'r');
+  // a low cold box in the middle, and above it two open shelves of bottles: you can look through to the sea
+  m.box(STEEL, x + 0.5, y, z - 0.75, x + 1.1, y + 0.92, z + 0.75, 'b');
   if (!full) return;
-  for (let k = 0; k < 11; k++) {
-    const c = [0x9bd06a, 0xf0c04a, 0xe8e4d8, 0xc8733a, 0x7fb6c4][k % 5]!;
-    m.add({ color: c, glow: 2, gloss: 0.8 }, new THREE.CylinderGeometry(0.035, 0.04, 0.26, 7), x + 0.68, y + 1.34 + (k % 2) * 0.33, z - 0.62 + k * 0.12);
+  for (const c of [-0.72, 0.72]) m.bar(STEEL, [x + 1, y + 0.9, z + c], [x + 1, y + 1.9, z + c], 0.025);
+  for (const [k, h] of [1.2, 1.56, 1.9].entries()) {
+    m.box(WOOD, x + 0.88, y + h, z - 0.76, x + 1.12, y + h + 0.025, z + 0.76);
+    if (k === 2) m.box({ color: 0xffd9a6, glow: 9 }, x + 0.98, y + h - 0.02, z - 0.7, x + 1.0, y + h, z + 0.7);
+    else for (let i = 0; i < 11; i++) {
+      const c = [0x3d6b2a, 0xb98a3a, 0xd9d4c4, 0x8a4a22, 0x4d8492][(i * 3 + k) % 5]!, s = 0.85 + ((i * 7) % 4) * 0.07;
+      m.turned({ color: c, glow: 0.4, gloss: 0.9 }, [[0.034, 0], [0.034, 0.15 * s], [0.012, 0.22 * s], [0.013, 0.28 * s], [0, 0.28 * s]], x + 1, y + h + 0.025, z - 0.65 + i * 0.13, 8);
+    }
   }
+  for (const d of [0.5, 0.33, 0.16, -0.02]) m.add(DARK, new THREE.RingGeometry(r - d - 0.003, r - d + 0.003, sides * 2), x, y + 1.0815, z, [-Math.PI / 2, 0, 0]);
   const top = KIOSK.high;
   const nut = (nx: number, ny: number, nz: number, s = 0.105, paint = NUT): void => void m.add(paint, new THREE.SphereGeometry(s, 12, 9), nx, ny + s * 1.05, nz, [0.2, nx * 9, 0.15], [1, 1.12, 1]);
   // a heap of coconuts on ice and two opened ones with straws; clear of the postcard at the visitor's left

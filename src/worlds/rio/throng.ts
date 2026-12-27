@@ -7,18 +7,24 @@ import type { RioSpace } from './space';
 
 /**
  * The thousands further away. Each is a very simple figure that jumps, sways and lifts its arms in the
- * shader, so all of them together are one draw call. The people near the way are the real Crowd.
+ * shader, so all of them together are two draw calls: fuller figures round the way, plainer ones beyond. The people near the way are the real Crowd.
  */
 export class Throng {
-  readonly mesh: THREE.Mesh;
+  readonly mesh = new THREE.Group();
   /** 0..1 arms in the air */
   readonly cheer = uniform(0);
   /** how high somebody without delay jumps now, and a little earlier */
   readonly jump = uniform(0);
   readonly jumpLate = uniform(0);
-  private readonly all: number;
+  private readonly parts: { mesh: THREE.Mesh; all: number }[] = [];
 
-  constructor(space: RioSpace, count: number) {
+  constructor(space: RioSpace, close: number, beyond: number) {
+    this.mesh.name = 'throng';
+    this.add(space, close, true);
+    this.add(space, beyond, false);
+    this.show(1);
+  }
+  private add(space: RioSpace, count: number, full: boolean): void {
     const m = new Mass();
     // tag.x: 0 skin, 1 shirt or dress, 2 trousers or legs, 3 hair; tag.y = 1 for the left arm, 2 for the right
     const loft = (part: number, arm: number, rings: readonly (readonly [number, number, number, number])[], n: number): void => {
@@ -31,27 +37,33 @@ export class Throng {
         }
       }
     };
-    for (const s of [-1, 1]) loft(2, 0, [[0, 0.05, 0.08, s * 0.1], [0.5, 0.06, 0.06, s * 0.09], [0.92, 0.09, 0.1, s * 0.08]], 4);
-    loft(1, 0, [[0.78, 0.2, 0.15, 0], [1.1, 0.15, 0.11, 0], [1.38, 0.2, 0.12, 0], [1.5, 0.05, 0.05, 0]], 6);
-    for (const s of [-1, 1]) loft(0, s > 0 ? 1 : 2, [[0.78, 0.03, 0.035, s * 0.24], [1.12, 0.04, 0.045, s * 0.23], [1.42, 0.05, 0.05, s * 0.18]], 4);
-    loft(0, 0, [[1.48, 0.045, 0.05, 0], [1.6, 0.075, 0.09, 0], [1.68, 0.07, 0.085, 0]], 5);
-    loft(3, 0, [[1.63, 0.082, 0.1, 0], [1.75, 0.06, 0.075, 0], [1.78, 0.01, 0.01, 0]], 5);
+    if (full) {
+      for (const s of [-1, 1]) loft(2, 0, [[0, 0.05, 0.08, s * 0.1], [0.5, 0.06, 0.06, s * 0.09], [0.92, 0.09, 0.1, s * 0.08]], 4);
+      loft(1, 0, [[0.78, 0.2, 0.15, 0], [1.1, 0.15, 0.11, 0], [1.38, 0.2, 0.12, 0], [1.5, 0.05, 0.05, 0]], 6);
+      for (const s of [-1, 1]) loft(0, s > 0 ? 1 : 2, [[0.78, 0.03, 0.035, s * 0.24], [1.12, 0.04, 0.045, s * 0.23], [1.42, 0.05, 0.05, s * 0.18]], 4);
+      loft(0, 0, [[1.48, 0.045, 0.05, 0], [1.6, 0.075, 0.09, 0], [1.68, 0.07, 0.085, 0]], 5);
+      loft(3, 0, [[1.63, 0.082, 0.1, 0], [1.75, 0.06, 0.075, 0], [1.78, 0.01, 0.01, 0]], 5);
+    } else {
+      loft(2, 0, [[0, 0.14, 0.09, 0], [0.92, 0.16, 0.11, 0]], 3);
+      loft(1, 0, [[0.78, 0.2, 0.15, 0], [1.4, 0.19, 0.12, 0], [1.5, 0.04, 0.04, 0]], 4);
+      for (const s of [-1, 1]) loft(0, s > 0 ? 1 : 2, [[0.78, 0.035, 0.04, s * 0.24], [1.42, 0.05, 0.05, s * 0.18]], 3);
+      loft(0, 0, [[1.48, 0.06, 0.07, 0], [1.66, 0.08, 0.1, 0]], 3);
+      loft(3, 0, [[1.63, 0.09, 0.11, 0], [1.79, 0.03, 0.04, 0]], 4);
+    }
 
-    const random = rng(2027);
+    const random = rng(full ? 2027 : 61);
     const place = new Float32Array(count * 4);
     let n = 0;
-    for (let tries = 0; n < count && tries < count * 6; tries++) {
-      const near = random() < 0.62;
-      const x = near ? -170 + random() * 400 : -400 + random() * 900;
+    for (let tries = 0; n < count && tries < count * 12; tries++) {
+      const x = full ? -80 + random() * 240 : random() < 0.6 ? -190 + random() * 440 : -420 + random() * 960;
       const u = random();
       // thickest at the water, then the open sand, some on the promenade and the avenue
-      const q = u < 0.34 ? 47 + random() * 17 : u < 0.84 ? 10 + random() * 40 : -30 + random() * 36;
-      const z = q + bend(x);
-      if (awayFromWay(x, z) < 7 || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
+      const q = u < 0.36 ? 46 + random() * 19 : u < 0.88 ? 10 + random() * 40 : -30 + random() * 36;
+      const z = q + bend(x), d = awayFromWay(x, z);
+      if (d < 7 || (full ? random() > Math.exp((9 - d) / 26) : d < 42 && random() > 0.25) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
       const g = groundAt(x, z);
       place.set([x, g, z, (random() - 0.5) * 1.7 + (random() < 0.1 ? 3 : 0)], n++ * 4);
     }
-    this.all = n;
     const g = m.geometry();
     g.setAttribute('place', new THREE.InstancedBufferAttribute(place.subarray(0, n * 4), 4));
     const at = attribute('place', 'vec4'), tag = attribute('tag', 'vec4');
@@ -94,13 +106,13 @@ export class Throng {
       return vec3(q.x.mul(c).add(q.z.mul(s)), q.y.add(hop), q.z.mul(c).sub(q.x.mul(s))).mul(up).add(at.xyz);
     })();
     mat.colorNode = vec4(paint.mul(space.light(positionWorld, normalWorld).add(vec3(0.12, 0.13, 0.145))), 1);
-    this.mesh = new THREE.Mesh(g, mat);
-    this.mesh.frustumCulled = false;
-    this.mesh.name = 'throng';
-    this.show(1);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false;
+    this.mesh.add(mesh);
+    this.parts.push({ mesh, all: n });
   }
   /** Draws only a share of them: a globe on a table needs fewer. */
   show(share: number): void {
-    (this.mesh as unknown as { count: number }).count = Math.round(this.all * share);
+    for (const p of this.parts) (p.mesh as unknown as { count: number }).count = Math.round(p.all * share);
   }
 }
