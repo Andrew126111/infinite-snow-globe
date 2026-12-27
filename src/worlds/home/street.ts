@@ -27,7 +27,7 @@ const WARM: V3 = [1, 0.55, 0.22];
 const FAIRY: readonly V3[] = [[1, 0.6, 0.25], [1, 0.32, 0.12], [1, 0.72, 0.4], [0.45, 0.75, 0.4]];
 
 /** Panes of glass with a lit room behind them. */
-class Panes {
+export class Panes {
   private readonly pos: number[] = [];
   private readonly nor: number[] = [];
   private readonly st: number[] = [];
@@ -90,7 +90,7 @@ export function roofSnow(k: Maker, a: V3, b: V3, c: V3, d: V3, thick: number, se
 }
 
 /** One sash window with frame, bars, sill and the snow on it. Local z points out of the wall. */
-function windowAt(k: Maker, panes: Panes | null, trim: Paint, x: number, y: number, z: number, w: number, h: number, seed: number, lit: number, fine: boolean): void {
+export function windowAt(k: Maker, panes: Panes | null, trim: Paint, x: number, y: number, z: number, w: number, h: number, seed: number, lit: number, fine: boolean): void {
   if (panes) panes.add(k.at, x, y, z + 0.012, w, h, seed, lit);
   const t = 0.085;
   k.box(trim, w + t * 2, t, 0.07, x, y + h / 2 + t / 2, z + 0.03).box(trim, t, h, 0.07, x - w / 2 - t / 2, y, z + 0.03).box(trim, t, h, 0.07, x + w / 2 + t / 2, y, z + 0.03);
