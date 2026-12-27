@@ -126,13 +126,13 @@ Measured on the development Mac, 1440 × 810, medium quality (what a desktop wit
 | Particles, low / medium / high | 16,000 / 62,000 / 200,000 |
 | Textures and geometries after lap one and lap two | identical |
 
-Full cost of one frame on an Apple M2 at laptop sharpness (1440 × 810 at 2x, medium), measured with `npm run perf`. 60 fps allows 16.7 ms:
+Time per frame on the development Mac at medium quality, 1738 × 977, with frames overlapping as in a browser. 60 fps allows 16.7 ms:
 
-| Desk | Dive, at the impact | Street | Street folding | Whale |
-| --- | --- | --- | --- | --- |
-| 11 ms | 19.5 ms | 22 ms | 21 ms | 12 ms |
+| Dives | Places |
+| --- | --- |
+| 12.2–14.7 ms | 9.6–16.5 ms |
 
-That test finishes each frame before it starts the next. A browser overlaps them, and then the impact takes 15.7 ms at worst. New York, with up to 800 people and the fireworks, takes 11.5 to 14.7 ms that way.
+The heaviest spots are a few moments in New York, Chongqing and Hội An, at about 16 ms. `npm run perf` measures a stricter case, where each frame is finished before the next one starts, so its numbers are higher.
 
 The impact was 95 ms at first. The big savings: whole and flying glass are separate draws, the lens blurs only what is blurry, and globes out of sight are not drawn. Worlds are built in 5 ms slices between frames, so loading does not freeze the picture. Phones and WebGL2 start on low, other machines on medium, and the resolution drops when frames get slow. High is chosen by hand in the settings.
 
