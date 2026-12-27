@@ -40,14 +40,14 @@ const E = Math.PI / 2;
 export const FAMILY: readonly Relative[] = [
   { room: 'hall', x: -13.68, z: -2.42, yaw: E - 0.1, look: [-13.7, -1.8], scale: 0.97, arms: ['down', 'wave'], hat: 0, hair: 'long', hairColour: 0x4a2c1a, skin: 0xe0ac86, eyes: 'dots', mouth: 'smile', top: 0xa63a2a, trim: 0xe6d9bd, legs: 0x2b3448, skirt: true },
   { room: 'hall', x: -13.76, z: -1.86, yaw: E - 0.05, look: [-13.6, -2.4], scale: 1.0, child: true, arms: ['down', 'down'], hat: 3, hair: 'short', hairColour: 0x4a2c1a, skin: 0xe0ac86, eyes: 'dots', mouth: 'laugh', top: 0xd0a03c, trim: 0x34568a, legs: 0x3a4a5c },
-  { room: 'living', x: -10.36, z: 2.12, yaw: E + 0.2, look: [-4, 1.4], scale: 1.0, arms: ['down', 'wave'], hair: 'short', hairColour: 0x1c1310, skin: 0x9a6442, eyes: 'dots', mouth: 'smile', top: 0x2f6a58, trim: 0xd8cdb4, legs: 0x4a3a2c },
+  { room: 'living', x: -10.36, z: 2.12, yaw: E + 0.2, look: [-4, 0.4], scale: 1.0, arms: ['wave', 'down'], hair: 'short', hairColour: 0x1c1310, skin: 0x9a6442, eyes: 'dots', mouth: 'smile', top: 0x2f6a58, trim: 0xd8cdb4, legs: 0x4a3a2c },
   { room: 'living', x: -12.42, z: 3.24, yaw: Math.PI + 0.05, look: [-12.0, 2.9], scale: 0.97, seat: 0.5, arms: ['lap', 'around'], hair: 'curls', hairColour: 0x1c1310, skin: 0x9a6442, eyes: 'happy', mouth: 'smile', top: 0x4f7088, trim: 0xe0d4b8, legs: 0x3a4a5c },
   { room: 'living', x: -12.08, z: 3.2, yaw: Math.PI + 0.12, look: [-10.72, 1.35], scale: 0.95, child: true, seat: 0.5, arms: ['lap', 'lap'], hat: 4, hair: 'tails', hairColour: 0x1c1310, skin: 0xa87150, eyes: 'dots', mouth: 'laugh', top: 0xb84a34, trim: 0xe6d9bd, legs: 0x4a4650 },
   { room: 'kitchen', x: -17.5, z: 1.86, yaw: E + 0.05, look: [-15.98, 2.35], scale: 1.0, seat: 0.47, arms: ['table', 'toast'], hat: 0, hair: 'thin', hairColour: 0xd8d2c6, skin: 0xe8bd9c, eyes: 'happy', mouth: 'smile', beard: true, top: 0x55694e, trim: 0xd8cdb4, legs: 0x3a322a },
   { room: 'kitchen', x: -16.84, z: 2.46, yaw: Math.PI - 0.1, look: [-16.4, 1.68], scale: 1.0, child: true, seat: 0.56, arms: ['table', 'table'], hat: 2, hair: 'tails', hairColour: 0xa8763c, skin: 0xe8bd9c, eyes: 'dots', mouth: 'laugh', top: 0xc87a8a, trim: 0xf0e4cc, legs: 0x34568a },
   { room: 'kitchen', x: -17.16, z: 2.9, yaw: Math.PI - 0.55, look: [-16.45, 2.8], scale: 1.05, arms: ['down', 'toast'], hat: 3, hair: 'short', hairColour: 0x7a3c1e, skin: 0xe8bd9c, eyes: 'dots', mouth: 'smile', top: 0x3a5a80, trim: 0xe0d4b8, legs: 0x2e2a28 },
   { room: 'kitchen', x: -16.42, z: 2.84, yaw: Math.PI + 0.2, look: [-17.5, 1.9], scale: 0.95, arms: ['down', 'toast'], hat: 4, hair: 'long', hairColour: 0x22160f, skin: 0xc98f66, eyes: 'happy', mouth: 'smile', top: 0x8a2c40, trim: 0xe6c9a0, legs: 0x3a2a30, skirt: true },
-  { room: 'kitchen', x: -15.98, z: 2.46, yaw: Math.PI + 0.15, look: [-17.5, 1.86], scale: 0.92, seat: 0.47, arms: ['toast', 'table'], hat: 1, hair: 'bun', hairColour: 0xcfcac0, skin: 0xe8bd9c, eyes: 'dots', mouth: 'smile', spectacles: true, top: 0x8a82a8, trim: 0xe6d9bd, legs: 0x4a4450 },
+  { room: 'kitchen', x: -16.0, z: 2.49, yaw: Math.PI + 0.15, look: [-17.5, 1.86], scale: 0.92, seat: 0.47, arms: ['toast', 'table'], hat: 1, hair: 'bun', hairColour: 0xcfcac0, skin: 0xe8bd9c, eyes: 'dots', mouth: 'smile', spectacles: true, top: 0x8a82a8, trim: 0xe6d9bd, legs: 0x4a4450 },
 ];
 
 /** Measures of the toy, metres: a child is not a small grown-up. */
@@ -154,8 +154,8 @@ function headOf(k: Maker, p: Relative, r: number): void {
   }, 60, 34);
   if (p.hair === 'long') {
     // a bob to the shoulders, turned in at the ends
-    k.ball(hair, r, 0, -r * 0.42, -r * 0.34, [1.06, 1.08, 0.74], 26);
-    for (const s of [-1, 1]) limb(k, hair, [v3(on(s * 1.35, 0.3, 1.02)), v3([s * r * 1.03, -r * 0.35, r * 0.06]), v3([s * r * 0.88, -r * 1.08, r * 0.04])], [r * 0.2, r * 0.25, r * 0.17], 14, 12);
+    k.ball(hair, r, 0, -r * 0.4, -r * 0.3, [1.08, 1.06, 0.84], 26);
+    for (const s of [-1, 1]) limb(k, hair, [v3(on(s * 1.35, 0.3, 1.02)), v3([s * r * 0.98, -r * 0.35, -r * 0.02]), v3([s * r * 0.84, -r * 1.02, -r * 0.1])], [r * 0.2, r * 0.3, r * 0.26], 14, 12);
   } else if (p.hair === 'curls') {
     for (let i = 0; i < 26; i++) { const a = 1.25 + (i / 25) * (Math.PI * 2 - 2.5), u = 0.35 - (i % 3) * 0.42; k.ball(hair, r * 0.27, ...on(a, u, 1.08), [1, 1, 1], 11); }
   } else if (p.hair === 'bun') k.ball(hair, r * 0.44, 0, r * 0.62, -r * 0.98, [1, 0.95, 0.9], 18).add(new THREE.TorusGeometry(r * 0.3, r * 0.05, 7, 20), { c: 0x8c2c24, rough: 0.8 }, 0, r * 0.52, -r * 0.72, [0.6, 0, 0]);
@@ -183,10 +183,22 @@ function partsOf(p: Relative): { body: Maker; arm: Maker; head: Maker; pivot: TH
   const top = M.shoulder;
   // jumper: a soft barrel with a ribbed edge, a broad band of another colour and a rolled collar
   const [y0, y1] = [M.hip - 0.02 * f, M.waist];
-  turned(wool, [[0.02, y0 + 0.02], [0.15, y0 + 0.02], [0.168, y0 + 0.07 * f], [0.162, y1], [0.17, lerp(y1, top, 0.45)], [0.168, lerp(y1, top, 0.75)], [0.14, top + 0.005], [0.09, top + 0.055 * f], [0.04, top + 0.08 * f]]);
+  turned(wool, [[0.02, y0 + 0.02], [0.15, y0 + 0.02], [0.168, y0 + 0.07 * f], [0.162, y1], [0.17, lerp(y1, top, 0.45)], [0.17, lerp(y1, top, 0.75)], [0.158, top - 0.015 * f], [0.118, top + 0.035 * f], [0.08, top + 0.065 * f], [0.04, top + 0.08 * f]]);
   turned(trim, [[0.1, y0 - 0.005], [0.158, y0], [0.17, y0 + 0.025 * f], [0.166, y0 + 0.05 * f]]);
-  const band = lerp(y1, top, 0.62);
-  turned(trim, [[0.166, band - 0.028], [0.1735, band - 0.02], [0.1735, band + 0.02], [0.166, band + 0.028]]);
+  // round shoulders that run into the sleeves
+  body.ball(wool, 0.1 * f, 0, top - 0.055 * f, 0, [(M.wide / f + 0.03) / 0.1, 0.66, 0.72], 26);
+  if (p.hair === 'bun' || p.hair === 'thin') {
+    // a cardigan
+    const at = (u: number, out: number): THREE.Vector3 => {
+      const y = lerp(y0 + 0.01, top + 0.02, u), r = u < 0.18 ? lerp(0.17, 0.164, u / 0.18) : u < 0.8 ? 0.17 : lerp(0.17, 0.128, ((u - 0.8) / 0.2) ** 1.6);
+      return new THREE.Vector3(0, y, r * 0.76 * f + out);
+    };
+    body.sheet(trim, 2, 24, (u, v) => { const q = at(v, 0.005); return [(u - 0.5) * 0.034, q.y, q.z]; });
+    for (let i = 0; i < 5; i++) { const q = at(0.1 + i * 0.19, 0.007); body.ball({ c: 0x5a3a24, rough: 0.4 }, 0.011, 0, q.y, q.z, [1, 1, 0.5], 10); }
+  } else if (p.hair !== 'long') {
+    const band = lerp(y1, top, 0.55);
+    turned(trim, [[0.166, band - 0.028], [0.1745, band - 0.02], [0.1745, band + 0.02], [0.166, band + 0.028]]);
+  }
   body.turned(trim, [[0.052 * f, top + 0.04 * f], [0.078 * f, top + 0.05 * f], [0.074 * f, top + 0.095 * f], [0.05 * f, top + 0.1 * f]], 0, 0, 0, 22);
   body.bar(skin, [0, top, 0], [0, M.head - lift * 0, 0.005], 0.046 * f, 0.044 * f, 14);
   if (p.skirt) turned(cloth, [[0.15, M.hip + 0.03], [0.185, M.hip - 0.08], [0.235, M.hip - 0.34], [0.23, M.hip - 0.36], [0.15, M.hip - 0.3]]);
@@ -209,14 +221,14 @@ function partsOf(p: Relative): { body: Maker; arm: Maker; head: Maker; pivot: TH
   const moving: 0 | 1 = p.arms[0] === 'toast' || p.arms[0] === 'wave' ? 0 : 1;
   let pivot = new THREE.Vector3();
   p.arms.forEach((doing, n) => {
-    const s = n ? -1 : 1, from = new THREE.Vector3(s * (M.wide + 0.004), top - 0.035 * f, 0);
+    const s = n ? -1 : 1, from = new THREE.Vector3(s * (M.wide + 0.004), top - 0.058 * f, 0);
     const up = (TABLE_TOP + 0.02) / p.scale - lift;
     const [to, bend]: [V3, V3] = {
       down: [[s * 0.225 * f, M.hip + 0.02, 0.07 * f], [s * 0.4, 0, -1]] as [V3, V3],
       toast: [[s * 0.13 * f, top - 0.045 * f, 0.31 * f], [s * 0.55, -1, -0.1]] as [V3, V3],
       wave: [[s * 0.36 * f, top + 0.09 * f, 0.13 * f], [s * 0.5, -1, 0]] as [V3, V3],
       table: [[s * 0.13 * f, Math.min(up, top - 0.05), 0.33 * (p.child ? 0.85 : 1)], [s * 0.8, -0.6, -0.3]] as [V3, V3],
-      around: [[s * 0.435, top - 0.21, 0.115], [s * 0.35, 0, -1]] as [V3, V3],
+      around: [[s * 0.505, top - 0.2, 0.035], [s * 0.1, 0.15, -1]] as [V3, V3],
       lap: [[s * 0.07 * f, M.hip + 0.13 * f, 0.24 * f], [s * 0.8, -0.3, -0.5]] as [V3, V3],
       shoulder: [[s * 0.4, top - 0.02, 0.1], [s * 0.2, -1, -0.4]] as [V3, V3],
     }[doing];

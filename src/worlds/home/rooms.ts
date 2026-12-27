@@ -244,7 +244,7 @@ export async function rooms(space: HomeSpace, scope: AssetScope, set: Rooms, glo
   await breathe();
   for (const o of [0.08, 0.86, 0.94]) b.sheet({ c: 0x8c3a2c, rough: 1, kind: 'knit' }, 70, 1, (u, v) => { const [x, y, z] = lap(u, o + (v - 0.5) * 0.035); return [x, y + 0.003, z - 0.004]; });
   const blanket = await b.build(skins.living, 'blanket');
-  blanket.position.set(-12.22, G + 0.5, 3.14);
+  blanket.position.set(-12.24, G + 0.545, 3.13);
   group.add(blanket);
   await breathe();
 
