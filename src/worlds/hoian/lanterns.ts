@@ -69,6 +69,9 @@ export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3
   // long ago: paper lamps on bamboo along the water, and on the small bridge
   for (const [x, z] of OLD_POLES) add(x, QUAY + 2.35, z, 2, 1.1);
   for (const t of [0.12, 0.5, 0.88]) add(MOUTH.a[0] + (MOUTH.b[0] - MOUTH.a[0]) * t, MOUTH.y + 1.95, MOUTH.a[1] + (MOUTH.b[1] - MOUTH.a[1]) * t - 0.95, 0, 0.8);
+  // over the lantern maker and his bench
+  add(-96.2, QUAY + 2.5, -5.4, 0, 1.15);
+  add(-95.2, QUAY + 2.3, -7.4, 2, 1);
   return { lanterns, strings };
 }
 /** Bamboo poles of the old time: along the river and the canal. */

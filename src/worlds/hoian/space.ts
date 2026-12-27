@@ -163,9 +163,9 @@ export class HoiAnSpace {
     return this.light(positionWorld, normalWorld, albedo);
   }
 
-  /** Takes a thing away in the time it does not belong to. Era: 0 both, 1 only today, 2 only long ago. */
+  /** Takes a thing away in the time it does not belong to. Era: 0 both, 1 only today, 2 only long ago, 3 long ago once the lamps are lit. */
   timed(at: N, era: N): N {
-    const wrong = step(0.5, era).mul(step(era, 1.5)).mul(this.past).add(step(1.5, era).mul(this.past.oneMinus()));
+    const wrong = step(0.5, era).mul(step(era, 1.5)).mul(this.past).add(step(1.5, era).mul(this.past.oneMinus())).add(step(2.5, era).mul(this.past).mul(step(this.clock, FIRST_LAMP + 2)));
     return mix(at, vec3(DOME.centre.x, -60, DOME.centre.z), wrong);
   }
 
