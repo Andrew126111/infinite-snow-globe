@@ -78,7 +78,10 @@ async function lightPicture(breathe: () => Promise<void>): Promise<THREE.DataTex
     light[i * 3]! += e; light[i * 3 + 1]! += e * 0.5; light[i * 3 + 2]! += e * 0.2;
   });
   // the sky is hidden close to things
-  for (const p of POSTS) near(p.x, p.z, p.r + 1.2, (i, px, pz) => { open[i]! *= 1 - 0.55 * smoothstep(p.r + 0.9, p.r * 0.6, Math.hypot(px - p.x, pz - p.z)); });
+  for (const p of POSTS) {
+    near(p.x, p.z, p.r + 1.2, (i, px, pz) => { open[i]! *= 1 - 0.55 * smoothstep(p.r + 0.9, p.r * 0.6, Math.hypot(px - p.x, pz - p.z)); });
+    await breathe();
+  }
   await breathe();
   for (const h of [...HOUSES, { x: HOUSE.front, z: 0, face: 1 as const, wide: 8.2, deep: 9.4 }]) {
     const cx = h.x - (h.face * h.deep) / 2;
@@ -94,7 +97,7 @@ async function lightPicture(breathe: () => Promise<void>): Promise<THREE.DataTex
       for (let c = 0; c < 3; c++) data[i * 4 + c] = Math.min(255, Math.sqrt(light[i * 3 + c]! / FULL) * 255);
       data[i * 4 + 3] = clamp(open[i]!) * 255;
     }
-    if (j % 64 === 0) await breathe();
+    if (j % 24 === 0) await breathe();
   }
   const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
   t.magFilter = t.minFilter = THREE.LinearFilter;
