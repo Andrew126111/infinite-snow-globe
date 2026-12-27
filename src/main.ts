@@ -14,6 +14,7 @@ import { DrownedWorld } from './worlds/drowned';
 import { EgyptWorld } from './worlds/egypt';
 import { HomeWorld } from './worlds/home';
 import { KingstonWorld } from './worlds/kingston/kingston';
+import { TokyoWorld } from './worlds/tokyo';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!;
@@ -37,7 +38,8 @@ function route(first: string | undefined): WorldSpec[] {
   const chongqing: WorldSpec = { id: 'chongqing', make: () => new ChongqingWorld(), seconds: 52, engraving: 'The night the river rose' };
   const egypt: WorldSpec = { id: 'egypt', make: () => new EgyptWorld(), seconds: 50, engraving: 'Where the sand remembers' };
   const home: WorldSpec = { id: 'home', make: () => new HomeWorld(), seconds: 64, engraving: 'The light left on for you' };
-  const places = [city, kingston, drowned, chongqing, egypt, home];
+  const tokyo: WorldSpec = { id: 'tokyo', make: () => new TokyoWorld(), seconds: 70, engraving: 'Where paper learns to fly' };
+  const places = [city, tokyo, kingston, drowned, chongqing, egypt, home];
   const chosen = places.find((w) => w.id === first);
   return [desk, ...(chosen ? [chosen] : []), ...places.filter((w) => w !== chosen)];
 }
@@ -102,7 +104,7 @@ async function boot(): Promise<void> {
     const dt = Math.min(raw / 1000, 0.05);
     average += (raw - average) * 0.05;
     engine.stats.frameMs = average;
-    if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt)) resize();
+    if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt, engine.place.phase === 'dive')) resize();
     engine.journey.push(input.takeThrust(dt));
     engine.frame(dt);
     guide.update(dt);

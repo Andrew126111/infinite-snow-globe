@@ -5,7 +5,7 @@ import type { N } from '../core/tsl';
 import type { GlobeCard } from '../share/link';
 import type { Giant } from './giant';
 
-export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'home';
+export type WorldId = 'desk' | 'city' | 'drowned' | 'egypt' | 'chongqing' | 'kingston' | 'tokyo' | 'home';
 
 export interface WorldContext {
   gpu: Gpu;
