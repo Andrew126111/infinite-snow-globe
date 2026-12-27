@@ -7,6 +7,7 @@ import { noise } from '../../materials/noise';
 import { CROSSING } from '../street/buildings';
 import { Mesher } from '../street/mesher';
 import { STREET, type StreetSpace } from '../street/space';
+import { stretches } from '../street/stretches';
 import { FENCE, groundAt, SECTIONS, SQUARE } from './kerbside';
 
 /** Street signs and police sawhorses share one small painted atlas. */
@@ -43,7 +44,7 @@ function paintedSigns(): THREE.CanvasTexture {
 }
 
 /** Blue police sawhorses along both kerbs, and the two green signs at the corner. */
-export async function barriers(scope: AssetScope, space: StreetSpace): Promise<{ core: THREE.Mesh; far: THREE.Mesh }> {
+export async function barriers(scope: AssetScope, space: StreetSpace): Promise<{ core: THREE.Group; far: THREE.Group }> {
   const random = rng(44);
   const parts = { core: new Mesher(), far: new Mesher() };
   const plank = (m: Mesher, s0: number, s1: number, y0: number, y1: number, o0: number, o1: number, v0: number, v1: number, u0 = 0, u1 = 1): void => {
@@ -103,10 +104,10 @@ export async function barriers(scope: AssetScope, space: StreetSpace): Promise<{
     const wood = mix(paint, vec3(0.2, 0.15, 0.1), worn.mul(0.6).mul(step(p.y, 2)));
     return space.finish(new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), { albedo: mix(wood, vec3(0.76, 0.82, 0.9), cover), rough: float(0.6), far });
   };
-  const build = async (key: 'core' | 'far'): Promise<THREE.Mesh> => {
+  const build = async (key: 'core' | 'far'): Promise<THREE.Group> => {
     const mesh = new THREE.Mesh(await parts[key].build(), material(key === 'far'));
     mesh.castShadow = mesh.receiveShadow = true;
-    return mesh;
+    return new THREE.Group().add(...(key === 'far' ? await stretches(mesh, 40) : [mesh]));
   };
   return { core: await build('core'), far: await build('far') };
 }

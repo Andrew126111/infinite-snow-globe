@@ -4,6 +4,7 @@ import { breathe } from '../../core/slices';
 import { type N, Fn, abs, attribute, length, mix, positionLocal, smoothstep, uv, vec3, vec4 } from '../../core/tsl';
 import { GLOW } from '../../materials/glow';
 import type { StreetSpace } from '../street/space';
+import { stretches } from '../street/stretches';
 import { GLYPH, lampWidth, writeLamps } from './font';
 
 export interface Paint { color: number; rough?: number; glow?: number; power?: number; snow?: number }
@@ -17,7 +18,9 @@ export class Kit {
   readonly at = new THREE.Matrix4();
 
   add(g: THREE.BufferGeometry, paint: Paint, x = 0, y = 0, z = 0, turn: readonly [number, number, number] = [0, 0, 0]): this {
-    const flat = g.index ? g.toNonIndexed() : g;
+    // faces share their corners; all parts need an index to be melted together
+    const flat = g;
+    if (!flat.index) flat.setIndex(Array.from({ length: flat.attributes.position!.count }, (_, i) => i));
     flat.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...turn)).setPosition(x, y, z)).applyMatrix4(this.at);
     const n = flat.attributes.position!.count;
     const c = new THREE.Color(paint.color);
@@ -76,8 +79,9 @@ export class Kit {
   }
 
   /** @param move for things that drive: shifts every point before the street folds */
-  async build(space: StreetSpace, far: boolean, move: (p: N) => N = (p) => p): Promise<THREE.Group> {
+  async build(space: StreetSpace, far: boolean, shift?: (p: N) => N): Promise<THREE.Group> {
     const group = new THREE.Group();
+    const move = shift ?? ((p: N): N => p);
     if (this.parts.length) {
       const tint = attribute('tint', 'vec4');
       const shine = attribute('shine', 'vec4');
@@ -88,7 +92,7 @@ export class Kit {
       });
       const mesh = new THREE.Mesh(mergeGeometries(this.parts), m);
       mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
+      group.add(...(far && !shift ? await stretches(mesh, 40) : [mesh]));
       await breathe();
     }
     if (this.shades.length) {
