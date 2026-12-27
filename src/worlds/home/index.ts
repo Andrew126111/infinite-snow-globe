@@ -147,7 +147,7 @@ export class HomeWorld implements World {
     }
     this.eye = new Eye(low);
     await ctx.breathe();
-    this.snow = new Snowfall(space, low ? 1800 : 5000);
+    this.snow = new Snowfall(space, low ? 3200 : 12000);
     this.skyMesh = sky(space);
     this.glass = glassDome(space);
     await ctx.breathe();

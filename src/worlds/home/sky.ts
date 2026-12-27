@@ -148,13 +148,13 @@ export class Snowfall {
     const inHouse = step(p.x, HOUSE.front + 0.05).mul(step(HOUSE.back - 0.1, p.x)).mul(step(abs(p.z), 4.3)).mul(step(p.y, roof));
     const away = length(p.sub(cameraPosition));
     m.positionNode = p;
-    m.scaleNode = vec2(own.mul(0.012).add(0.011).mul(this.whirl.y.mul(0.55).add(1)).mul(mix(float(1.7), float(1), close)).mul(inHouse.oneMinus()).mul(smoothstep(0.35, 0.9, away)));
+    m.scaleNode = vec2(own.mul(0.012).add(0.011).mul(this.whirl.y.mul(1.5).add(1)).mul(mix(float(1.7), float(1), close)).mul(inHouse.oneMinus()).mul(smoothstep(0.35, 0.9, away)));
     const look = varying(vec4(p, own));
     m.colorNode = Fn(() => {
       const light = space.outdoor(look.xyz, vec3(0, 0.6, 0), vec3(0.95)).mul(1.5).add(0.02);
       const soft = smoothstep(1, 0.25, length(uv().sub(0.5)).mul(2));
-      const fade = smoothstep(24, 12, length(look.xyz.sub(cameraPosition)));
-      return vec4(light, soft.mul(fade.mul(0.6).add(0.3)));
+      const fade = smoothstep(42, 14, length(look.xyz.sub(cameraPosition)));
+      return vec4(light, soft.mul(fade.mul(0.65).add(0.3)));
     })();
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
     (mesh as unknown as { count: number }).count = count;
