@@ -312,7 +312,7 @@ export class HoiAnWorld implements World {
       this.dry.forEach((o) => (o.visible = false));
       this.sky.position.set(f.pose.pos.x, -f.pose.pos.y, f.pose.pos.z);
       this.sky.scale.setScalar(1380);
-      this.river.sharp = t > 0.445 ? 0.5 : 0.36;
+      this.river.sharp = t > 0.445 ? 0.44 : 0.3;
       this.river.draw(this.scene, f.pose);
       this.dry.forEach((o, i) => (o.visible = shown[i]!));
     }
