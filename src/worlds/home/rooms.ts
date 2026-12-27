@@ -149,6 +149,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   for (let i = 0; i < 6; i++) {
     const y = G + 0.06 + i * 0.385;
     l.span(WALNUT, [-10.6, y, -1.33], [-9.78, y + 0.022, -1.06]);
+    await breathe();
     if (i < 5) books(l, -10.57, y + 0.022, -1.2, i === 2 ? 0.4 : i === 3 ? 0.55 : 0.78, 0.3, 40 + i);
   }
   l.turned({ c: 0x8a9a92, rough: 0.3 }, [[0, 0], [0.05, 0.01], [0.07, 0.08], [0.03, 0.15], [0.035, 0.18]], -9.95, G + 0.85, -1.18, 18).ball(BRASS, 0.05, -9.95, G + 1.29, -1.18, [1, 1, 1], 14);

@@ -149,6 +149,7 @@ export async function upstairs(space: HomeSpace, scope: AssetScope, set: Rooms, 
   // books, a globe of the earth without names, a ship, on two boards beside the window
   for (const y of [1.18, 1.52]) {
     k.span(OAK, [-10.7, U + y, IN.south - 0.2], [-9.8, U + y + 0.022, IN.south]);
+    await breathe();
     books(k, -10.68, U + y + 0.022, IN.south - 0.1, y < 1.4 ? 0.62 : 0.44, 0.24, 90 + Math.round(y * 10));
   }
   k.ball({ c: 0x4a6a7a, rough: 0.35 }, 0.075, -9.93, U + 1.33, IN.south - 0.1, [1, 1, 1], 20).turned(WALNUT, [[0.05, 0], [0.012, 0.02], [0.01, 0.05]], -9.93, U + 1.2, IN.south - 0.1, 14);
