@@ -40,19 +40,19 @@ export const PARTY: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths
   { from: 0.08, to: 0.74, jumps: true, o: { seed: 56, count: 150, phones: 0.06, areas: [{ centre: [42, 69], size: [36, 8], facing: sea }, { centre: [61, 58.5], size: [15, 12], facing: sea, weight: 1.4 }] } },
   // on the wet sand between you and the town
   { from: 0.06, to: 0.6, jumps: true, o: { seed: 52, count: 125, phones: 0.16, areas: [{ centre: [-6, 54.2], size: [32, 5.4], facing: sea, weight: 2 }, { centre: [-6, 47], size: [36, 8], facing: sea, weight: 0.7 }] } },
-  { from: 0.1, to: 0.72, jumps: true, o: { seed: 57, count: 135, phones: 0.16, areas: [{ centre: [24, 54.2], size: [28, 5.4], facing: sea, weight: 2 }, { centre: [27, 47], size: [30, 8], facing: sea, weight: 0.8 }] } },
+  { from: 0.1, to: 0.69, jumps: true, o: { seed: 57, count: 135, phones: 0.16, areas: [{ centre: [24, 54.2], size: [28, 5.4], facing: sea, weight: 2 }, { centre: [27, 47], size: [30, 8], facing: sea, weight: 0.8 }] } },
   // who walks along the water, past you
   { from: 0.1, to: 0.66, jumps: false, o: { seed: 58, count: 44, phones: 0.05, paths: [
     { points: [[-42, 57.9], [33, 58], [39, 54.5], [43, 46]], width: 1.5, weight: 1 }, { points: [[-12, 65], [38, 65.2], [56, 66]], width: 0.75, weight: 1 },
   ] } },
   // up the beach, on both sides of the lane they leave you
-  { from: 0.44, to: 0.9, jumps: true, o: { seed: 53, count: 170, phones: 0.18, areas: [{ centre: [48.6, 30], size: [7.4, 40], turn: lane, facing: sea, weight: 1.6 }, { centre: [39, 32], size: [11, 32], turn: lane, facing: sea, weight: 0.7 }] } },
-  { from: 0.44, to: 1, jumps: true, o: { seed: 55, count: 170, phones: 0.18, areas: [{ centre: [63.2, 31.5], size: [7.4, 38], turn: lane, facing: sea, weight: 1.6 }, { centre: [73, 31], size: [11, 34], turn: lane, facing: sea, weight: 0.7 }] } },
+  { from: 0.44, to: 0.9, jumps: true, o: { seed: 53, count: 150, phones: 0.18, areas: [{ centre: [48.6, 30], size: [7.4, 40], turn: lane, facing: sea, weight: 1.6 }, { centre: [39, 32], size: [11, 32], turn: lane, facing: sea, weight: 0.7 }] } },
+  { from: 0.44, to: 1, jumps: true, o: { seed: 55, count: 150, phones: 0.18, areas: [{ centre: [63.2, 31.5], size: [7.4, 38], turn: lane, facing: sea, weight: 1.6 }, { centre: [73, 31], size: [11, 34], turn: lane, facing: sea, weight: 0.7 }] } },
   // the promenade: a circle of dancers, the queue at the counter, the stream along the kerb
-  { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 170, phones: 0.14, areas: [
+  { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 140, phones: 0.14, areas: [
     { centre: [47.4, 2.2], size: [17, 12], facing: [48, 2], weight: 1.2 }, { centre: [61, -6.6], size: [22, 3.4], facing: [61, 10], weight: 1.3 }, { centre: [32, 1], size: [12, 12], facing: sea, weight: 0.6 },
   ] } },
-  { from: 0.62, to: 1, jumps: false, o: { seed: 59, count: 200, phones: 0.14, paths: [{ points: [[-20, -11], [140, -11], [140, -14.4], [-20, -14.4]], width: 2.2, closed: true, weight: 0.8 }], areas: [
+  { from: 0.62, to: 1, jumps: false, o: { seed: 59, count: 160, phones: 0.14, paths: [{ points: [[-20, -11], [140, -11], [140, -14.4], [-20, -14.4]], width: 2.2, closed: true, weight: 0.8 }], areas: [
     { centre: [67, 9.6], size: [9, 3.6], facing: bar, weight: 2.4 }, { centre: [73.6, 3.4], size: [5, 11], facing: bar, weight: 2 }, { centre: [86, 1.5], size: [18, 12], facing: sea },
   ] } },
 ];

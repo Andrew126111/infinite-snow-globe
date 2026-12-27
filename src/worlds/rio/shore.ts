@@ -71,11 +71,11 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     // bare feet have pressed the wet sand: pairs of prints along the water, sharp only close by
     const walk = p.xz.div(vec2(0.62, 0.42)).toVar(), pace = floor(walk).toVar();
     const who = hash(pace.x.mul(37).add(pace.y.mul(1571)).add(800000)).toVar();
-    const sole = fract(walk).sub(0.5).add(vec2(who.sub(0.5).mul(0.3), fract(who.mul(31)).sub(0.5).mul(0.5))).mul(vec2(0.62, 0.42)).toVar();
-    sole.y.addAssign(sole.x.mul(fract(who.mul(7)).sub(0.5).mul(0.9)));
+    const set = fract(walk).sub(0.5).add(vec2(who.sub(0.5).mul(0.3), fract(who.mul(31)).sub(0.5).mul(0.5))).mul(vec2(0.62, 0.42));
+    const sole = vec2(set.x, set.y.add(set.x.mul(fract(who.mul(7)).sub(0.5).mul(0.9))));
     const print = smoothstep(1, 0.72, length(sole.div(vec2(0.13, sole.x.mul(0.12).add(0.047))))).mul(step(fract(who.mul(97)), 0.42)).mul(exp(away.div(-13))).toVar();
     // each wave leaves a thin line of foam and shells where it turned back
-    const tide = (at: number, bend2: number): N => smoothstep(0.13, 0.02, abs(q.sub(at).sub(sin(p.x.mul(0.19).add(bend2)).mul(0.75)).sub(sin(p.x.mul(0.47).add(bend2 * 3)).mul(0.28)))).mul(smoothstep(0.3, 0.55, noise(p.xz.div(1.3)).r));
+    const tide = (at: number, bend2: number): N => smoothstep(0.17, 0, abs(q.sub(at).sub(sin(p.x.mul(0.19).add(bend2)).mul(0.75)).sub(sin(p.x.mul(0.47).add(bend2 * 3)).mul(0.28)))).mul(smoothstep(0.42, 0.66, noise(p.xz.div(1.1)).r.mul(0.5).add(noise(p.xz.div(9)).g.mul(0.5))));
     const lines = tide(58.4, 0.4).add(tide(60.6, 2.1)).add(tide(63.2, 4)).min(1).mul(exp(away.div(-55)));
     const r = reflect(v, n);
     const seen = Fn(() => space.mirror(p, vec3(r.x, abs(r.y).add(0.01), r.z), mix(float(4), float(2), film).add(away.div(60)).min(5.5), float(75)))();
@@ -90,7 +90,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
     const o = fract(cell).sub(vec2(own.mul(0.6).add(0.2), fract(own.mul(17)).mul(0.6).add(0.2)));
     const fallen = smoothstep(0.07, 0.05, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y)).mul(fract(own.mul(29)).mul(0.9).add(0.75))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.24).add(0.03))).mul(exp(away.div(-26)));
-    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)).max(lines.mul(0.5))).mul(print.mul(-0.5).add(1));
+    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)).max(lines.mul(0.3))).mul(print.mul(-0.5).add(1));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }
   await breathe();
@@ -167,7 +167,7 @@ function palms(space: RioSpace): THREE.Mesh {
   const random = rng(5);
   const place: number[] = [];
   const put = (x: number, q: number, s: number): void => void place.push(x, q + bend(x), s, random() * 6.28);
-  for (let x = -700; x < 900; x += 15) if (Math.abs(x - 66) > 6) put(x + random() * 7, -23 + random() * 3, 0.85 + random() * 0.5);
+  for (let x = -700; x < 900; x += Math.abs(x) > 300 ? 27 : 15) if (Math.abs(x - 66) > 6) put(x + random() * 7, -23 + random() * 3, 0.85 + random() * 0.5);
   // small groves on the sand beside the kiosks
   for (const x of [-126, -58, 6, 88, 146, 208, 262]) for (let k = 0; k < 3; k++) put(x + k * 3.4 + random() * 2, 11 + random() * 5, 0.75 + random() * 0.4);
   for (const [x, q] of [[45.5, 10], [51.5, 10.6], [73.5, 10.2], [78, 11.5], [41, 11.4], [83, 9.8]] as const) put(x, q, 0.72 + random() * 0.25);
@@ -332,10 +332,15 @@ function kneeler(m: Mass, x: number, z: number, turn: number, k: number): void {
   }
   limb(cloth, at(0, 0.36, -0.12), at(0, 0.7, 0.1), 0.16);
   if (dress) m.add(cloth, new THREE.CylinderGeometry(0.2 * size, 0.36 * size, 0.3 * size, 12, 1, true), ...at(0, 0.24, -0.02));
-  limb(skin, at(0, 0.84, 0.15), at(0, 0.92, 0.2), 0.05);
-  m.add(skin, new THREE.SphereGeometry(0.105 * size, 12, 9), ...at(0, 1.02, 0.25), [0.4, turn, 0], [0.88, 1.12, 1]);
-  m.add(hair, new THREE.SphereGeometry(0.118 * size, 12, 9), ...at(0, 1.055, 0.215), [0.4, turn, 0], [0.92, 1.05, 1]);
-  if (dress) limb(hair, at(0, 0.98, 0.13), at(0, 0.76, 0.0), 0.07);
+  limb(cloth, at(-0.13, 0.75, 0.13), at(0.13, 0.75, 0.13), 0.075);
+  limb(skin, at(0, 0.78, 0.14), at(0, 0.9, 0.24), 0.052);
+  // the head is bent over the candle
+  const ball = (p: Paint, r: number, u: number, h: number, v: number, stretch: V3): void => void m.add(p, new THREE.SphereGeometry(r * size, 12, 9), ...at(u, h, v), [0, turn, 0], stretch);
+  ball(skin, 0.1, 0, 0.96, 0.31, [0.86, 1.08, 1]);
+  ball(skin, 0.018, 0, 0.93, 0.412, [0.8, 1.2, 1]);
+  for (const q of [-0.036, 0.036]) ball(hair, 0.011, q, 0.963, 0.399, [1.3, 0.6, 0.6]);
+  ball(hair, 0.113, 0, 1.0, 0.275, [0.93, 1.02, 1.08]);
+  if (dress) limb(hair, at(0, 0.98, 0.2), at(0, 0.74, 0.02), 0.068);
 }
 
 /** Tents, sunshades, cool boxes, chairs, nets, the lifeguard post, loudspeaker towers and floodlight masts. */
@@ -469,7 +474,7 @@ export class Small {
       }
     }
     // long stemmed gladioli and roses stuck in the sand or left by the last wave
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 110; i++) {
       if (i % 15 === 0) await breathe();
       const x = -36 + random() * 90, z = 57.5 + random() * 8.5;
       const d = awayFromWay(x, z);
@@ -480,7 +485,7 @@ export class Small {
       for (let k = 0; k < 2; k++) leaf(m, x + Math.cos(a) * L * 0.2, y, z + Math.sin(a) * L * 0.2, a + (k ? 0.35 : -0.35), 0.2);
     }
     // what a party leaves beside its lane: towels, sandals, cool boxes, chairs, buckets with bottles, drums
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 230; i++) {
       if (i % 25 === 0) await breathe();
       const x = 24 + random() * 58, z = 9 + random() * 46, d = awayFromWay(x, z);
       if (d < 1.5 || d > 9 || KEPT_FREE.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + 0.5)) continue;

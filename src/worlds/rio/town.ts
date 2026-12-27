@@ -180,7 +180,7 @@ function stage(space: RioSpace): THREE.Mesh {
 
 /** Peaks from the map: name for us, x, z, height, foot radius, steepness (1 = tent, 4 = sugarloaf). */
 const PEAKS = [
-  ['Sugarloaf', 3433, -266, 392, 205, 3.6], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
+  ['Sugarloaf', 3433, -266, 392, 215, 2.2], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
   ['Sao Joao', 288, -926, 242, 520, 1.6], ['Inhanga', -12, -715, 164, 300, 1.7], ['Cabritos', -1250, -1039, 372, 760, 1.6], ['Cantagalo', -1724, 2, 200, 460, 1.5], ['Pavao', -2125, 108, 160, 520, 1.4], ['Dona Marta', 403, -3111, 364, 900, 1.5], ['Corcovado', -2900, -3300, 710, 1500, 1.4],
 ] as const;
 
@@ -193,7 +193,7 @@ function hills(space: RioSpace): THREE.Mesh {
     const P = g.attributes.position!;
     for (let i = 0; i < P.count; i++) {
       const k = P.getY(i) + 0.5, a = Math.atan2(P.getZ(i), P.getX(i));
-      let r = foot * Math.pow(1 - k ** steep, 1 / Math.max(1.2, steep * 0.62));
+      let r = foot * Math.pow(1 - k ** steep, name === 'Sugarloaf' ? 0.56 : 1 / Math.max(1.2, steep * 0.62));
       const rough = noiseAt(a / 6.28 + x * 0.001, k * 0.5 + z * 0.001)[0] - 0.5;
       r *= 1 + rough * (bare ? 0.22 : 0.6);
       // the famous one is steeper on the side of the sea and leans a little inland
@@ -282,7 +282,7 @@ async function fleet(space: RioSpace, dots: (x: number, y: number, z: number, si
     dots(x, 10 + l, z, 1, [1, 0.9, 0.75]);
     // a string of bulbs over the deck, and the lights again as a broken streak on the water towards you
     if (i % 3) for (let q = 0; q < 7; q++) dots(x + way * l * (q / 3.5 - 0.9), h + 3 + Math.sin((q / 6) * 3.14) * 1.4, z, 0.36, [1, 0.7, 0.36]);
-    for (let q = 1; q < 6; q++) dots(x + (random() - 0.5) * 0.7, 0.25, z + w + q * (1.3 + q * 0.35), 0.8 - q * 0.09, [0.5 / q, 0.34 / q, 0.17 / q]);
+    for (let q = 0; q < 9; q++) dots(x + (random() - 0.5) * 0.9, 0.2, z + w + 0.8 + q * 1.05, 1.5 - q * 0.07, [0.2 - q * 0.018, 0.135 - q * 0.012, 0.065 - q * 0.006]);
     dots(x - l * 0.7, 2.6, z, 0.9, random() < 0.5 ? [1, 0.6, 0.25] : [0.4, 1, 0.5]);
   }
   const mat = space.painted();
