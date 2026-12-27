@@ -137,5 +137,5 @@ export const penWidth = (z: number): number => frontAt(z) - penFrom(z) - 4.2;
 /** From here to the tower the lane is closed too: people everywhere. */
 export const CLOSED = { from: -169, to: -201 } as const;
 
-/** The one with the red umbrella: on the pavement at 45th Street, away from everybody, between a cab and the light. */
-export const UMBRELLA = { x: -(frontAt(-77) - 1.6), z: -77.4 } as const;
+/** The one with the red umbrella: at the crossing of 45th Street, behind the crowd until just before the fold. */
+export const UMBRELLA = { x: -(LANE + 1.7), z: -76.2 } as const;
