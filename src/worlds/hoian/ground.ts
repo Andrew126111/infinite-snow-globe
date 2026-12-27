@@ -2,7 +2,8 @@ import * as THREE from 'three/webgpu';
 import { type N, Discard, Fn, abs, cameraPosition, dot, float, floor, fract, max, min, mix, normalize, positionWorld, pow, reflect, smoothstep, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { LANDS, OLD_BANK, type P2, QUAY, SOUTH_BANK, WEST_BANK } from './plan';
-import { KIND, type Paint, Shape } from './shape';
+import type { Shape } from './shape';
+import { KIND, type Paint } from './shape';
 import type { HoiAnSpace } from './space';
 
 /** The streets: old stone slabs and patched cement, wet from the rain that has just stopped. */
@@ -50,11 +51,12 @@ export function ground(space: HoiAnSpace): THREE.Mesh {
 }
 
 /** The river walls with their edge of long stones, the round stone posts and the steps of the landings. */
-export function quays(s: Shape): void {
+export async function quays(s: Shape, breathe: () => Promise<void>): Promise<void> {
   const stone: Paint = { color: 0x6a6456, kind: KIND.stone, gloss: 0.4 };
   const edge: Paint = { color: 0x8a8373, kind: KIND.stone, gloss: 0.5 };
   for (const bank of [OLD_BANK, WEST_BANK, SOUTH_BANK] as readonly (readonly P2[])[])
     for (let i = 0; i + 1 < bank.length; i++) {
+      await breathe();
       const [a, b] = [bank[i]!, bank[i + 1]!];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [dx, dz] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];

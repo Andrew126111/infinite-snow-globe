@@ -103,7 +103,7 @@ export class HoiAnSpace {
       for (let i = 0; i < FIELD.px * FIELD.pz; i++) {
         for (let n = 0; n < 3; n++) field[i * 4 + n] = Math.min(255, 255 * Math.sqrt(sum[i * 3 + n]! / BRIGHTEST));
         field[i * 4 + 3] = 255;
-        if (i % 20000 === 0) await breathe();
+        if (i % 6000 === 0) await breathe();
       }
       this.maps[k]!.needsUpdate = true;
     }

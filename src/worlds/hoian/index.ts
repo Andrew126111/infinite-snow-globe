@@ -104,7 +104,7 @@ export class HoiAnWorld implements World {
     await behind(s, breathe, low ? 0.6 : 1);
     await finish(s, 'roofs');
     s = new Shape();
-    quays(s);
+    await quays(s, breathe);
     await breathe();
     coveredBridge(s);
     await breathe();

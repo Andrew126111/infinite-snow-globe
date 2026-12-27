@@ -121,19 +121,21 @@ function plan(): House[] {
 export const HOUSES: readonly House[] = plan();
 
 /** Roofs behind the first rows: x, z, turn, width, depth, eaves. */
-export function backRows(): readonly (readonly [number, number, number, number, number, number])[] {
+export async function backRows(breathe: () => Promise<void> = async () => {}): Promise<readonly (readonly [number, number, number, number, number, number])[]> {
   const random = rng(77);
   const out: (readonly [number, number, number, number, number, number])[] = [];
   const clear = (x: number, z: number): boolean =>
     onLand(x, z) && onLand(x + 7, z) && onLand(x - 7, z) && onLand(x, z + 9) && onLand(x, z - 9) &&
     HOUSES.every((h) => Math.hypot(h.x - Math.sin(h.turn) * h.deep * 0.5 - x, h.z - Math.cos(h.turn) * h.deep * 0.5 - z) > 12.5 && Math.hypot(h.x - x, h.z - z) > 10) &&
     !(x > -128 && x < -84 && z > -90 && z < 20) && !(Math.abs(x + 55) < 7 && z > -8);
-  for (let z = -128; z < 226; z += 14)
+  for (let z = -128; z < 226; z += 14) {
+    if ((z + 128) % 56 === 0) await breathe();
     for (let x = -250; x < 128; x += 9.5) {
       const [px, pz] = [x + (random() - 0.5) * 3, z + (random() - 0.5) * 4];
       if (Math.hypot(px - DOME.centre.x, pz - DOME.centre.z) > 236 || !clear(px, pz) || random() < 0.07) continue;
       out.push([px, pz, (random() - 0.5) * 0.16 + (random() < 0.25 ? Math.PI / 2 : 0), 7 + random() * 3, 9 + random() * 4, 3.4 + random() * 4.2]);
     }
+  }
   return out;
 }
 

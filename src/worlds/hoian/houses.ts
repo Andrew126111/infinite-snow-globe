@@ -192,7 +192,7 @@ export function house(s: Shape, h: House): void {
 export async function behind(s: Shape, breathe: () => Promise<void>, some: number): Promise<void> {
   const random = rng(5);
   let i = 0;
-  for (const [x, z, turn, w, d, eave] of backRows()) {
+  for (const [x, z, turn, w, d, eave] of await backRows(breathe)) {
     if (random() > some) continue;
     s.at(x, QUAY, z, turn);
     const wall: Paint = { color: YELLOWS[Math.floor(random() * YELLOWS.length)]!, kind: KIND.plaster };
