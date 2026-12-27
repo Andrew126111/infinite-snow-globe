@@ -125,5 +125,8 @@ export const CONFIG = {
 
   audio: { master: 0.8, music: 0.34, ambience: 0.55, effects: 0.75 },
 
+  /** the keeper of the globe: how far the worlds step back for the voice, and how loud a recording is */
+  story: { duck: 0.5, duckEffects: 0.55, voice: 1.15 },
+
   share: { maxName: 24, maxMessage: 80 },
 } as const;

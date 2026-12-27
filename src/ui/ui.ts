@@ -8,17 +8,20 @@ export interface Settings {
   muted: boolean;
   /** null = follow the system setting */
   calm: boolean | null;
+  /** the keeper tells the story on the way */
+  story: boolean;
 }
 const KEY = 'isg-settings';
 
 export function loadSettings(): Settings {
-  const fallback: Settings = { quality: 'auto', muted: false, calm: null };
+  const fallback: Settings = { quality: 'auto', muted: false, calm: null, story: true };
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
     return {
       quality: (['auto', 'low', 'medium', 'high'] as const).find((q) => q === s.quality) ?? fallback.quality,
       muted: s.muted === true,
       calm: typeof s.calm === 'boolean' ? s.calm : null,
+      story: s.story !== false,
     };
   } catch {
     return fallback; // private windows may refuse storage
@@ -46,6 +49,7 @@ const ICONS = {
   sound: 'M4 9.5v5h3.5L12 18V6L7.5 9.5zM15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.7 7.7 0 0 1 0 11',
   silent: 'M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5',
   globe: 'M12 3.5a7 7 0 0 1 4.6 12.3H7.4A7 7 0 0 1 12 3.5zM6.6 16h10.8l1.4 4.5H5.2z',
+  story: 'M12 7.2C10 5.7 7.2 5.3 4 5.5v12.3c3.2-.2 6 .2 8 1.7 2-1.5 4.8-1.9 8-1.7V5.5c-3.2-.2-6 .2-8 1.7zM12 7.2v12.3',
   settings: 'M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9M15 5.5v4M9 14.5v4',
 };
 /** Older links may lead to a world that is no longer on the route. */
@@ -54,6 +58,7 @@ const CHOICES = SHARE_WORLDS.filter((w) => PLACES[w]);
 export interface UiEvents {
   mute(muted: boolean): void;
   calm(on: boolean): void;
+  story(on: boolean): void;
   /** settings that need the page to start again */
   restart(): void;
 }
@@ -63,6 +68,7 @@ export class Ui {
   private readonly hint = el('p', { class: 'hint', role: 'status' });
   private readonly bar: HTMLElement;
   private readonly soundButton: HTMLButtonElement;
+  private readonly storyButton: HTMLButtonElement;
   private readonly makerDialog: HTMLDialogElement;
   private hintTimer = 0;
   private barTimer = 0;
@@ -74,11 +80,13 @@ export class Ui {
       return b;
     };
     this.soundButton = button('Sound', ICONS.sound, () => this.setMuted(!this.settings.muted));
+    this.storyButton = button('Storyteller', ICONS.story, () => this.setStory(!this.settings.story));
     const maker = (this.makerDialog = this.maker());
     const options = this.options(calmNow);
-    this.bar = el('div', { class: 'bar' }, button('Make your own globe', ICONS.globe, () => maker.showModal()), button('Settings', ICONS.settings, () => options.showModal()), this.soundButton);
+    this.bar = el('div', { class: 'bar' }, button('Make your own globe', ICONS.globe, () => maker.showModal()), button('Settings', ICONS.settings, () => options.showModal()), this.storyButton, this.soundButton);
     root.append(this.hint, this.bar, maker, options);
     this.showSound();
+    this.showStory();
     const wake = (): void => {
       root.classList.add('awake');
       clearTimeout(this.barTimer);
@@ -117,6 +125,18 @@ export class Ui {
     saveSettings(this.settings);
     this.showSound();
     this.on.mute(m);
+  }
+  setStory(on: boolean): void {
+    this.settings.story = on;
+    saveSettings(this.settings);
+    this.showStory();
+    this.on.story(on);
+    this.say(on ? 'The keeper goes on with the story' : 'The keeper is silent', 3);
+  }
+  private showStory(): void {
+    const { story } = this.settings;
+    this.storyButton.setAttribute('aria-pressed', String(story));
+    this.storyButton.title = story ? 'The story is on (N)' : 'The story is off (N)';
   }
   private showSound(): void {
     const m = this.settings.muted;
@@ -216,6 +236,7 @@ export class Ui {
         el('dt', {}, 'Look'), el('dd', {}, 'Drag, or A and D'),
         el('dt', {}, 'Shake'), el('dd', {}, 'Drag the globe, or Space. Inside a world, Space calls a very large hand'),
         el('dt', {}, 'Touch'), el('dd', {}, 'Click lamps, cars, windows, whales'),
+        el('dt', {}, 'Story'), el('dd', {}, 'N turns the storyteller on and off'),
         el('dt', {}, 'Sound'), el('dd', {}, 'M')));
   }
 

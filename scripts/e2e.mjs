@@ -1,7 +1,7 @@
 /**
  * Drives the site like a visitor: grabs and shakes the globe, scrolls through the glass, and so on.
  * Fails on wrong behaviour or on anything printed to the console.   npm run e2e [-- --gl] [-- --phone]
- * Four parts that do not depend on each other; name one to run only that:   npm run e2e -- --part=hands | loop | year | card
+ * Five parts that do not depend on each other; name one to run only that:   npm run e2e -- --part=hands | loop | year | story | card
  */
 import { mkdirSync } from 'node:fs';
 import { cardHash, launch, openSite, SIZES, startServer } from './browser.mjs';
@@ -10,7 +10,7 @@ const gl = process.argv.includes('--gl');
 const size = process.argv.includes('--phone') ? 'phone' : 'desktop';
 const only = process.argv.find((a) => a.startsWith('--part='))?.slice(7);
 const part = (name) => !only || only === name;
-if (only && !['hands', 'loop', 'year', 'card'].includes(only)) throw new Error(`no part called ${only}`);
+if (only && !['hands', 'loop', 'year', 'story', 'card'].includes(only)) throw new Error(`no part called ${only}`);
 mkdirSync('shots', { recursive: true });
 const server = await startServer();
 const browser = await launch();
@@ -196,6 +196,33 @@ if (part('year')) {
   check('a postcard can be sent with a globe of that place', (await p3.locator('input[name="world"]:checked').getAttribute('value')) === trip[1]);
   check('no console errors in the new year part', more.length === 0, [...new Set(more)].slice(0, 4).join());
   await p3.context().close();
+}
+
+// --- the keeper tells the story and walks for you, until you turn that off
+if (part('story')) {
+  const { page: p4, problems: more } = await openSite(browser, server.url, { size, gl });
+  const caption = () => p4.evaluate(() => document.querySelector('.caption.on')?.textContent ?? '');
+  const where = () => p4.evaluate(() => window.__globe.engine.place.t);
+  await p4.waitForSelector('.begin.on', { timeout: 15000 });
+  await p4.click('.begin');
+  await p4.waitForSelector('.caption.on', { timeout: 5000 });
+  check('the button on the desk begins the story', (await caption()).startsWith('Come closer'), await caption());
+  await p4.evaluate(() => window.__globe.seek('city', 0.015));
+  const heard = new Set();
+  const from = await where();
+  for (let i = 0; i < 48; i++) {
+    heard.add(await caption());
+    await p4.waitForTimeout(250);
+  }
+  const walked = (await where()) - from;
+  check('the story explains the place and walks on by itself', walked > 0.03 && [...heard].some((x) => x.includes('Times Square')), `${walked.toFixed(3)} ${[...heard].join(' | ')}`);
+  await p4.keyboard.press('n');
+  await p4.waitForTimeout(2500);
+  const stopped = await where();
+  await p4.waitForTimeout(1500);
+  check('N turns the storyteller off, and you stand still', (await caption()) === '' && Math.abs((await where()) - stopped) < 0.003);
+  check('no console errors in the story part', more.length === 0, [...new Set(more)].slice(0, 4).join());
+  await p4.context().close();
 }
 
 // --- a globe somebody made, with text that tries to be code

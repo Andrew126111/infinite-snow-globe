@@ -41,3 +41,6 @@
 - **The snow's shape is worked out once, while loading**: the ground never changes, but the graphics chip rebuilt it from noise in every frame (`surfaceAt` in `street/ground.ts`). Its slopes stay out of the lighting, as before; with them the wheel tracks looked lumpy.
 - **Buried streets are not drawn**: what does not fit in the globe lies under the snow until the edge of the ground reaches it (`street/stretches.ts`). Long merged meshes are cut into 40 m stretches so that this, and normal culling, can work.
 - **Lights that are off are skipped in the shader**, not multiplied by zero: bus, car alarm, fireworks, dead lamps under water, confetti too far away to see.
+- **The storyteller is a real person or silent**: computer voices sound like computers, and the browser's voice differs from visitor to visitor. Until somebody has read the script, captions and small bells tell the story.
+- **The story walks for you only when you press its button**: otherwise the visitor keeps the pace, and passages wait at their spots.
+- **The recording page exists only in the dev server** (`scripts/recorder.mjs`): it writes files, so it must never be part of the published site.

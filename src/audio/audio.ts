@@ -49,6 +49,12 @@ export class GlobeAudio {
   muted = false;
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  /** the worlds step back a little while the keeper speaks */
+  private duck!: GainNode;
+  /** everything that belongs to the keeper: the voice, and the small bells around it */
+  private spell!: GainNode;
+  private told = false;
+  private nextSpark = 0;
   private glass!: BiquadFilterNode;
   private effects!: GainNode;
   private echo!: GainNode;
@@ -135,7 +141,8 @@ export class GlobeAudio {
     this.glass.type = 'lowpass';
     this.glass.frequency.value = 18000;
     this.glass.Q.value = 0.6;
-    this.glass.connect(this.master);
+    this.duck = this.amp(1, this.master);
+    this.glass.connect(this.duck);
 
     const reverb = c.createConvolver();
     const room = c.createBuffer(2, Math.floor(rate * 4.2), rate);
@@ -144,6 +151,9 @@ export class GlobeAudio {
     reverb.buffer = room;
     this.echo = c.createGain();
     this.echo.connect(reverb).connect(this.glass);
+
+    this.spell = this.amp(1, this.master);
+    this.spell.connect(this.amp(0.5, this.echo));
 
     this.effects = c.createGain();
     this.effects.gain.value = CONFIG.audio.effects;
@@ -859,10 +869,63 @@ export class GlobeAudio {
       if ((s.worlds.desk ?? 0) > 0.05) this.burst('white', now, 0.006, this.bar % 2 ? 0.5 : 0.42, this.filter('bandpass', Math.floor(now) % 2 ? 2500 : 2050, 5), this.clock);
       this.nextTick = Math.max(now, this.nextTick) + 1;
     }
+    if (this.told && now > this.nextSpark) {
+      this.bell(this.chord()[1 + Math.floor(this.random() * 4)]! + (this.random() < 0.4 ? 36 : 24), now + 0.02, 0.008 + this.random() * 0.01, this.spell);
+      this.nextSpark = now + 0.7 + this.random() * 1.8;
+    }
     if ((s.worlds.drowned ?? 0) > 0.3 && now > this.nextBlip) {
       this.blip(now, 0.025, this.effects);
       this.nextBlip = now + 0.2 + this.random() ** 3 * 5;
     }
+  }
+
+  // ------------------------------------------------------------ the keeper
+
+  /** Music and noises make room for the voice, and small bells wake around it. */
+  narrating(on: boolean): void {
+    const c = this.ctx;
+    if (!c || on === this.told) return;
+    this.told = on;
+    this.duck.gain.setTargetAtTime(on ? CONFIG.story.duck : 1, c.currentTime, on ? 0.35 : 1.1);
+    this.effects.gain.setTargetAtTime(CONFIG.audio.effects * (on ? CONFIG.story.duckEffects : 1), c.currentTime, on ? 0.35 : 1.1);
+    this.nextSpark = c.currentTime + 1.2;
+  }
+
+  /** Before a passage: a handful of tiny bells run upwards, always in the chord that is playing. */
+  omen(): void {
+    const c = this.ctx;
+    if (!c || c.state !== 'running') return;
+    const chord = this.chord();
+    [1, 2, 3, 4, 2].forEach((k, i) => this.bell(chord[k]! + (i === 4 ? 36 : 24), c.currentTime + 0.03 + i * 0.13 + this.random() * 0.03, 0.022 + i * 0.004, this.spell));
+  }
+  private chord(): readonly number[] {
+    return CHORDS[(this.bar + CHORDS.length - 1) % CHORDS.length]!;
+  }
+
+  decode(data: ArrayBuffer): Promise<AudioBuffer | null> {
+    return this.ctx ? this.ctx.decodeAudioData(data).catch(() => null) : Promise.resolve(null);
+  }
+
+  /** Plays a recorded voice: warm and close, with a long room behind it and a faint second voice an instant later. */
+  speak(buffer: AudioBuffer, from: number, to: number, gain: number): { stop(fade: number): void } {
+    const c = this.ctx!;
+    const s = c.createBufferSource();
+    s.buffer = buffer;
+    const out = this.amp(CONFIG.story.voice, this.spell);
+    const warm = this.filter('lowshelf', 220);
+    warm.gain.value = 3;
+    s.connect(this.amp(gain, warm));
+    warm.connect(out);
+    const later = c.createDelay(1);
+    later.delayTime.value = 0.23;
+    warm.connect(later).connect(this.filter('bandpass', 1700, 0.5)).connect(this.amp(0.22 * CONFIG.story.voice, this.spell));
+    s.start(0, from, to - from);
+    return {
+      stop: (fade) => {
+        out.gain.setTargetAtTime(0, c.currentTime, fade / 3);
+        s.stop(c.currentTime + fade * 2);
+      },
+    };
   }
 
   /** Places the lasting sound sources. Positions are relative to the camera. */

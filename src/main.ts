@@ -1,3 +1,4 @@
+import { Story } from './story';
 import './ui/style.css';
 import { GlobeAudio } from './audio/audio';
 import type { QualityLevel } from './config';
@@ -65,12 +66,18 @@ async function boot(): Promise<void> {
   resize();
   await engine.start();
 
+  const story = new Story(root, engine, audio, worlds, settings.story, settings.muted);
   const ui = new Ui(root, settings, calm, {
     mute: (m) => {
       audio.setMuted(m);
       audio.wake();
+      story.setMuted(m);
     },
     calm: (on) => (engine.reducedMotion = on),
+    story: (on) => {
+      audio.wake();
+      story.setOn(on);
+    },
     restart: () => location.reload(),
   });
   const journey = new JourneyUi(root, worlds.map((w) => w.id), {
@@ -81,7 +88,7 @@ async function boot(): Promise<void> {
     send: (id, words) => ui.make(id, words),
   });
   engine.onPostcard = (id) => journey.read(id);
-  const guide = new Guide(engine, ui, journey, card);
+  const guide = new Guide(engine, ui, journey, card, () => story.walks);
 
   const input = new Input(canvas, {
     grab: (x, y) => {
@@ -99,6 +106,7 @@ async function boot(): Promise<void> {
     key: (k) => {
       if (k === ' ') engine.shake();
       if (k === 'm') ui.setMuted(!audio.muted);
+      if (k === 'n') ui.setStory(!settings.story);
       if (k === 'Enter') engine.journey.push(2.5);
     },
   });
@@ -120,7 +128,10 @@ async function boot(): Promise<void> {
     average += (raw - average) * 0.05;
     engine.stats.frameMs = average;
     if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt, engine.place.phase === 'dive')) resize();
-    engine.journey.push(input.takeThrust(dt));
+    const thrust = input.takeThrust(dt);
+    if (thrust) story.touched();
+    engine.journey.push(thrust);
+    story.update(dt);
     engine.frame(dt);
     guide.update(dt);
   });
@@ -135,6 +146,7 @@ async function boot(): Promise<void> {
         ready: true,
         engine,
         audio,
+        story,
         seek: async (where: string, t: number) => {
           const [name, dive] = where.split('-');
           const loop = /\d$/.test(name!) ? Number(name!.slice(-1)) : 0;

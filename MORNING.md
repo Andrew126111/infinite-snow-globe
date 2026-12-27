@@ -8,16 +8,18 @@ cd ~/Dev/infinite-snow-globe && npm run dev
 
 Open the address it prints in Chrome. Click once for sound.
 
-## Look at these four first
+## Look at these five first
 1. **The dive.** Grab the globe, shake it hard, then scroll. Halfway through, scroll back and watch the glass mend.
 2. **The street folding** into the sky, in New York, in the last second before midnight. Then press `Space`.
 3. **Make a globe** (first button, top right). Open the link and walk under your own words.
-4. **The postcards.** One stands beside every globe. Pick it up and read it.
+4. **The story.** Press "Tell me the story" on the desk and lean back.
+5. **The postcards.** One stands beside every globe. Pick it up and read it.
 
 The name of the place, top left, opens a list of all places, so you can jump to one. The drowned city with the whale is no longer on the way. Only globes that were shared with it still open it.
 
 ## What is not good enough yet
 - **Speed:** on this Mac, one frame of a dive takes 9 to 19 ms when each is finished before the next starts. 60 fps allows 16.7 ms. The dive from Tokyo to Kingston is the heaviest. Two dives scrolled at normal speed ran at 60 fps, with 4 and 1 late frames out of about 840 each. Only your eyes on a real screen can confirm it.
+- **The story has no voice yet,** only captions and small bells. It should be a real person: run `npm run dev`, open http://localhost:5173/record.html and read it in. [`docs/STORY.md`](docs/STORY.md) explains how.
 - **Nobody has heard the sound.** Tests show it plays, doesn't clip and mutes. Whether it is beautiful is up to your ears.
 - **No real phone was used,** only a phone-sized window on this Mac.
 - **New York against the real thing:** compare it with the five photographs linked in `src/worlds/newyork/REFERENCE.md`. That file also lists what differs on purpose.
