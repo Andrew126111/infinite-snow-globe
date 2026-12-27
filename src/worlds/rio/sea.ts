@@ -156,9 +156,11 @@ export class Sea {
       const seen = viewportSharedTexture(clamp(screenUV.add(vec2(lens.x, lens.y.negate())), 0.002, 0.998)).rgb.toVar();
       const thick = mix(smoothstep(0, 1.6, depth), float(0.27).add(pow(facing.oneMinus(), 2).mul(0.45)), up).toVar();
       const deep = vec3(0.018, 0.11, 0.115);
-      const veins = noise(long.div(vec2(6.5, 5)).add(vec2(t.mul(0.018), t.mul(0.045)))).r.add(noise(long.div(vec2(4.6, 6)).sub(vec2(t.mul(0.02), t.mul(-0.03)))).r).sub(1);
-      const line = pow(float(1).sub(abs(veins).mul(4)).clamp(0, 1), 4).toVar();
-      const glow = vec3(0.10, 0.36, 0.34).mul(line.mul(noise(long.div(43)).g.mul(0.7).add(0.1)).add(0.1)).mul(light.mul(1.5).add(0.32)).mul(up);
+      const veins = noise(long.div(vec2(10, 9)).add(vec2(t.mul(0.018), t.mul(0.045)))).r.add(noise(long.div(vec2(7.5, 11)).sub(vec2(t.mul(0.02), t.mul(-0.03)))).r).sub(1);
+      const line = pow(float(1).sub(abs(veins).mul(3)).clamp(0, 1), 3).toVar();
+      // broad slow folds that the light gathers in, as in thick clear glass
+      const fold = noise(long.div(vec2(24, 70)).add(vec2(t.mul(0.008), t.mul(0.012)))).g.toVar();
+      const glow = vec3(0.10, 0.36, 0.34).mul(line.mul(noise(long.div(43)).g.sub(0.3).max(0).mul(0.55)).add(fold.mul(fold).mul(0.55)).add(0.05)).mul(light.mul(1.5).add(0.32)).mul(up);
       const through = seen.mul(mix(vec3(1), vec3(0.62, 0.93, 0.92), thick)).mul(mix(float(1), float(1.12), up));
       const col = through.mul(thick.mul(0.45).oneMinus()).add(deep.mul(light.mul(1.4).add(0.3)).mul(thick)).add(glow).add(sheen.mul(f)).toVar();
       // the crest catches the light

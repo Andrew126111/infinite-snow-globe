@@ -110,7 +110,7 @@ export class RioWorld implements World {
     await ctx.breathe();
     const things = standing(space);
     await ctx.breathe();
-    this.throng = new Throng(space, low ? 800 : 2300, low ? 3000 : level === 'medium' ? 8500 : 12000);
+    this.throng = new Throng(space, low ? 900 : 3000, low ? 2600 : level === 'medium' ? 6500 : 11000);
     await ctx.breathe();
     this.sea = new Sea(space, low);
     await ctx.breathe();
@@ -182,8 +182,8 @@ export class RioWorld implements World {
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; jumps: boolean }[] = [
       // in the shallows, jumping the waves
       { from: 0.08, to: 0.69, jumps: true, o: { seed: 51, count: 220, phones: 0.06, areas: [
-        { centre: [10, 70.4], size: [70, 5], facing: sea, weight: 1.3 }, { centre: [72, 70], size: [54, 7], facing: sea, weight: 1.5 }, { centre: [118, 66], size: [44, 14], facing: sea, weight: 0.8 },
-        { centre: [68, 60], size: [22, 11], facing: sea, weight: 1.7 }, { centre: [-52, 68], size: [28, 12], facing: sea, weight: 0.5 },
+        { centre: [14, 71], size: [84, 6], facing: sea, weight: 2.6 }, { centre: [64, 70], size: [26, 8], facing: sea, weight: 1.6 },
+        { centre: [68, 60], size: [22, 11], facing: sea, weight: 1.7 }, { centre: [-52, 68], size: [28, 12], facing: sea, weight: 0.25 },
       ] } },
       // on the wet sand behind you, between you and the town
       { from: 0.06, to: 0.72, jumps: true, o: { seed: 52, count: 220, phones: 0.2, areas: [

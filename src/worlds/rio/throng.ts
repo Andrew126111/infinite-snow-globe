@@ -55,12 +55,12 @@ export class Throng {
     const place = new Float32Array(count * 4);
     let n = 0;
     for (let tries = 0; n < count && tries < count * 12; tries++) {
-      const x = full ? -80 + random() * 240 : random() < 0.6 ? -190 + random() * 440 : -420 + random() * 960;
+      const x = full ? -75 + random() * 185 : random() < 0.6 ? -190 + random() * 440 : -420 + random() * 960;
       const u = random();
       // thickest at the water, then the open sand, some on the promenade and the avenue
-      const q = u < 0.36 ? 46 + random() * 19 : u < 0.88 ? 10 + random() * 40 : -30 + random() * 36;
+      const q = u < 0.42 ? 46 + random() * 30 : u < 0.88 ? 10 + random() * 40 : -30 + random() * 36;
       const z = q + bend(x), d = awayFromWay(x, z);
-      if (d < 7 || (full ? random() > Math.exp((9 - d) / 26) : d < 42 && random() > 0.25) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
+      if (d < 7 || (full ? random() > Math.exp((10 - d) / 24) : Math.hypot(Math.max(0, -34 - x, x - 66), Math.max(0, 14 - z)) < 24) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
       const g = groundAt(x, z);
       place.set([x, g, z, (random() - 0.5) * 1.7 + (random() < 0.1 ? 3 : 0)], n++ * 4);
     }

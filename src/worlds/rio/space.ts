@@ -105,9 +105,9 @@ export class RioSpace {
         const t = this.time;
         const a = noise(q.div(15).add(vec2(t.mul(0.012), t.mul(0.007)))).r;
         const b = noise(q.div(11).sub(vec2(t.mul(0.008), t.mul(-0.013))).add(a.mul(0.2))).r;
-        const line = pow(float(1).sub(abs(a.add(b).sub(1)).mul(3.4)).clamp(0, 1), 4);
+        const line = pow(float(1).sub(abs(a.add(b).sub(1)).mul(2.6)).clamp(0, 1), 3);
         const under = smoothstep(46, 24, abs(p.z.sub(ARCH.z))).mul(smoothstep(190, 90, abs(p.x.sub(ARCH.x))));
-        c.assign(vec3(0.3, 0.72, 0.68).mul(line.mul(1.1).add(0.16)).add(vec3(0.5, 0.32, 0.14).mul(line).mul(0.5)).mul(clamp(n.y.mul(0.6).add(0.45), 0, 1)).mul(under).mul(smoothstep(0.35, 1, this.rise)));
+        c.assign(vec3(0.3, 0.72, 0.68).mul(line.mul(0.5).add(0.17)).add(vec3(0.5, 0.32, 0.14).mul(line).mul(0.3)).mul(clamp(n.y.mul(0.6).add(0.45), 0, 1)).mul(under).mul(smoothstep(0.35, 1, this.rise)));
       });
       return c;
     })();
@@ -186,13 +186,24 @@ export class RioSpace {
         const seen = this.view.sample(vec2(st.x, st.y.oneMinus())).level(blur).toVar();
         c.assign(mix(c, seen.rgb.add(c.mul(seen.a.oneMinus())), inside));
       });
+      // the standing water, bright and green-blue, with the light that moves in it
+      If(this.rise.greaterThan(0.03).and(r.z.greaterThan(0.02)), () => {
+        const here = this.rise.mul(smoothstep(235, 70, abs(p.x.sub(ARCH.x))));
+        const hit = p.add(r.mul(float(ARCH.z + 17).add(this.bend(p.x)).sub(p.z).max(1).div(r.z))).toVar();
+        const top = here.mul(14.5);
+        const wave = noise(vec2(hit.x.div(9), hit.y.div(16).add(this.time.mul(0.03)))).r;
+        c.assign(mix(c, vec3(0.05, 0.21, 0.2).mul(wave.mul(1.3).add(0.35)), smoothstep(top.add(1.5), top.sub(2.5), hit.y).mul(smoothstep(0.05, 0.4, here)).mul(0.9)));
+      });
       If(this.fireworks.fade.greaterThan(0.001), () => {
         const sum = vec3(0).toVar();
         for (let i = 0; i < 4; i++) {
           const at = this.fireworks.lightAt.element(i);
           const to = at.xyz.sub(p).toVar();
           const d2 = dot(to, to).toVar();
-          const near = dot(r, to.div(d2.sqrt().max(1))).sub(1).mul(spread).toVar();
+          // on wet sand and moving water a light becomes a long streak towards the eye
+          const d = to.div(d2.sqrt().max(1)).toVar();
+          const aside = r.x.mul(d.z).sub(r.z.mul(d.x)), above = r.y.sub(d.y);
+          const near = aside.mul(aside).mul(1.6).add(above.mul(above).mul(0.16)).mul(spread).negate().toVar();
           sum.addAssign(this.fireworks.lightColour.element(i).rgb.mul(exp(near).add(exp(near.mul(0.12)).mul(0.12))).div(d2.add(at.w)));
         }
         c.addAssign(sum.mul(this.fireworks.lightPower).mul(this.fireworks.fade).mul(3).min(3));
