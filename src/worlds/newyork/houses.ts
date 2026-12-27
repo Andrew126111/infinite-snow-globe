@@ -7,7 +7,7 @@ import { frontAt, ROOF, SHOP_HEIGHT, STEPS, type Volume, volumes } from './plan'
 import type { SquareSpace } from './space';
 
 /** All houses round the square with their ledges, awnings and theatre fronts. */
-export async function houses(space: SquareSpace): Promise<{ core: THREE.Group; far: THREE.Group; list: readonly Volume[] }> {
+export async function houses(space: SquareSpace): Promise<{ core: THREE.Group; far: THREE.Group; list: readonly Volume[]; wall: THREE.Material }> {
   const list = volumes();
   const core = new THREE.Group();
   const far = new THREE.Group();
@@ -85,7 +85,7 @@ export async function houses(space: SquareSpace): Promise<{ core: THREE.Group; f
   core.add(await kits.core.build(space, false));
   await breathe();
   far.add(await kits.far.build(space, true));
-  return { core, far, list };
+  return { core, far, list, wall: mats.core };
 }
 
 /** The red glass steps: a grandstand over the ticket booth, lit from inside. The gap in the middle is for the visitor. */
