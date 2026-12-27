@@ -27,10 +27,10 @@ function body(): THREE.BufferGeometry {
   add(new THREE.CylinderGeometry(0.17, 0.15, 0.85, 6, 1, true).scale(1, 1, 0.75), 1, 0, 0.43, 0);
   add(new THREE.CylinderGeometry(0.2, 0.25, 0.62, 7, 1, true).scale(1, 1, 0.72), 0, 0, 1.06, 0);
   add(new THREE.CylinderGeometry(0.075, 0.2, 0.14, 7, 1, true).scale(1, 1, 0.72), 0, 0, 1.44, 0);
-  add(new THREE.IcosahedronGeometry(0.115, 1).scale(0.88, 1.12, 1), 2, 0, 1.62, 0);
+  add(new THREE.SphereGeometry(0.115, 7, 5).scale(0.88, 1.12, 1), 2, 0, 1.62, 0);
   add(new THREE.ConeGeometry(0.115, 0.2, 7, 1, true), 3, 0, 1.79, -0.01);
-  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.055, 0.045, 0.58, 5, 1).scale(1, 1, 1), s < 0 ? 4 : 5, s * 0.25, 1.1, 0.02);
-  add(new THREE.BoxGeometry(0.075, 0.15, 0.012), 6, 0.25, 0.76, 0.03);
+  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.055, 0.045, 0.58, 5, 1, true), s < 0 ? 4 : 5, s * 0.25, 1.1, 0.02);
+  add(new THREE.PlaneGeometry(0.075, 0.15), 6, 0.25, 0.76, 0.03);
   const indexed = parts.map((g) => {
     if (!g.index) g.setIndex(Array.from({ length: g.attributes.position!.count }, (_, i) => i));
     return g;
