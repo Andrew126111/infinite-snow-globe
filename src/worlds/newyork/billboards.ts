@@ -31,6 +31,7 @@ export class Billboards {
   /** pushes every screen on to its next advert */
   private readonly skip = uniform(0);
   private wanted = 0;
+  private paper!: THREE.Material;
 
   static async create(scope: AssetScope, space: SquareSpace, year: number): Promise<Billboards> {
     const all = new Billboards();
@@ -38,6 +39,7 @@ export class Billboards {
     await breathe();
     await all.lightWalls(space, sheet.image as HTMLCanvasElement);
     const m = all.material(space, sheet);
+    all.paper = m[0]!;
     all.core.add(await all.build(space, all.screens.filter((s) => s.core), m[0]!, false));
     // the ones near you and the ones at the far end are drawn apart, so that those behind you can rest
     const z = (s: Screen): number => s.path[0]![1];
@@ -46,6 +48,11 @@ export class Billboards {
       if (some.length) all.far.add(await all.build(space, some, m[1]!, true));
     }
     return all;
+  }
+
+  /** The same screens for the little model in the globe. */
+  model(space: SquareSpace, screens: readonly Screen[]): Promise<THREE.Group> {
+    return this.build(space, screens, this.paper, false);
   }
 
   /** Paints every screen, small, into the light map of the square. */
@@ -137,7 +144,8 @@ export class Billboards {
       const rects = [crop(s.shows[0], w, h), crop(s.shows[1], w, h), crop(s.party, w, h)] as const;
       const rows = Math.max(1, Math.ceil(h / 4));
       const home = Math.hypot(s.path[0]![0], s.path[0]![1]) + 4;
-      const id = (this.screens.indexOf(s) * 0.37) % 7;
+      const known = this.screens.indexOf(s);
+      const id = ((known < 0 ? screens.indexOf(s) : known) * 0.37) % 7;
       let run = 0;
       for (let k = 1; k < s.path.length; k++) {
         const [a, b] = [s.path[k - 1]!, s.path[k]!];

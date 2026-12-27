@@ -9,6 +9,7 @@ import type { EgyptSpace } from './egypt/space';
 import { Fireworks } from './fireworks';
 import { Billboards } from './newyork/billboards';
 import { Confetti } from './newyork/confetti';
+import { globeModel } from './newyork/model';
 import { houses, redSteps } from './newyork/houses';
 import { ballDrop, flow, newYear, NIGHT, secondsLeft, showTime } from './newyork/midnight';
 import { paving } from './newyork/paving';
@@ -105,6 +106,7 @@ export class CityWorld implements World {
   private near = new THREE.Group();
   private room!: Awaited<ReturnType<typeof terrace>>;
   private air!: AirParticles;
+  private model!: THREE.Group;
   private steamBoost!: N;
   private touch!: SquareTouch;
   cue?: SoundCue;
@@ -126,6 +128,8 @@ export class CityWorld implements World {
     const things = await furniture(space);
     await ctx.breathe();
     scene.add(town.core, floor.core, this.billboards.core, things.core, await redSteps(space));
+    this.model = await globeModel(space, town.wall, this.billboards);
+    scene.add(this.model);
     this.far.add(town.far, floor.far, this.billboards.far, things.far, await buildTower(space));
     this.buried = new Buried(...this.far.children);
 
@@ -233,6 +237,9 @@ export class CityWorld implements World {
     this.far.visible = p > 0.02;
     this.near.visible = p >= 1;
     this.buried.update(p);
+    // the little square of the globe goes under the snow while the real one rises round it
+    this.model.visible = p < 0.7;
+    this.model.position.y = -42 * smoothstep(0.12, 0.7, p);
     this.blizzard.visible = f.storm > 0.36 && f.t < 0.9;
     this.setCulling(s.curl.value < 1e-4);
     this.plate.visible = p < 0.9;
