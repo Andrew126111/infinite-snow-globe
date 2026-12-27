@@ -88,9 +88,12 @@ export class River {
       const off = vec2(across.mul(v.y.mul(1.4).add(0.12)), along.mul(1.9)).toVar();
       const seen = vec3(0).toVar();
       // the slopes too small to see draw every light out into a long streak
-      const spread = rough.mul(0.12).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
+      const spread = rough.mul(0.17).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
       const jitter = noise(p.xz.div(1.7).add(vec2(t.mul(0.05), t.mul(-0.04)))).g.sub(0.5).toVar();
-      for (const [k, w] of [[-1.3, 0.13], [-0.5, 0.23], [0.1, 0.28], [0.8, 0.22], [1.9, 0.14]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+      for (const [k, w] of [[-1.7, 0.1], [-0.9, 0.15], [-0.35, 0.18], [0.1, 0.19], [0.6, 0.16], [1.3, 0.13], [2.2, 0.09]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+      // drawn out in the waves, a lamp keeps its colour and its strength
+      const grey = dot(seen, vec3(0.3, 0.5, 0.2)).toVar();
+      seen.assign(mix(seen, max(mix(vec3(grey), seen, 1.45), 0).mul(max(grey.sub(0.05), 0).mul(5).min(1.6).add(1)), rough));
       // without a mirror picture: a dark sky and the lamps of the quay
       const r = vec3(v.x.negate(), v.y, v.z.negate());
       const plain = space.haze(r).mul(1.2).add(space.lamps(vec3(p.x.add(r.x.mul(5)), 2, p.z.add(r.z.mul(5)))).mul(0.32));

@@ -22,7 +22,7 @@ const PAPER = 0xe0a860;
 export interface Lantern { x: number; y: number; z: number; size: number; color: number; shape: number; era: 0 | 1 | 2; seed: number }
 
 /** Poles at the edge of the quay, from which strings run to the houses. */
-export const POLES: readonly (readonly [number, number])[] = [[64, 90.6], [46, 88.4], [28, 86.2], [10, 80.8], [-6, 73.6], [-22, 66.4], [-30, 63.2], [-37, 60], [-46, 55.6], [-68.5, 44.2], [-79, 38.8], [-90, 33]];
+export const POLES: readonly (readonly [number, number])[] = [[64, 90.6], [46, 88.4], [28, 86.2], [10, 80.8], [-6, 73.6], [-22, 66.4], [-30, 63.2], [-37, 60], [-46, 55.6], [-62.6, 47.2], [-68.5, 44.2], [-73.6, 41.5], [-79, 38.8], [-84.6, 35.9], [-90, 33]];
 
 export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3, THREE.Vector3, number])[] } {
   const random = rng(31);
@@ -48,11 +48,11 @@ export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3
   }
   // strings over the street, from the poles to the eaves
   for (const [px, pz] of POLES) {
-    for (const h of [...HOUSES].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)).slice(0, 3)) {
+    for (const h of [...HOUSES].sort((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz)).slice(0, px < -20 && px > -92 ? 4 : 2)) {
       const a = new THREE.Vector3(px, QUAY + 4.5, pz), b = new THREE.Vector3(h.x + Math.sin(h.turn) * 0.8, QUAY + 5, h.z + Math.cos(h.turn) * 0.8);
       const sag = 0.55;
       strings.push([a, b, sag]);
-      const n = Math.floor(a.distanceTo(b) / 1.25);
+      const n = Math.floor(a.distanceTo(b) / 1.05);
       for (let i = 1; i < n; i++) {
         const t = i / n;
         add(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t), a.z + (b.z - a.z) * t, 1, 0.92);
@@ -89,7 +89,7 @@ const warm = (color: number): number => new THREE.Color(color).lerp(new THREE.Co
 /** What all these lamps throw on the street. */
 export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.75 * o.size * (o.era === 1 ? 1 : 2.7), now: o.era !== 2, old: o.era !== 1 }));
 
-function body(shape: number): THREE.BufferGeometry {
+function body(shape: number, fine: boolean): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], st: number[] = [], bit: number[] = [], index: number[] = [];
   const put = (g: THREE.BufferGeometry, what: number, y: number): void => {
     const first = pos.length / 3;
@@ -105,10 +105,12 @@ function body(shape: number): THREE.BufferGeometry {
   };
   const p = SHAPES[shape]!;
   const high = p[p.length - 1]![1], top = -0.12 - high;
-  put(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 12), 0, top);
+  put(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), fine ? 12 : 7), 0, top);
+  if (fine) {
   for (const y of [top - 0.02, top + high - 0.01]) put(new THREE.CylinderGeometry(p[0]![0] * 1.15, p[0]![0] * 1.15, 0.035, 8), 1, y);
   put(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 3), 1, -0.06);
   if (shape < 4) put(new THREE.CylinderGeometry(0.012, 0.034, 0.2, 6), 2, top - 0.13);
+  }
   const g = new THREE.BufferGeometry();
   for (const [name, list, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', st, 2], ['bit', bit, 1]] as const) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(list), n));
   g.setIndex(index);
@@ -121,6 +123,7 @@ export class Lanterns {
   readonly group = new THREE.Group();
   readonly spots: THREE.Vector3[];
   readonly halos: THREE.Mesh;
+  private readonly cells: { sphere: THREE.Sphere; near: THREE.Mesh; far: THREE.Mesh; old: boolean; now: boolean }[] = [];
   private readonly touched = uniformArray(Array.from({ length: TOUCHES }, () => new THREE.Vector4(0, -99, 0, -99)));
   private next = 0;
 
@@ -128,23 +131,36 @@ export class Lanterns {
     this.spots = all.map((l) => new THREE.Vector3(l.x, l.y - 0.38 * l.size, l.z));
     const material = this.material();
     const c = new THREE.Color();
-    SHAPES.forEach((_, k) => {
-      const mine = all.filter((l) => l.shape === k);
-      const g = body(k);
+    const cells = new Map<string, Lantern[]>();
+    for (const l of all) {
+      const key = `${l.shape} ${Math.floor(l.x / 56)} ${Math.floor(l.z / 56)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key)!.push(l);
+    }
+    for (const mine of cells.values()) {
       const at = new Float32Array(mine.length * 4), hue = new Float32Array(mine.length * 4);
+      const box = new THREE.Box3();
       mine.forEach((l, i) => {
         at.set([l.x, l.y, l.z, l.size], i * 4);
         c.setHex(l.color);
         hue.set([c.r, c.g, c.b, l.era + l.seed * 0.98], i * 4);
+        box.expandByPoint(new THREE.Vector3(l.x, l.y, l.z));
       });
-      g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
-      g.setAttribute('hue', new THREE.InstancedBufferAttribute(hue, 4));
-      const mesh = new THREE.Mesh(g, material);
-      (mesh as unknown as { count: number }).count = mine.length;
-      mesh.frustumCulled = false;
-      mesh.name = `lanterns ${k}`;
-      this.group.add(mesh);
-    });
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      sphere.radius += 1.2;
+      const make = (fine: boolean): THREE.Mesh => {
+        const g = body(mine[0]!.shape, fine);
+        g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
+        g.setAttribute('hue', new THREE.InstancedBufferAttribute(hue, 4));
+        g.boundingSphere = sphere;
+        const mesh = new THREE.Mesh(g, material);
+        (mesh as unknown as { count: number }).count = mine.length;
+        mesh.name = 'lanterns';
+        this.group.add(mesh);
+        return mesh;
+      };
+      this.cells.push({ sphere, near: make(true), far: make(false), old: mine.every((l) => l.era === 2), now: mine.every((l) => l.era === 1) });
+    }
     this.halos = this.glowing();
     this.group.add(this.halos);
   }
@@ -247,6 +263,17 @@ export class Lanterns {
     return mesh;
   }
 
+  /** Picks the full shape only near `eye`, and leaves out what belongs to the other time. `whole`: the town stands at full size. */
+  show(then: boolean, inWater: boolean, eye: THREE.Vector3, whole: boolean): void {
+    this.halos.visible = !inWater;
+    for (const o of this.cells) {
+      const there = then ? !o.now : !o.old;
+      const close = !inWater && whole && o.sphere.center.distanceTo(eye) < o.sphere.radius + 16;
+      o.near.visible = there && close;
+      o.far.visible = there && !close;
+      o.near.frustumCulled = o.far.frustumCulled = whole;
+    }
+  }
   touch(i: number): void {
     const p = this.spots[i]!;
     (this.touched.array[this.next] as THREE.Vector4).set(p.x, p.y, p.z, this.space.time.value as number);
@@ -271,7 +298,7 @@ export class Candles {
     const c = new THREE.Color();
     for (let guard = 0; this.homes.length < count && guard < 20000; guard++) {
       // more of them where people set them down: at the landings and by the bridge
-      const around = random() < 0.55 ? ([[-84, 46], [-46, 66], [-20, 80], [-104, 36], [-62, 74], [2, 90], [-104, 8]] as const)[Math.floor(random() * 7)]! : null;
+      const around = random() < 0.55 ? ([[-84, 46], [-46, 66], [-20, 80], [-104, 36], [-62, 74], [2, 90], [-104, 8], [22, 101], [44, 112]] as const)[Math.floor(random() * 9)]! : null;
       const x = around ? around[0] + (random() - 0.5) * 22 : -170 + random() * 240, z = around ? around[1] + (random() - 0.5) * 18 : random() * 130;
       if (onLand(x, z) || onLand(x + 0.9, z + 0.9) || onLand(x - 0.9, z - 0.9) || onLand(x + 0.9, z - 0.9) || onLand(x - 0.9, z + 0.9) || Math.hypot(x - TURN.x, z - TURN.z) < 9.5) continue;
       this.homes.push(new THREE.Vector3(x, 0.09, z));

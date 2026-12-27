@@ -49,6 +49,40 @@ function candleSeller(s: Shape, x: number, z: number, turn: number, seed: number
   person(s, 'rower', seed, true, 1);
 }
 
+/** A food cart on two wheels: a glass case with a warm lamp in it, pots, a cloth roof on four sticks, lanterns at its corners. */
+function cart(s: Shape, x: number, z: number, turn: number, seed: number): void {
+  const random = rng(seed);
+  const e = 1;
+  s.at(x, QUAY, z, turn);
+  const paint: Paint = { color: [0x2f5c6a, 0x8a3a24, 0x3a6a48, 0xa87a2c][seed % 4]!, kind: KIND.timber, gloss: 0.4, era: e };
+  const roof: Paint = { color: [0xb8402c, 0x2f6a5c, 0xc89038, 0x38587a][(seed + 1) % 4]!, kind: KIND.cloth, era: e };
+  s.box(paint, -0.75, 0.36, -0.36, 0.75, 0.92, 0.36);
+  s.box({ color: 0xa8a294, gloss: 0.8, era: e }, -0.8, 0.92, -0.4, 0.8, 0.96, 0.4);
+  for (const k of [-1, 1]) {
+    s.add({ color: 0x14120f, era: e }, new THREE.TorusGeometry(0.27, 0.025, 5, 20), -0.35, 0.28, k * 0.4);
+    for (let i = 0; i < 4; i++) s.bar({ color: 0x8a8a86, gloss: 0.7, era: e }, [-0.35 + Math.cos(i * 0.785) * 0.26, 0.28 + Math.sin(i * 0.785) * 0.26, k * 0.4], [-0.35 - Math.cos(i * 0.785) * 0.26, 0.28 - Math.sin(i * 0.785) * 0.26, k * 0.4], 0.01);
+    for (const q of [-0.72, 0.72]) s.bar({ ...BAMBOO, era: e }, [q, 0.92, k * 0.34], [q, 2.02, k * 0.34], 0.035);
+    s.quad(roof, [-0.95, 1.95, k * 0.62], [0.95, 1.95, k * 0.62], [0.95, 2.3, 0], [-0.95, 2.3, 0]);
+    for (let i = 0; i < 9; i++) s.quad({ ...roof, color: i % 2 ? 0xd8ccb0 : roof.color }, [-0.95 + i * 0.211, 1.8, k * 0.63], [-0.74 + i * 0.211, 1.8, k * 0.63], [-0.74 + i * 0.211, 1.95, k * 0.62], [-0.95 + i * 0.211, 1.95, k * 0.62]);
+    s.bar(paint, [0.75, 0.7, k * 0.28], [1.25, 0.86, k * 0.28], 0.04);
+  }
+  s.box(paint, 0.38, 0.1, -0.05, 0.46, 0.36, 0.05, 't');
+  // the case: food on two shelves, lit from the top
+  s.quad({ color: 0xffb45c, glow: 0.9, era: e }, [-0.68, 1.42, -0.2], [0.05, 1.42, -0.2], [0.05, 1.42, 0.2], [-0.68, 1.42, 0.2], null, [0, -1, 0]);
+  for (const [a, b] of [[-0.7, -0.24], [0.07, -0.24], [-0.7, 0.24], [0.07, 0.24]] as const) s.bar({ color: 0x9a948a, gloss: 0.8, era: e }, [a, 0.96, b], [a, 1.46, b], 0.018);
+  s.box({ color: 0x9a948a, gloss: 0.7, era: e }, -0.72, 1.44, -0.26, 0.09, 1.48, 0.26);
+  for (const y of [0.97, 1.2]) {
+    if (y > 1) s.box({ color: 0xa8a294, gloss: 0.7, era: e }, -0.7, 1.18, -0.23, 0.07, 1.19, 0.23);
+    for (let i = 0; i < 10; i++) s.add({ color: pick([0xd89a48, 0xe8c078, 0xa85a28, 0x7a9a48, 0xe0d0a8], random), glow: 0.3, gloss: 0.4, era: e }, new THREE.SphereGeometry(0.052, 7, 5), -0.63 + (i % 5) * 0.155, y + 0.05, i < 5 ? -0.1 : 0.11, [0, 0, 0], [1.2, 0.75, 1]);
+  }
+  for (const [q, r] of [[0.32, 0.15], [0.6, 0.1]] as const) s.turned({ color: 0x8a8a88, gloss: 0.9, era: e }, [[r * 0.9, 0], [r, 0.04], [r, 0.2], [r * 1.05, 0.21], [0, 0.23]], q, 0.96, 0, 16);
+  for (const [a, b] of [[-0.9, 0.6], [0.9, 0.6], [-0.9, -0.6], [0.9, -0.6]] as const) bulb(s, a, 1.86, b, SILKS[Math.floor(random() * SILKS.length)]!, 0.7, e);
+  for (const [a, b] of [[-0.5, 1.0], [0.1, 1.08], [0.62, 0.98]] as const) {
+    // low plastic stools
+    s.turned({ color: [0xb8382c, 0x2c5a9a, 0xb8382c][seed % 3]!, gloss: 0.6, era: e }, [[0.16, 0], [0.13, 0.27], [0.15, 0.28], [0, 0.285]], a, 0, b, 8);
+  }
+}
+
 /** Small tables with stools and a lamp, in front of the eating houses. */
 function table(s: Shape, x: number, z: number, turn: number, seed: number): void {
   const random = rng(seed);
@@ -228,6 +262,11 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
     const [x, z] = [ax + (bx - ax) * t + nx * 0.95, az + (bz - az) * t + nz * 0.95];
     if (Math.hypot(x + 55.6, z - 50.5) < 5 || !onLand(x, z)) continue;
     const e = 1;
+    if (ax < 0 && i % 3 === 2) {
+      cart(s, x + nx * 0.1, z + nz * 0.1, Math.atan2(nx, nz), i + 40);
+      await breathe();
+      continue;
+    }
     s.at(x, QUAY, z, Math.atan2(-nx, -nz));
     if (i % 3 !== 1) {
       s.box({ color: 0x8a8373, kind: KIND.stone, era: e }, -0.9, 0.36, -0.22, 0.9, 0.46, 0.22);
@@ -241,6 +280,29 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
         const a = k * 2.4, r = 0.4 + random() * 0.45;
         s.quad({ color: pick([0x2c4a20, 0x3a5a2a], random), kind: KIND.leaf, gloss: 0.5, era: e }, [0.45, 0.42, 0], [0.45 + Math.cos(a + 0.2) * r * 0.5, 0.5 + r * 0.7, Math.sin(a + 0.2) * r * 0.5], [0.45 + Math.cos(a) * r, 0.45 + r * 0.8, Math.sin(a) * r], [0.45 + Math.cos(a - 0.2) * r * 0.5, 0.48 + r * 0.6, Math.sin(a - 0.2) * r * 0.5]);
       }
+    }
+    await breathe();
+  }
+  // people who sit on the edge of the quay, their candles in front of them, before they set them on the water
+  for (const [ax, az, bx, bz, n] of [[20, 87.5, -41.2, 60.4, 22], [-41.2, 60.4, -98.4, 30.6, 24]] as const) for (let i = 0; i < n; i++) {
+    const t = (i + 0.2 + random() * 0.6) / n, l = Math.hypot(bx - ax, bz - az);
+    const [nx, nz] = [-(bz - az) / l, (bx - ax) / l];
+    const [x, z] = [ax + (bx - ax) * t + nx * 0.36, az + (bz - az) * t + nz * 0.36];
+    if (random() < 0.22 || Math.abs(x + 57.5) < 3.4 || Math.hypot(x + 46, z - 57.9) < 2 || Math.hypot(x + 81, z - 39.7) < 2 || Math.hypot(x + 31, z - 64) < 3.6) continue;
+    const turn = Math.atan2(-nx, -nz) + (random() - 0.5) * 0.7;
+    s.at(x, QUAY + 0.09, z, turn);
+    person(s, 'guest', 700 + i + (ax < 0 ? 50 : 0), true, 1);
+    if (random() < 0.8) s.turned({ color: pick([0xe8a04a, 0xe06a4a, 0xe8c870, 0xd86a8a], random), kind: KIND.silk, glow: 2, era: 1 }, [[0.05, 0], [0.07, 0.015], [0.085, 0.08], [0.08, 0.12]], (random() - 0.5) * 0.5, 0, 0.5, 10);
+    await breathe();
+  }
+  // bicycles leant together, baskets of lanterns, tables in the middle distance
+  for (const [x, z, k] of [[-43.2, 54.2, 0], [-66.8, 41.4, 1], [-75.6, 36.8, 0], [-84.8, 32.2, 1], [-31.2, 60.2, 1], [-2.5, 71, 0], [8, 77.6, 1], [-14, 66, 1]] as const) {
+    if (k === 0) for (let i = 0; i < 4; i++) bicycle(s, x + i * 0.42, z + i * 0.2, 2.05 + (random() - 0.5) * 0.12);
+    else {
+      table(s, x, z, 0.5 + random(), Math.round(x * 3 + 900));
+      s.at(x + 1.5, QUAY, z + 0.7);
+      s.turned({ color: 0x9a7a48, kind: KIND.cloth, era: 1 }, [[0.24, 0], [0.36, 0.2], [0.38, 0.34], [0, 0.26]], 0, 0, 0, 14);
+      for (let i = 0; i < 6; i++) s.turned({ color: SILKS[(i * 3 + 1) % 8]!, kind: KIND.silk, glow: 1.3, era: 1 }, [[0.03, 0], [0.11, 0.05], [0.12, 0.13], [0.03, 0.2]], Math.cos(i * 1.05) * 0.2, 0.3 + (i % 2) * 0.08, Math.sin(i * 1.05) * 0.2, 9);
     }
     await breathe();
   }

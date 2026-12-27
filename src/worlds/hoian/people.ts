@@ -46,6 +46,11 @@ export function person(s: Shape, dress: Dress, seed: number, sit = false, era = 
   lathe(skin, [[0.045, 1.38], [0.045, 1.46]], 0, 0, 0.005, 1, 0, 8);
   s.add(skin, new THREE.SphereGeometry(0.093, 12, 9), 0, y + 1.53, 0.012, [0, 0, 0], [0.84, 1.14, 0.96]);
   s.add(skin, new THREE.SphereGeometry(0.018, 5, 4), 0, y + 1.52, 0.103);
+  for (const k of [-1, 1]) {
+    s.box({ color: 0x120c0a, gloss: 0.6, era }, k * 0.032 - 0.013, y + 1.535, 0.085, k * 0.032 + 0.013, y + 1.546, 0.097, 'kbt');
+    s.box({ color: 0x1c1410, era }, k * 0.033 - 0.018, y + 1.561, 0.08, k * 0.033 + 0.018, y + 1.568, 0.095, 'kbt');
+  }
+  s.box({ color: 0x7a3a30, era }, -0.02, y + 1.481, 0.08, 0.02, y + 1.489, 0.096, 'kbt');
   s.add(hair, new THREE.SphereGeometry(0.102, 12, 8, 0, 6.2832, 0, 1.85), 0, y + 1.545, -0.008, [-0.42, 0, 0], [0.9, 1.1, 1]);
   const hat = dress === 'rower' || dress === 'porter' || (dress === 'woman' && random() < 0.6);
   if (hat) {
@@ -85,7 +90,7 @@ export function person(s: Shape, dress: Dress, seed: number, sit = false, era = 
   }
 }
 
-interface Walk { points: readonly (readonly [number, number])[]; length: number; speed: number; from: number; rest: number; dress: Dress }
+export interface Walk { points: readonly (readonly [number, number])[]; length: number; speed: number; from: number; rest: number; dress: Dress }
 
 /** The ways people take in the old time: out of one door, along the water, in at another. Behind a door nobody is seen. */
 export function walks(count: number): Walk[] {
@@ -101,7 +106,7 @@ export function walks(count: number): Walk[] {
   const mouth: readonly (readonly [number, number])[] = [[-96.4, 24.4], [-105.6, 24.7], [-114.8, 25.2]];
   const out: Walk[] = [];
   for (let guard = 0; out.length < count && guard < 900; guard++) {
-    const k = [0, 3, 2, 0, 3, 1, 0, 2, 3, 4][out.length % 10]!;
+    const k = [0, 1, 2, 0, 3, 1, 2, 0, 3, 1][out.length % 10]!;
     const pool = pools[k]!;
     const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
     if (a === b) continue;
@@ -126,6 +131,24 @@ export function walks(count: number): Walk[] {
     if (!dry) continue;
     const r = random();
     out.push({ points, length, speed: 0.72 + random() * 0.4, from: 6.8 + out.length * 0.1 + random() * 1.5, rest: 3 + random() * 7, dress: r < 0.42 ? 'woman' : r < 0.78 ? 'man' : 'porter' });
+  }
+  return out;
+}
+
+/** People of today who stroll along the quay, out of one house and into another, right where you walk. */
+export function strolls(count: number): Walk[] {
+  const random = rng(29);
+  const pool = HOUSES.filter((h) => h.seed >= 1300 && h.seed < 1500);
+  const out: Walk[] = [];
+  for (let guard = 0; out.length < count && guard < 2000; guard++) {
+    const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
+    if (Math.hypot(a.x - b.x, a.z - b.z) < 12) continue;
+    // the quay is ten metres wide here; most keep to the side of the water
+    const lane = 5.2 + random() * 3.5;
+    const at = (h: (typeof HOUSES)[number], o: number): readonly [number, number] => [h.x + Math.sin(h.turn) * o, h.z + Math.cos(h.turn) * o];
+    const points = [at(a, -1.6), at(a, lane), at(b, lane), at(b, -1.6)];
+    const length = points.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]), 0);
+    out.push({ points, length, speed: 0.55 + random() * 0.45, from: -random() * 300, rest: 1 + random() * 3, dress: 'guest' });
   }
   return out;
 }
@@ -163,10 +186,8 @@ function turnTo(a: number, b: number, k: number): number {
   return a + d * k;
 }
 
-/** Nobody comes nearer to your eyes than this, metres. */
-const ROOM = 5.6;
-/** The people of long ago. They exist in the old time only; before their lamps are lit, no one is there. */
-export class OldPeople {
+/** People on foot, all in one mesh. Those of long ago exist in the old time only; before their lamps are lit, no one is there. */
+export class Walkers {
   readonly mesh: THREE.Mesh;
   readonly heads: THREE.Vector3[] = [];
   private readonly all: Walk[];
@@ -175,20 +196,20 @@ export class OldPeople {
   /** seconds since each was greeted */
   private readonly bows: number[] = [];
 
-  static async create(space: HoiAnSpace, count: number, breathe: () => Promise<void>): Promise<OldPeople> {
-    const all = walks(count);
+  /** `room`: nobody comes nearer to your eyes than this, metres. */
+  static async create(space: HoiAnSpace, all: Walk[], era: 1 | 2, room: number, breathe: () => Promise<void>): Promise<Walkers> {
     const s = new Shape();
     const who: number[] = [];
     for (const [i, w] of all.entries()) {
-      person(s.at(), w.dress, 40 + i, false, 2);
+      person(s.at(), w.dress, 40 + i, false, era);
       while (who.length < s.points) who.push(i);
       await breathe();
     }
     const g = await s.geometry(breathe);
     g.setAttribute('who', new THREE.BufferAttribute(new Float32Array(who), 1));
-    return new OldPeople(space, all, g);
+    return new Walkers(space, all, g, room);
   }
-  private constructor(space: HoiAnSpace, all: Walk[], g: THREE.BufferGeometry) {
+  private constructor(space: HoiAnSpace, all: Walk[], g: THREE.BufferGeometry, private readonly room: number) {
     this.all = all;
     this.spots = uniformArray(all.map(() => new THREE.Vector4(0, -90, 0, 0)));
     this.steps = uniformArray(all.map(() => new THREE.Vector4()));
@@ -198,7 +219,7 @@ export class OldPeople {
     });
     this.mesh = new THREE.Mesh(g, space.town({ place: walking(this.spots, this.steps) }));
     this.mesh.frustumCulled = false;
-    this.mesh.name = 'people of long ago';
+    this.mesh.name = 'people on foot';
   }
 
   greet(i: number): void {
@@ -218,8 +239,8 @@ export class OldPeople {
       const [dx, dz] = [at.x - eye.x, at.z - eye.z];
       const d = Math.hypot(dx, dz);
       let { x, z } = at;
-      if (d < ROOM && d > 0.01) {
-        const [nx, nz] = [eye.x + (dx / d) * ROOM, eye.z + (dz / d) * ROOM];
+      if (d < this.room && d > 0.01) {
+        const [nx, nz] = [eye.x + (dx / d) * this.room, eye.z + (dz / d) * this.room];
         if (onLand(nx, nz)) [x, z] = [nx, nz];
       }
       const bridge = z > 22.4 && z < 27.4 && x < MOUTH.a[0] && x > MOUTH.b[0];

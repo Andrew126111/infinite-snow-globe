@@ -15,6 +15,7 @@ export const BOATS: readonly Boat[] = [
   // around you as you come in
   b(12, 90.6, -1.9, 'string', 1.5), b(-7, 97, -1.7, 'lamp', 5), b(-8, 81.5, -1.95, 'lamp', 2), b(30, 98, 1.3, 'lamp', 4), b(-20, 90, 1.25, 'string', 4), b(-36, 78, -1.9, 'lamp', 4), b(-33, 90.5, -1.6, 'string', 3),
   b(48, 107, -1.8, 'lamp', 5), b(62, 118, 1.2, 'string', 3), b(80, 112, -1.7, 'lamp', 6),
+  b(18, 101.5, -1.8, 'lamp', 4), b(38, 103, -1.9, 'string', 3), b(28, 89.8, -1.95, 'lamp', 2), b(44, 95.5, 1.3, 'lamp', 4), b(56, 104, -1.8, 'string', 3), b(3, 105, 1.25, 'lamp', 3), b(-46, 79, 1.2, 'lamp', 4), b(-52, 88, -1.75, 'string', 3), b(70, 102, 1.3, 'lamp', 4), b(-22, 98.5, -1.8, 'lamp', 2),
   // moored at the quay and at the bridge
   b(-44, 64.8, -2.02, 'empty'), b(-47.5, 67.6, -2.1, 'string'), b(-74, 48.6, -2.02, 'empty'), b(-77, 52.3, -1.95, 'string'), b(-70, 60, -1.8, 'lamp', 3), b(-84, 59, -2.1, 'string', 2), b(-76, 74, 1.1, 'lamp', 4), b(-90, 74, -1.7, 'lamp', 3),
   b(-126, 40, -1.85, 'string', 2), b(-140, 48, 1.3, 'lamp', 5), b(-121, 62, -1.5, 'lamp', 3), b(-158, 36, -1.8, 'lamp', 4), b(-134, 32.6, -1.85, 'empty'),
@@ -59,13 +60,16 @@ export class Boats {
   private flow = 0;
 
   static async create(space: HoiAnSpace, breathe: () => Promise<void>): Promise<Boats> {
-    const s = new Shape();
-    const who: number[] = [];
+    const cells = new Map<string, { s: Shape; who: number[]; box: THREE.Box3; era: number }>();
     const random = rng(19);
     const pick = <T>(l: readonly T[]): T => l[Math.floor(random() * l.length)]!;
     for (const [i, o] of BOATS.entries()) {
-      s.at();
       const era = o.kind === 'sampan' ? 2 : 1;
+      const key = `${era} ${Math.floor(o.x / 60)}`;
+      if (!cells.has(key)) cells.set(key, { s: new Shape(), who: [], box: new THREE.Box3(), era });
+      const { s, who, box } = cells.get(key)!;
+      box.expandByPoint(new THREE.Vector3(o.x, 1, o.z));
+      s.at();
       const color = era === 2 ? 0x5a3e26 : pick([0x2f5c7c, 0x2c6b52, 0x7a5230, 0x6b4a2c, 0x3a5f8a]);
       const wood: Paint = { color, kind: KIND.timber, gloss: 0.35, era };
       const inner: Paint = { color: era === 2 ? 0x6a4c30 : 0x86623c, kind: KIND.timber, gloss: 0.3, era };
@@ -108,10 +112,15 @@ export class Boats {
       while (who.length < s.points) who.push(i);
       await breathe();
     }
-    // all in one place, so the pieces are the two times
-    const all = await s.pieces(1000, breathe);
-    const at = new THREE.BufferAttribute(new Float32Array(who), 1);
-    for (const g of all) g.setAttribute('who', at);
+    const all: THREE.BufferGeometry[] = [];
+    for (const { s, who, box, era } of cells.values()) {
+      const g = await s.geometry(breathe);
+      g.setAttribute('who', new THREE.BufferAttribute(new Float32Array(who), 1));
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      g.boundingSphere.radius += 11;
+      g.userData.era = era;
+      all.push(g);
+    }
     return new Boats(space, all);
   }
 
@@ -134,7 +143,8 @@ export class Boats {
       this.group.add(mesh);
     }
   }
-  show(which: 'now' | 'then'): void {
+  show(which: 'now' | 'then', whole: boolean): void {
+    for (const o of this.group.children) o.frustumCulled = whole;
     for (const o of this.group.children) o.visible = ((o as THREE.Mesh).geometry.userData.era === 2) === (which === 'then');
   }
 

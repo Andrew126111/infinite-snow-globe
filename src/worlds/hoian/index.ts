@@ -15,7 +15,7 @@ import { ground, quays } from './ground';
 import { behind, house } from './houses';
 import { Candles, glows, hang, Lanterns } from './lanterns';
 import { Shell, signs, things } from './life';
-import { OldPeople, redUmbrella } from './people';
+import { redUmbrella, strolls, Walkers, walks } from './people';
 import { ALL_LIT, backRows, BENCH, clockAt, COUNT, countAt, DOME, FIRST_LAMP, GLASS, groundAt, HOUSES, MOUTH, onLand, QUAY, STILL, SWAP, TURN, TurningRail } from './plan';
 import { Shape } from './shape';
 import { type Era, type Glow, HoiAnSpace } from './space';
@@ -54,7 +54,7 @@ export class HoiAnWorld implements World {
   private readonly mine = new Set<THREE.Object3D>();
   private readonly near = new THREE.Group();
   private readonly hand = new THREE.Group();
-  private readonly crowds: { crowd: Crowd; from: number; to: number; below: number }[] = [];
+  private readonly crowds: { crowd: Crowd; from: number; to: number; wet: number; below: number; sphere: THREE.Sphere }[] = [];
   private readonly level = new Pose();
   /** things that are not drawn into the picture in the water */
   private dry: THREE.Object3D[] = [];
@@ -63,12 +63,16 @@ export class HoiAnWorld implements World {
   private boats!: Boats;
   private lanterns!: Lanterns;
   private candles!: Candles;
-  private old!: OldPeople;
+  private old!: Walkers;
+  private strollers!: Walkers;
   private shell!: Shell;
   private drift!: Drift;
   private signs: Signs | null = null;
   private readonly parts: THREE.Mesh[] = [];
   private inside = false;
+  private whole = false;
+  private readonly eye = new THREE.Vector3();
+  private readonly ahead = new THREE.Vector3();
   private clock = -99;
 
   async preload(ctx: WorldContext): Promise<void> {
@@ -116,11 +120,13 @@ export class HoiAnWorld implements World {
     await finish(s, 'quay');
     this.boats = await Boats.create(space, breathe);
     await breathe();
-    this.old = await OldPeople.create(space, low ? 30 : 72, breathe);
+    this.old = await Walkers.create(space, walks(low ? 36 : 100), 2, 4.4, breathe);
+    await breathe();
+    this.strollers = await Walkers.create(space, strolls(low ? 16 : 42), 1, 3, breathe);
     await breathe();
     this.lanterns = new Lanterns(space, lanterns);
     await breathe();
-    this.candles = new Candles(space, low ? 160 : 340);
+    this.candles = new Candles(space, low ? 240 : 640);
     this.shell = new Shell(space);
     const words = signs(space);
     await breathe();
@@ -130,7 +136,7 @@ export class HoiAnWorld implements World {
     this.giant.mesh.scale.setScalar(1.3);
     this.hand.add(this.giant.mesh);
     await breathe();
-    near.add(this.old.mesh, this.drift.group);
+    near.add(this.old.mesh, this.strollers.mesh, this.drift.group);
     scene.add(this.sky, ...parts, words, this.boats.group, this.lanterns.group, this.candles.mesh, this.shell.mesh, land, this.river.mesh, this.hand, space.cloud, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
     this.dry = [land, this.river.mesh, this.hand, this.drift.group, this.shell.mesh];
@@ -171,25 +177,40 @@ export class HoiAnWorld implements World {
       return { centre: [(a[0] + b[0]) / 2 + dz * out, (a[1] + b[1]) / 2 - dx * out] as const, size: [len, deep] as const, turn: Math.atan2(-dz, dx), facing, weight };
     };
     const river = [-104, 60] as const;
-    const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; below: number }[] = [
-      // the quay as you come along it, and the bridge
-      { from: 0.03, to: 0.365, below: 0.24, o: { seed: 71, count: 270, phones: 0.3, areas: [
-        strip([22.5, 77], [-26, 55.6], 2.4, 1.8, 2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
-        { centre: [-59.6, 77], size: [3.8, 34], turn: 0.153, facing: river, weight: 2.4 },
+    // the quay: `along` metres from the bridge head on, `e` metres from the edge
+    const q = (along: number, e: number): readonly [number, number] => [-41.2 - along * 0.887 + e * 0.462, 60.4 - along * 0.461 - e * 0.887];
+    const row = (from: number, to: number, e0: number, e1: number, weight: number, facing: readonly [number, number]) => {
+      const c = q((from + to) / 2, (e0 + e1) / 2);
+      return { centre: c, size: [to - from, e1 - e0] as const, turn: Math.PI - 0.48, facing, weight };
+    };
+    const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; wet: number; below: number }[] = [
+      // the quay east of the bridge, thick up to the edge, as you see it from the river
+      { from: 0.03, to: 0.3, wet: 0.08, below: 0.2, o: { seed: 71, count: 220, phones: 0.3, areas: [
+        strip([22.5, 77], [-23, 57], 5.6, 7, 1.6, [-20, 110]), strip([60, 82.2], [23.6, 77.4], 5, 7, 0.7, [20, 110]),
       ] } },
-      // towards the canal and beyond it
-      { from: 0.09, to: SWAP, below: 0.945, o: { seed: 72, count: 270, phones: 0.34, areas: [
-        strip([-60.4, 38.4], [-88.8, 23.8], 2.7, 2, 2.6, river), strip([-124, 20.4], [-184, 3.4], 4.4, 5, 1.1, river), strip([-118.2, -8], [-120, 19.4], 3.6, 3.6, 1.5, [-104, 30]),
-        strip([-91.4, 19], [-90.6, -8], 1.6, 1.6, 1.2, [-104, 30]), { centre: [-105, -12], size: [14, 2], facing: [-104, 30], weight: 1.6 }, { centre: [-119, 24.6], size: [9, 5], facing: river, weight: 2 },
+      // from the bridge on: a stream of people both ways between you and the houses, others in front of the shops
+      { from: 0.08, to: 0.43, wet: 2, below: 2, o: { seed: 74, count: 220, phones: 0.32,
+        paths: [{ points: [q(-3, 7), q(27, 7), q(27, 8.4), q(-3, 8.4)], width: 0.8, closed: true, weight: 1 }],
+        areas: [row(-4, 26, 9, 10.1, 3, river), { centre: [-59.6, 77], size: [3.8, 38], turn: 0.153, facing: river, weight: 1.5 }, row(-4, 8, 1.3, 2, 0.8, [-60, 90]), row(21, 27, 1.2, 2, 1, [-80, 70])] } },
+      // and on to the canal
+      { from: 0.08, to: 0.5, wet: 0.45, below: 0.76, o: { seed: 72, count: 220, phones: 0.34,
+        paths: [{ points: [q(30, 7), q(60, 7), q(60, 8.4), q(30, 8.4)], width: 0.8, closed: true, weight: 1 }],
+        areas: [row(27, 57, 9, 10.1, 2.6, river), row(30, 48, 1.2, 1.9, 1, [-90, 70]), row(56, 63, 1.2, 9, 1.8, river)] } },
+      // round the canal and west of it
+      { from: 0.09, to: SWAP, wet: 0.42, below: 0.945, o: { seed: 75, count: 220, phones: 0.34, areas: [
+        strip([-124, 20.4], [-184, 3.4], 4.4, 6, 1.1, river), strip([-118.2, -8], [-120, 19.4], 3.8, 4.6, 1.5, [-104, 30]),
+        strip([-91.4, 19], [-90.6, -8], 3.4, 4.6, 1.4, [-104, 30]), { centre: [-105, -12], size: [14, 2], facing: [-104, 30], weight: 1.6 }, { centre: [-119, 24.6], size: [9, 5], facing: river, weight: 2.2 },
       ] } },
       // An Hoi on the other side
-      { from: 0.02, to: 0.6, below: 0.66, o: { seed: 73, count: 260, phones: 0.25, areas: [
+      { from: 0.02, to: 0.6, wet: 0.04, below: 0.3, o: { seed: 73, count: 220, phones: 0.25, areas: [
         strip([-159, 75.4], [-92, 95.4], 5, 5.4, 1, [-104, 30]), strip([-88, 97], [-70, 104.4], 5, 5, 1, [-80, 40]), strip([-54, 104], [-12, 116.6], 5, 5.4, 1, [-40, 60]), strip([-11, 117], [58, 142.4], 5, 5, 0.5, [0, 70]),
       ] } },
     ];
-    for (const { o, from, to, below } of list) {
+    for (const { o, from, to, wet, below } of list) {
       const crowd = await Crowd.create({ ...common, ...o });
-      this.crowds.push({ crowd, from, to, below });
+      const box = new THREE.Box3();
+      for (const p of crowd.people) box.expandByPoint(new THREE.Vector3(p.x, 2, p.z));
+      this.crowds.push({ crowd, from, to, wet, below, sphere: box.getBoundingSphere(new THREE.Sphere()) });
       this.near.add(crowd.group);
       await ctx.breathe();
     }
@@ -247,6 +268,9 @@ export class HoiAnWorld implements World {
     this.boats.update(f.simDt, s.still.value as number);
     this.candles.update(f.simDt, s.still.value as number);
     this.near.visible = full;
+    this.whole = full && !photo;
+    this.eye.copy(f.pose.pos);
+    this.ahead.set(0, 0, -1).applyQuaternion(f.pose.quat);
     // while the town is a model its points are moved, so nothing may be left out by where it stands
     for (const o of this.parts) o.frustumCulled = full;
     this.hand.visible = !full || t < 0.2;
@@ -257,13 +281,14 @@ export class HoiAnWorld implements World {
     this.holdGlobe(photo || t > 0.88);
     if (full) {
       this.old.update(f.simDt, c, f.pose.pos);
+      if (t < 0.6) this.strollers.update(f.simDt, f.time, f.pose.pos);
       if (this.signs) {
         const g = this.signs.group;
         g.visible = t < 0.3;
         this.signs.update(f.simDt, t > 0.02 ? g.worldToLocal(f.pose.pos.clone()) : null);
       }
       for (const o of this.crowds) {
-        if (photo || t < o.from || t > o.below) continue;
+        if (photo || t < Math.min(o.from, o.wet) || (t > o.to && t > o.below)) continue;
         o.crowd.calm = f.calm;
         o.crowd.cheerFrom.set(-60, 0, 60);
         // they count, they shout, and then they see the water and fall silent
@@ -296,14 +321,25 @@ export class HoiAnWorld implements World {
     this.sky.scale.setScalar(photo ? 860 : 1380);
   }
 
+  /** Is any of this in the picture, or in its mirror picture? A little generous at the sides. */
+  private sees({ center, radius }: THREE.Sphere): boolean {
+    const [x, z] = [center.x - this.eye.x, center.z - this.eye.z];
+    const d = Math.hypot(x, z);
+    // looking steeply up or down, everything around may be seen
+    const flat = Math.hypot(this.ahead.x, this.ahead.z);
+    if (d < radius || flat < 0.8) return true;
+    return Math.acos(clamp((x * this.ahead.x + z * this.ahead.z) / d / flat, -1, 1)) < 0.86 + Math.asin(Math.min(1, radius / d));
+  }
+
   /** Sets the town to one of its two times for the next drawing. */
   private show(which: Era, power: number, clear: number, inWater: boolean, t: number): void {
     this.space.era(which, power, clear, inWater);
+    this.strollers.mesh.visible = which === 'now' && t > 0.09 && (inWater ? t > 0.45 && t < TURN.to + 0.02 : t < 0.5);
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
     for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
-    this.boats.show(which);
-    this.lanterns.halos.visible = !inWater;
-    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to) && !(inWater && o.below > 0.94 && t < 0.415);
+    this.boats.show(which, this.whole);
+    this.lanterns.show(which === 'then', inWater, this.eye, this.whole);
+    for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= (inWater ? o.wet : o.from) && t <= (inWater ? o.below : o.to) && this.sees(o.sphere);
   }
 
   /** The clock of the evening. It ticks by itself from the count on and never lags behind somebody who hurries. */
