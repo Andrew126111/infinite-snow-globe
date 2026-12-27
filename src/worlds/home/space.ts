@@ -150,6 +150,12 @@ export class HomeSpace {
     return m;
   }
 
+  /** The same for things made elsewhere, such as the red umbrella. */
+  finish<T extends THREE.MeshStandardNodeMaterial>(m: T, o: { albedo: N; rough?: N; gloss?: N }): T {
+    this.outside(m, o.albedo, o.rough ?? float(0.8), vec3(0), o.gloss ?? float(0));
+    return m;
+  }
+
   /** A scanned surface inside a room. UVs are metres. */
   scanned(set: TextureSet, room: Room, o: { size: number; tint: number; rough?: number; normal?: number; turn?: boolean }): THREE.MeshStandardNodeMaterial {
     const raw = varying(attribute('uv', 'vec2'));
