@@ -136,10 +136,11 @@ export class RioWorld implements World {
 
   /** The words of a made globe, on wires over the sand, facing you as you come out of the sea. */
   private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 7.6, -1.5);
+    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 9, 1.7);
     const g = this.signs.group;
-    g.position.set(4, groundAt(4, 45), 45);
-    g.rotation.y = -1.04;
+    g.position.set(-2, groundAt(-2, 47), 47);
+    g.rotation.y = -1.12;
+    g.scale.setScalar(1.2);
     this.signs.onCrumble = (at) => this.cue?.('letters', at.clone().applyMatrix4(g.matrixWorld), 1);
     this.near.add(g);
   }
@@ -161,13 +162,23 @@ export class RioWorld implements World {
       await done;
       await breathe();
     }
-    scene.children.forEach((o) => (o.visible = town.includes(o)));
-    space.presence.value = 1;
-    renderer.setRenderTarget(space.town);
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(before);
-    scene.children.forEach((o, i) => (o.visible = shown[i]!));
+    // one part after the other into the same picture, so that no single step is long
+    const parts = town.flatMap((o) => (o.children.length ? o.children : [o]));
+    for (const [i, part] of parts.entries()) {
+      scene.children.forEach((o) => (o.visible = town.includes(o)));
+      parts.forEach((o) => (o.visible = o === part));
+      space.presence.value = 1;
+      const clears = renderer.autoClear;
+      renderer.autoClear = false;
+      renderer.setRenderTarget(space.town);
+      if (i === 0) renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(before);
+      renderer.autoClear = clears;
+      parts.forEach((o) => (o.visible = true));
+      scene.children.forEach((o, k) => (o.visible = shown[k]!));
+      await breathe();
+    }
     space.showPicture(true);
     await breathe();
   }

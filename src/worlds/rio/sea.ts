@@ -139,7 +139,7 @@ export class Sea {
       const run = fract(from.div(13).add(t.div(BEAT * 3.2)).add(sin(st.x.mul(0.05)).mul(0.25)));
       const lines = smoothstep(0.16, 0.0, run).add(smoothstep(0.75, 1, run).mul(0.35)).mul(smoothstep(30, 6, from)).mul(up.oneMinus());
       const rim = smoothstep(2.4, 0, from).mul(0.9);
-      const lace = s.foam.mul(smoothstep(30, 8, from)).mul(0.75);
+      const lace = s.foam.mul(smoothstep(30, 8, from)).mul(0.4);
       const base = smoothstep(0.07, 0, st.y).mul(up).mul(0.8);
       const foam = smoothstep(0.62, 0.3, torn.add(0.42).sub(max(max(lines, rim), max(lace, base)).mul(0.62))).toVar();
       const white = vec3(0.86, 0.92, 0.95).mul(light.mul(0.95).add(vec3(0.05, 0.06, 0.07)));
@@ -148,7 +148,7 @@ export class Sea {
         const solid = smoothstep(0, 1.6, depth).mul(0.92).add(0.05);
         const col = mix(body.mul(solid), sheen, f);
         const a = clamp(solid.add(f), 0, 1);
-        return vec4(mix(col.div(a.max(0.05)), white, foam), max(a, foam.mul(0.93)).mul(smoothstep(0, 0.02, st.y.oneMinus())));
+        return vec4(mix(col.div(a.max(0.05)), white, foam), max(a, foam.mul(s.foam.mul(-0.4).add(0.93))).mul(smoothstep(0, 0.02, st.y.oneMinus())));
       }
       // standing water: the night, the bursts and the ships are bent, tinted and brightened by it
       const eye = cameraViewMatrix.mul(vec4(n, 0)).xyz;

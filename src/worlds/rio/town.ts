@@ -229,7 +229,7 @@ function hills(space: RioSpace): THREE.Mesh {
 export const BARGES: readonly (readonly [number, number])[] = [-3, -2, -1, 0, 1, 2, 3, 4, 5].map((i) => [40 + i * 118, 430 + bend(40 + i * 118) * 0.8] as const);
 
 /** Barges with their racks of tubes, and the cruise ships that come to watch. */
-function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: number, c: V3) => void): THREE.Mesh {
+async function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: number, c: V3) => void, breathe: () => Promise<void>): Promise<THREE.Mesh> {
   const m = new Mass();
   const hull: Paint = { color: 0x2b2f33 }, rust: Paint = { color: 0x5a3426 }, white: Paint = { color: 0x8e9aa6, glow: 0.1 }, rows: Paint = { color: 0xffd08e, glow: 6 }, dark: Paint = { color: 0x1a2430 };
   for (const [x, z] of BARGES) {
@@ -241,6 +241,7 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
   }
   for (const [x, z, k] of [[-380, 720, 1], [-60, 860, 1.1], [330, 800, 0.95], [720, 940, 1.15], [1130, 1010, 1], [-760, 900, 1.05]] as const) {
     const L = 118 * k;
+    await breathe();
     m.box(white, x - L, 0, z - 14, x + L * 0.9, 11, z + 14, 'b');
     m.box(dark, x - L, 0, z - 14.2, x + L * 0.9, 2.2, z + 14.2, 'b');
     m.quad([x + L * 0.9, 0, z - 14], [x + L * 1.02, 11, z], [x + L * 0.9, 11, z - 14], [x + L * 0.9, 11, z - 14], [[0, 0], [1, 0], [1, 1], [0, 1]], [0.6, 0.64, 0.68, 2], [1, 0, -1]);
@@ -259,6 +260,7 @@ function fleet(space: RioSpace, dots: (x: number, y: number, z: number, size: nu
   // tenders, sailing boats and schooners with guests, and their lamps
   const random = rng(12);
   for (let i = 0; i < 46; i++) {
+    if (i % 12 === 0) await breathe();
     const x = -420 + random() * 1100, z = 170 + random() * 210 + bend(x) * 0.7, l = 4 + random() * 9;
     if (Math.hypot(x + 50, z - 200) < 34) continue;
     // a hull with a bow, a deck, a cabin with lit windows, a wheelhouse, a rail
@@ -336,7 +338,7 @@ export async function town(space: RioSpace, breathe: () => Promise<void>): Promi
   await breathe();
   group.add(hills(space));
   await breathe();
-  const sea = fleet(space, dots);
+  const sea = await fleet(space, dots, breathe);
   await breathe();
   return { group, sea, lamps: sparks(space, at, colour) };
 }

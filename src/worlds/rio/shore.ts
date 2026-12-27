@@ -75,7 +75,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     // what the sea leaves behind: nets of fine foam that open and thin out
     const drift = space.time.mul(0.006);
     const net = (size: number): N => abs(noise(p.xz.div(size).add(vec2(drift, 0))).r.add(noise(p.xz.div(size * 0.71).sub(vec2(0, drift))).g).sub(1)).mul(3.2);
-    const lace = smoothstep(0.3, 0.02, net(5.2)).mul(0.75).add(smoothstep(0.34, 0.05, net(1.7)).mul(0.55)).mul(smoothstep(0.3, 0.62, noise(p.xz.div(vec2(21, 11))).g.add(space.foam.mul(0.25)))).min(1).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
+    const lace = smoothstep(0.3, 0.02, net(5.2)).mul(0.42).add(smoothstep(0.34, 0.05, net(1.7)).mul(0.55)).mul(smoothstep(0.3, 0.62, noise(p.xz.div(vec2(21, 11))).g.add(space.foam.mul(0.25)))).min(1).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
     // petals that have come down: one in every second hand's breadth, more of them as the night goes on
     const cell = p.xz.div(0.34), id = floor(cell).toVar();
     const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
@@ -347,7 +347,7 @@ export class Small {
   private readonly lit = new Float32Array(HOLLOWS.length);
   private swing = 0;
   private readonly wave = { value: 0 };
-  private readonly bulbMesh: THREE.InstancedMesh;
+  private bulbMesh!: THREE.InstancedMesh;
   private readonly rest: THREE.Vector3[] = [];
 
   constructor(private readonly space: RioSpace) {}
