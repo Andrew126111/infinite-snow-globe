@@ -1,12 +1,14 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, Fn, exp, float, length, mix, positionWorld, sin, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, exp, float, length, mix, positionWorld, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from '../../core/tsl';
+import type { AssetScope } from '../../materials/assets';
 import { GLOW } from '../../materials/glow';
 import { noise } from '../../materials/noise';
 import { spruce } from '../kingston/furniture';
 import { steam } from '../room/props';
 import { CEIL, G, IN, type Rooms } from './house';
 import { Maker, type Paint } from './maker';
+import { FAMILY_PICTURES, familyPictures } from './pictures';
 import { HALL, MID } from './plan';
 import type { HomeSpace } from './space';
 import type { Lights } from './street';
@@ -25,7 +27,7 @@ export interface Living {
   hand: N;
 }
 
-export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe: () => Promise<void>): Promise<{ group: THREE.Group; living: Living }> {
+export async function rooms(space: HomeSpace, scope: AssetScope, set: Rooms, glow: Lights, breathe: () => Promise<void>): Promise<{ group: THREE.Group; living: Living }> {
   const group = new THREE.Group();
   const skins = { hall: space.painted(set.hall), living: space.painted(set.living), kitchen: space.painted(set.kitchen) };
   const put = async (k: Maker, room: keyof typeof skins, name: string): Promise<THREE.Mesh> => {
@@ -35,6 +37,8 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     return mesh;
   };
   const q = rng(311);
+  /** frames that wait for a painting: x, y, z, width, height, tilt; all of them look towards -z */
+  const hung: Record<'hall' | 'living', (readonly [number, number, number, number, number, number])[]> = { hall: [], living: [] };
 
   // ================================================================ hall
   const h = new Maker();
@@ -102,7 +106,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   await breathe();
   // the long wall: pictures, a radiator with mittens drying on it, pencil marks of how tall somebody was
   h.group(0, 0, HALL - 0.056, Math.PI, () => {
-    for (const [x, y, w, hh, c, t] of [[13.3, 1.62, 0.3, 0.4, 0x7a6a4a, 0.01], [13.78, 1.7, 0.24, 0.2, 0x5f7a82, -0.03], [13.76, 1.4, 0.22, 0.26, 0x8a5a44, 0.02], [14.3, 1.58, 0.42, 0.32, 0x6a7a62, 0], [16.5, 1.6, 0.28, 0.36, 0x8a7a92, -0.01]] as const) frame(h, x, G + y, 0, w, hh, w > 0.29 ? WALNUT : BRASS, t, { c, rough: 0.9, kind: 'cloth' });
+    for (const [x, y, w, hh, c, t] of [[13.3, 1.62, 0.3, 0.4, 0x7a6a4a, 0.01], [13.78, 1.7, 0.24, 0.2, 0x5f7a82, -0.03], [13.76, 1.4, 0.22, 0.26, 0x8a5a44, 0.02], [14.3, 1.58, 0.42, 0.32, 0x6a7a62, 0], [16.5, 1.6, 0.28, 0.36, 0x8a7a92, -0.01]] as const) { frame(h, x, G + y, 0, w, hh, w > 0.29 ? WALNUT : BRASS, t, { c, rough: 0.9, kind: 'cloth' }); hung.hall.push([-x, G + y, HALL - 0.0635, w, hh, -t]); }
     for (let i = 0; i < 16; i++) h.box({ c: 0xcfc8ba, rough: 0.4 }, 0.055, 0.6, 0.09, 14.75 + i * 0.065, G + 0.42, 0.07, undefined, 0.02);
     h.box(OAK, 1.2, 0.03, 0.2, 15.24, G + 0.8, 0.1, undefined, 0.008);
     for (const [x, c] of [[14.95, 0xa32018], [15.1, 0xa32018], [15.4, 0x34568a], [15.56, 0x34568a]] as const) h.ball({ c, rough: 1, kind: 'knit' }, 0.06, x, G + 0.835, 0.1, [0.85, 0.35, 1.3], 12).ball({ c, rough: 1, kind: 'knit' }, 0.025, x + 0.05, G + 0.835, 0.07, [1, 0.6, 1.4], 8);
@@ -200,7 +204,7 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
   await breathe();
   // pictures over the sofa, streamers, a balloon that came down, curtains
   l.group(0, 0, IN.south, Math.PI, () => {
-    for (const [x, y, w, hh, c, t] of [[12.75, 1.66, 0.5, 0.36, 0x6a7a72, 0.012], [12.1, 1.72, 0.26, 0.34, 0xa88a5a, -0.02], [11.7, 1.6, 0.3, 0.24, 0x7a5a4a, 0.03]] as const) frame(l, x, G + y, 0, w, hh, c === 0xa88a5a ? BRASS : WALNUT, t, { c, rough: 0.9, kind: 'cloth' });
+    for (const [x, y, w, hh, c, t] of [[12.75, 1.66, 0.5, 0.36, 0x6a7a72, 0.012], [12.1, 1.72, 0.26, 0.34, 0xa88a5a, -0.02], [11.7, 1.6, 0.3, 0.24, 0x7a5a4a, 0.03]] as const) { frame(l, x, G + y, 0, w, hh, c === 0xa88a5a ? BRASS : WALNUT, t, { c, rough: 0.9, kind: 'cloth' }); hung.living.push([-x, G + y, IN.south - 0.0075, w, hh, -t]); }
   });
   for (let i = 0; i < 5; i++) streamer(l, [-13.9 + i * 0.5, CEIL - 0.02, -1.2 + i * 0.3], [-10 - i * 0.35, CEIL - 0.02, 3.5 - i * 0.5], 0.2 + (i % 3) * 0.08, i);
   for (const [x, y, z, c] of [[-13.75, 0.14, 0.05 + 2.75, 0xd0a03c], [-11.2, 0.13, -0.95, 0xb03024], [-13.7, 2.35, -0.3, 0x34568a], [-13.55, 2.3, -0.55, 0xd0a03c], [-13.85, 2.2, -0.6, 0xb03024]] as const) l.ball({ c, rough: 0.18 }, 0.135, x, G + y, z, [1, 1.16, 1], 20).tube(PAPER, [[x, G + y - 0.15, z], [x + 0.03, G + Math.max(0.02, y - 0.4), z], [x, G + Math.max(0.01, y - 0.7), z + 0.05]], 0.0012, 10, 3);
@@ -222,28 +226,25 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     for (let i = 0; i < 5; i++) l.bar(STEEL, [-0.016 + i * 0.008, 0.18, 0.052], [-0.016 + i * 0.008, 1.05, 0.06], 0.0007, 0.0007, 3);
   });
   l.group(0, 0, IN.south, Math.PI, () => {
-    for (const [x, y, w, hh, c, t] of [[13.25, 1.45, 0.22, 0.28, 0x9a4a30, -0.02], [13.3, 1.85, 0.26, 0.2, 0x3e5a68, 0.02], [11.35, 1.95, 0.22, 0.28, 0x8a7a55, -0.01], [12.42, 2.08, 0.3, 0.2, 0x5a4a5a, 0.01]] as const) frame(l, x, G + y, 0, w, hh, x > 13 ? OAK : WALNUT, t, { c, rough: 0.9, kind: 'cloth' });
+    for (const [x, y, w, hh, c, t] of [[13.25, 1.45, 0.22, 0.28, 0x9a4a30, -0.02], [13.3, 1.85, 0.26, 0.2, 0x3e5a68, 0.02], [11.35, 1.95, 0.22, 0.28, 0x8a7a55, -0.01], [12.42, 2.08, 0.3, 0.2, 0x5a4a5a, 0.01]] as const) { frame(l, x, G + y, 0, w, hh, x > 13 ? OAK : WALNUT, t, { c, rough: 0.9, kind: 'cloth' }); hung.living.push([-x, G + y, IN.south - 0.0075, w, hh, -t]); }
   });
   for (let i = 0; i < 60; i++) { const u = i / 59; l.add(new THREE.ConeGeometry(0.03, 0.13, 4), { c: i % 3 ? 0x1f3a24 : 0x2c4a2c, rough: 1 }, -13.5 + u * 2.7, G + 2.33 - 0.12 * Math.abs(Math.sin(u * Math.PI * 2)), IN.south - 0.04, [q() * 6, q() * 6, q() * 6]); if (i % 4 === 0) glow.add([-13.5 + u * 2.7, G + 2.33 - 0.12 * Math.abs(Math.sin(u * Math.PI * 2)), IN.south - 0.08], 0.1, [1, 0.58, 0.24], 0.8); }
   l.sheet({ c: 0xc09a3a, rough: 1, kind: 'knit' }, 20, 26, (u, v) => { const a = v * 2 - 1; return [-10.27 - a * 0.1 - (Math.abs(a) < 0.25 ? 0 : Math.sign(a) * 0.05), G + 1.0 - Math.max(0, Math.abs(a) - 0.12) * 0.55 + 0.006 * Math.sin(u * 20), 1.08 + u * 0.42 + 0.012 * Math.sin(v * 9)]; });
   await put(l, 'living', 'living things');
 
-  // the one who stayed: a long shape under a knitted blanket
+  // a knitted blanket over the laps of the two on the sofa: up over the knees, then down in front
   const b = new Maker();
-  b.sheet({ c: 0xb9a47c, rough: 1, kind: 'knit' }, 90, 40, (u, v) => {
-    const a = v * 2 - 1, body = 0.1 + 0.13 * Math.exp(-(((u - 0.2) / 0.13) ** 2)) + 0.1 * Math.exp(-(((u - 0.52) / 0.14) ** 2)) + 0.05 * Math.exp(-(((u - 0.74) / 0.08) ** 2)) + 0.07 * Math.exp(-(((u - 0.95) / 0.05) ** 2));
-    const round = Math.pow(Math.max(0, 1 - a * a * 1.05), 0.55), fold = 0.012 * Math.sin(u * 40 + a * 5) * Math.abs(a) + 0.008 * Math.sin(u * 17 - a * 9);
-    const drop = v < 0.12 ? (0.12 - v) * 2.6 : 0;
-    return [-0.72 + u * 1.5, Math.max(0.012, body * round) + fold - drop, a * 0.29 - (v < 0.12 ? 0 : 0) - drop * 0.1];
-  });
+  const lap = (u: number, v: number): V3 => {
+    const x = (u - 0.5) * 1.02, knees = Math.exp(-(((x + 0.24) / 0.1) ** 2)) + Math.exp(-(((x + 0.04) / 0.1) ** 2)) + 0.75 * Math.exp(-(((x - 0.29) / 0.08) ** 2)) + 0.75 * Math.exp(-(((x - 0.43) / 0.07) ** 2));
+    const deep = x < 0.13 ? 0.5 : 0.36, w = v * 0.86, over = Math.max(0, w - deep);
+    const y = 0.105 + 0.075 * Math.min(1, knees) * Math.min(1, w / 0.16) - over * 0.96;
+    return [x, y + 0.006 * Math.sin(u * 31 + v * 6), 0.08 - Math.min(w, deep) - 0.03 * Math.min(1, over * 9) - 0.022 * Math.sin(u * 26) * Math.min(1, over * 5)];
+  };
+  b.sheet({ c: 0xb9a47c, rough: 1, kind: 'knit' }, 70, 44, lap);
   await breathe();
-  for (const o of [0.16, 0.24, 0.8, 0.88]) b.sheet({ c: 0x8c3a2c, rough: 1, kind: 'knit' }, 1, 40, (u, v) => {
-    const w = o + (u - 0.5) * 0.03, a = v * 2 - 1, body = 0.1 + 0.13 * Math.exp(-(((w - 0.2) / 0.13) ** 2)) + 0.1 * Math.exp(-(((w - 0.52) / 0.14) ** 2)) + 0.05 * Math.exp(-(((w - 0.74) / 0.08) ** 2)) + 0.07 * Math.exp(-(((w - 0.95) / 0.05) ** 2));
-    const drop = v < 0.12 ? (0.12 - v) * 2.6 : 0;
-    return [-0.72 + w * 1.5, Math.max(0.012, body * Math.pow(Math.max(0, 1 - a * a * 1.05), 0.55)) + 0.012 * Math.sin(w * 40 + a * 5) * Math.abs(a) + 0.008 * Math.sin(w * 17 - a * 9) - drop + 0.003, a * 0.29 - drop * 0.1];
-  });
+  for (const o of [0.08, 0.86, 0.94]) b.sheet({ c: 0x8c3a2c, rough: 1, kind: 'knit' }, 70, 1, (u, v) => { const [x, y, z] = lap(u, o + (v - 0.5) * 0.035); return [x, y + 0.003, z - 0.004]; });
   const blanket = await b.build(skins.living, 'blanket');
-  blanket.position.set(SOFA.x + 0.05, G + 0.5, SOFA.z - 0.1);
+  blanket.position.set(-12.22, G + 0.5, 3.14);
   group.add(blanket);
   await breathe();
 
@@ -304,6 +305,36 @@ export async function rooms(space: HomeSpace, set: Rooms, glow: Lights, breathe:
     const v = 0.1 + 0.86 * (i / 90), a = i * 0.9, r = (1 - v) * 0.56 + 0.02;
     glow.add([TREE.x + Math.cos(a) * r, G + v * high, TREE.z + Math.sin(a) * r], 0.11, ([[1, 0.6, 0.25], [1, 0.35, 0.14], [1, 0.72, 0.4], [0.5, 0.8, 0.45]] as const)[i % 4]!, 1);
   }
+
+  // the family, painted by one of them
+  const map = scope.own(await familyPictures());
+  let nth = 0;
+  for (const room of ['living', 'hall'] as const) {
+    const pos: number[] = [], nor: number[] = [], st: number[] = [];
+    for (const [x, y, z, w, hh, tilt] of hung[room]) {
+      const at = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, Math.PI, -tilt, 'ZYX')).setPosition(x, y, z);
+      const n = nth++ % FAMILY_PICTURES, shape = w / hh;
+      // painted square; a frame shows the middle of it
+      const [cu, cv] = shape > 1 ? [0.49, 0.49 / shape] : [0.49 * shape, 0.49];
+      for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) {
+        const v = new THREE.Vector3((a * w) / 2, (c * hh) / 2, 0).applyMatrix4(at);
+        pos.push(v.x, v.y, v.z);
+        nor.push(0, 0, -1);
+        st.push(((n % 4) + 0.5 + a * cu) / 4, 1 - (Math.floor(n / 4) + 0.5 - c * cv) / 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(st, 2));
+    const art = new THREE.MeshStandardNodeMaterial({ roughness: 0.75 });
+    art.colorNode = texture(map, uv()).rgb.mul(0.85);
+    const mesh = new THREE.Mesh(g, space.indoors(art, set[room]));
+    mesh.name = 'family pictures';
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  await breathe();
 
   // the light of the television
   const tv = new THREE.MeshBasicNodeMaterial();

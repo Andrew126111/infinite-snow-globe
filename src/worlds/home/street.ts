@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, Fn, abs, attribute, cameraPosition, cross, dot, float, floor, hash, mix, normalWorld, normalize, positionWorld, sin, smoothstep, step, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, abs, attribute, cameraPosition, cross, dot, float, floor, hash, max, mix, normalWorld, normalize, positionWorld, sin, smoothstep, step, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { maple, spruce } from '../kingston/furniture';
 import { Maker, type Paint } from './maker';
@@ -55,12 +55,20 @@ export class Panes {
       const right = normalize(cross(vec3(0, 1, 0), n));
       const v = normalize(positionWorld.sub(cameraPosition)).toVar();
       const seed = floor(own.x.add(0.5));
-      const room = space.windowRoom(uv(), seed, vec3(dot(v, right), v.y, dot(v, n)));
+      const room = space.windowRoom(uv(), seed, vec3(dot(v, right), v.y, dot(v, n))).toVar();
       // curtains, drawn further in some rooms than in others; now and then a blue television
       const side = abs(uv().x.sub(0.5)).mul(2);
       const drawn = hash(seed.add(41)).mul(0.62).oneMinus();
       const fold = sin(uv().x.mul(64).add(noise(uv().mul(vec2(0.3, 0.1))).r.mul(9))).mul(0.22).add(0.8);
       const cloth = mix(vec3(0.62, 0.3, 0.13), vec3(0.75, 0.5, 0.28), hash(seed.add(77))).mul(fold).mul(0.6);
+      // somebody stands behind some of the windows, and lifts a glass to the street
+      const who = hash(seed.add(131)), at = vec2(dot(v, right), v.y).div(max(abs(dot(v, n)), 0.2)).mul(0.22).add(uv().sub(0.5));
+      const tall = hash(seed.add(133)).mul(0.14), hx = at.x.sub(who.sub(0.8).mul(1.6)).add(sin(space.time.mul(0.7).add(seed)).mul(0.012));
+      const blob = (x: number, y: number, w: number, h: number, sway: N = float(0)): N => smoothstep(1.08, 0.94, length(vec2(hx.sub(x).sub(sway).div(w), at.y.sub(tall).sub(y).div(h))));
+      const arm = sin(space.time.mul(2.1).add(seed)).mul(0.02);
+      const body = max(max(blob(0, 0.13, 0.085, 0.095), blob(0, -0.33, 0.21, 0.36)), max(blob(0.22, -0.02, 0.045, 0.15, arm), blob(0.23, 0.17, 0.035, 0.045, arm)));
+      const jumper = mix(vec3(0.2, 0.07, 0.045), vec3(0.06, 0.09, 0.1), hash(seed.add(137))).mul(smoothstep(-0.4, 0.2, at.y).mul(0.8).add(0.5));
+      room.assign(mix(room, mix(jumper, vec3(0.34, 0.19, 0.11), smoothstep(0.03, 0.05, at.y.sub(tall))), body.mul(step(0.6, who))));
       const seen = mix(room, cloth, smoothstep(drawn.sub(0.02), drawn.add(0.02), side)).toVar();
       const blue = vec3(0.16, 0.24, 0.42).mul(noise(vec2(space.time.mul(0.04).add(seed), 0.3)).g.mul(1.4).add(0.1));
       seen.assign(mix(seen, seen.mul(0.35).add(blue), step(0.86, hash(seed.add(15)))));

@@ -16,20 +16,57 @@ export function sky(space: HomeSpace): THREE.Mesh {
     const flat = d.xz.div(max(d.y, 0.05).add(0.25));
     const cloud = noise(flat.mul(0.11).add(vec2(space.time.mul(0.0009), 0))).r;
     const out = space.haze(d).mul(cloud.mul(0.9).add(0.55)).toVar();
-    // more of the town behind the last gardens: three rows of roofs that melt into the snow
+    // More of the town behind the last gardens, on three low hills that melt into the snow: roofs of all
+    // sizes with gaps between them, firs where nobody built, two church towers, and a window lit here and there.
     const turn = d.z.atan(d.x);
     for (let k = 0; k < 3; k++) {
-      const cell = turn.mul(26 + k * 13).add(k * 0.4);
-      const id = floor(cell).add(500 + k * 71);
-      const f = fract(cell).sub(0.5);
-      const high = hash(id).mul(0.03).add(0.052 - k * 0.012);
-      const top = high.add(max(float(0.024).sub(abs(f).mul(0.05)), 0));
-      const inside = smoothstep(0.0022, -0.0022, d.y.sub(top)).mul(smoothstep(-0.03, -0.004, d.y));
-      const dark = mix(vec3(0.031, 0.03, 0.037), vec3(0.046, 0.044, 0.051), k / 2).mul(smoothstep(0.004, 0.012, top.sub(d.y)).mul(-0.5).add(1.4));
-      const pane = vec2(fract(f.mul(4).add(0.5)), fract(d.y.div(0.019)));
-      const which = hash(floor(f.mul(4).add(0.5)).add(floor(d.y.div(0.019).add(40)).mul(17)).add(id.mul(5)));
-      const lit = step(0.8, which).mul(smoothstep(0.24, 0.16, abs(pane.x.sub(0.5)))).mul(smoothstep(0.26, 0.18, abs(pane.y.sub(0.5)))).mul(step(d.y, high.sub(0.004)));
-      out.assign(mix(out, dark.add(vec3(1, 0.52, 0.2).mul(lit).mul(which.mul(0.62).sub(0.2))), inside.mul(0.9 - k * 0.2)));
+      const far = 1 - k / 2; // the first row is the furthest
+      const hill = noise(vec2(turn.mul(0.21 + k * 0.07).add(k * 0.37), 0.13 + k * 0.29)).r.sub(0.5).mul(0.075).add(noise(vec2(turn.mul(0.9).add(k * 0.7), 0.6)).g.sub(0.5).mul(0.016)).add(0.012 + far * 0.022).toVar();
+      const y = d.y.sub(hill).toVar();
+      const soft = 0.0012 + far * 0.0012;
+      const under = (top: N): N => smoothstep(soft, -soft, y.sub(top));
+      const body = under(float(0)).toVar();
+      const snowy = smoothstep(-0.02, 0, y).mul(body).toVar();
+      const lit = float(0).toVar();
+      for (let j = 0; j < 2; j++) {
+        // two rows of houses out of step, so that they stand close, apart, or half behind each other
+        const cell = turn.mul(17.3 + k * 5.1 + j * 6.7).add(j * 0.37 + k * 0.61);
+        const id = floor(cell).add(700 + k * 97 + j * 331);
+        const [a, b, c] = [hash(id), hash(id.add(1009)), hash(id.add(2003))];
+        const wide = a.mul(0.2).add(0.13), x = fract(cell).sub(0.5).sub(b.sub(0.5).mul(0.42));
+        const here = step(0.42, noise(vec2(turn.mul(0.55).add(k * 0.31 + j * 0.17), 0.8)).r.mul(0.7).add(c.mul(0.5)));
+        const wall = b.mul(0.007).add(0.006), roof = a.mul(0.009).add(0.005);
+        const inWide = smoothstep(wide.add(0.02), wide, abs(x)).mul(here);
+        const top = wall.add(roof.mul(max(abs(x).div(wide).oneMinus(), 0)));
+        const house = under(top).mul(inWide).mul(smoothstep(-0.006, -0.003, y)).toVar();
+        snowy.assign(mix(snowy, smoothstep(wall.sub(0.0005), wall.add(0.001), y), house));
+        body.assign(max(body, house));
+        // most people are asleep: one window in every third house, seldom two
+        const at = vec2(x.sub(wide.mul(c.sub(0.5))), y.sub(wall.mul(0.52)));
+        const pane = smoothstep(0.045, 0.02, abs(at.x)).mul(smoothstep(0.0024, 0.0012, abs(at.y)));
+        lit.assign(mix(lit, pane.mul(step(0.62, hash(id.add(3001)))).mul(b.mul(0.8).add(0.25)), house));
+      }
+      // firs: narrow, in woods
+      const cell = turn.mul(88 + k * 17);
+      const id = floor(cell).add(9000 + k * 500);
+      const wood = smoothstep(0.5, 0.62, noise(vec2(turn.mul(0.63).add(k * 0.43), 0.35)).g);
+      const x = abs(fract(cell).sub(0.5).add(hash(id.add(77)).sub(0.5).mul(0.3)));
+      const fir = under(hash(id).mul(0.013).add(0.006).mul(max(float(1).sub(x.mul(2.3)), 0)).mul(wood)).mul(step(0, y)).mul(wood);
+      snowy.assign(mix(snowy, float(0.12), fir.mul(body.oneMinus())));
+      body.assign(max(body, fir));
+      if (k === 1) for (const [where, size] of [[-0.21, 1], [-1.33, 0.9], [2.6, 1]] as const) {
+        // a church: a tower with a pointed roof, and one lamp under the bells
+        const cx = abs(turn.sub(where));
+        const tower = smoothstep(0.0072, 0.0064, cx).mul(under(float(0.034 * size))), spire = under(max(float(0.062 * size).sub(cx.mul(3.6)), 0)).mul(step(0.034 * size, y));
+        const nave = smoothstep(0.0008, -0.0008, abs(turn.sub(where + 0.019)).sub(0.017)).mul(under(float(0.0165)));
+        const church = max(max(tower, spire), nave).mul(step(-0.004, y));
+        snowy.assign(mix(snowy, smoothstep(0.012, 0.016, y).mul(nave).mul(0.7).add(0.1), church));
+        lit.assign(mix(lit, smoothstep(0.0026, 0.0014, cx).mul(smoothstep(0.0034, 0.002, abs(y.sub(0.027 * size)))).mul(0.8), church));
+        body.assign(max(body, church));
+      }
+      const near = mix(vec3(0.022, 0.023, 0.031), vec3(0.075, 0.083, 0.108), snowy.mul(0.75));
+      const air = 0.28 + far * 0.36;
+      out.assign(mix(out, mix(near, space.haze(d).mul(0.95), air).add(vec3(1, 0.52, 0.2).mul(lit).mul(0.62 - far * 0.3)), body));
     }
     // fields and gardens under it, in the haze of the falling snow
     out.assign(mix(out, vec3(0.05, 0.054, 0.072).mul(cloud.mul(0.4).add(0.8)), smoothstep(0, -0.035, d.y)));

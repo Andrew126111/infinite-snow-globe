@@ -13,6 +13,7 @@ import { Signs } from '../street/sign';
 import type { StreetSpace } from '../street/space';
 import type { FrameInfo, SoundCue, Tap, World, WorldContext } from '../types';
 import { Eye } from './eye';
+import { Family } from './family';
 import { ground } from './ground';
 import { G, house, type HouseParts, type Lamps, lampsAndRooms, U } from './house';
 import { BEATS, CARD, DOME, EYE, eyeAt, groundAt, STAND, TREMBLE, UMBRELLA, whirlAt, WINDOW } from './plan';
@@ -114,6 +115,7 @@ export class HomeWorld implements World {
   private living!: Living;
   private downstairs!: THREE.Group;
   private upstairs!: THREE.Group;
+  private family!: Family;
   private lamps!: Lamps;
   private readonly bright: { lamp: THREE.PointLight; power: number }[] = [];
   private fireworks!: Fireworks;
@@ -155,10 +157,13 @@ export class HomeWorld implements World {
     this.street = await street(space, ctx.breathe, low);
     const small = new Lights();
     this.house = await house(space, scope, set, small, ctx.breathe);
-    const { group, living } = await rooms(space, set, small, ctx.breathe);
+    const { group, living } = await rooms(space, scope, set, small, ctx.breathe);
     this.downstairs = group;
     this.living = living;
     this.upstairs = await upstairs(space, scope, set, small, ctx.breathe);
+    this.family = await Family.create(space, set, level, ctx.breathe);
+    this.downstairs.add(this.family.group);
+    await ctx.breathe();
     const fairy = small.build(this.glow.mul(space.fairy.mul(0.85).add(0.15)));
     fairy.name = 'small lights';
     for (const o of [this.house.inside, this.downstairs, this.upstairs]) o.traverse((c) => {
@@ -273,14 +278,21 @@ export class HomeWorld implements World {
       }
       this.opened = wide;
     }
+    if (!photo && f.dt > 0 && this.lastT < 0.435 && f.t >= 0.435 && f.t < 0.52) {
+      // the kitchen: everybody at once, and glasses
+      const table = new THREE.Vector3(-16.4, 1.7, 1.7);
+      this.cue?.('voices', table, 0.8);
+      this.cue?.('cup', table, 1);
+    }
     this.lastT = f.t;
+    if (this.downstairs.visible && !photo) this.family.update(f.simDt, f.time, eye, f.calm);
     this.hums[0]!.loud = smoothstep(0.29, 0.34, f.t) * (1 - 0.6 * smoothstep(0.6, 0.72, f.t));
 
-    // somebody is asleep under the blanket, and so is the cat
+    // the blanket over two laps breathes a little; the cat is asleep
     const breath = Math.sin(f.time * 1.35), purr = Math.exp(-this.petted * 0.5);
     this.petted += f.simDt;
     this.stirred += f.simDt;
-    this.living.blanket.scale.set(1, 1 + 0.035 * breath, 1 + 0.012 * breath);
+    this.living.blanket.scale.set(1, 1 + 0.012 * breath, 1);
     this.living.cat.scale.set(1 + 0.008 * Math.sin(f.time * 2.1), 1 + 0.028 * Math.sin(f.time * 2.1) + 0.07 * purr * (0.6 + 0.4 * Math.sin(f.time * 5)), 1);
     for (const m of this.living.steams) m.scale.set(1 + 0.8 * Math.exp(-this.stirred * 0.7) * smoothstep(0, 0.3, this.stirred), 1, 1);
     const knock = (f.time * 0.13) % 1;
@@ -375,7 +387,7 @@ export class HomeWorld implements World {
     const half = Math.tan((t.camera.fov * Math.PI) / 360);
     return Math.hypot(eye.x / depth / half - t.x * t.aspect, eye.y / depth / half - t.y) < Math.max(size / depth / half, 0.025) ? depth : Infinity;
   }
-  private find(t: Tap): { kind: 'tree' | 'cat' | 'cup' | 'lamp' | 'pane' | 'person'; at: THREE.Vector3; crowd?: Crowd } | null {
+  private find(t: Tap): { kind: 'tree' | 'cat' | 'cup' | 'lamp' | 'pane' | 'person'; at: THREE.Vector3; crowd?: Crowd; who?: number } | null {
     const T = this.lastT;
     let best: ReturnType<HomeWorld['find']> = null, near = Infinity;
     const look = (kind: 'tree' | 'cat' | 'cup' | 'lamp', at: THREE.Vector3, size: number): void => {
@@ -385,6 +397,10 @@ export class HomeWorld implements World {
     if (T > IN_DOORS && T < 0.5) {
       for (const [h, r] of [[0.45, 0.5], [1.1, 0.36], [1.7, 0.2]] as const) look('tree', new THREE.Vector3(TREE.x, TREE.y + h, TREE.z), r);
       look('cat', CAT, 0.24);
+    }
+    if (T > 0.26 && T < 0.6 && !best) for (const { who, at } of this.family.spots()) {
+      const d = this.over(t, at, 0.24);
+      if (d < near) [near, best] = [d, { kind: 'person', at, who }];
     }
     if (T > 0.42 && T < 0.58) look('cup', CUP, 0.12);
     if (T > 0.69) {
@@ -409,6 +425,11 @@ export class HomeWorld implements World {
   tap(t: Tap): boolean {
     const hit = this.find(t);
     if (!hit) return false;
+    if (hit.who !== undefined) {
+      this.family.greet(hit.who);
+      this.cue?.('person', hit.at, 1);
+      return true;
+    }
     if (hit.kind === 'person') return hit.crowd!.tap(t, this.cue) !== null;
     if (hit.kind === 'cat') this.petted = 0;
     else if (hit.kind === 'cup') this.stirred = 0;
@@ -426,6 +447,7 @@ export class HomeWorld implements World {
     this.signs?.dispose();
     this.fireworks.dispose();
     for (const c of this.crowds) c.dispose();
+    this.family.dispose();
     this.floor.picture.dispose();
     for (const { lamp } of this.bright) lamp.dispose();
     disposeTree(this.scene);
