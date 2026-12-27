@@ -18,8 +18,8 @@ export class Confetti {
   /** 0 = clean air, 1 = you can hardly see the houses */
   private readonly amount = uniform(0);
 
-  constructor(count: number, space: StreetSpace, light: (p: N) => N) {
-    const box = vec3(17.4, 24, 44); // as wide as the street
+  constructor(count: number, space: StreetSpace, light: (p: N) => N, width = 17.4) {
+    const box = vec3(width, 24, 44);
     const i = instanceIndex;
     const r = [3, 40009, 80021, 120011, 160033, 200003].map((k) => hash(i.add(k))) as [N, N, N, N, N, N];
     const t = this.clock;
@@ -59,7 +59,7 @@ export class Confetti {
       const fibre = uv().x.mul(0.1).add(0.95);
       return vec4(paper.mul(l).mul(soft).mul(fibre).add(vec3(1, 0.8, 0.5).mul(l).mul(flash).mul(1.5)), near);
     })();
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 6), m);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 4), m);
     (this.mesh as unknown as { count: number }).count = count;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 8;

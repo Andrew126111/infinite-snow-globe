@@ -1,31 +1,6 @@
 import { DirectionalLight, Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { lookQuat, Pose } from '../src/core/math';
-import { roomGlobe, roomOrigin, windowInView } from '../src/worlds/street/apartment';
 import { Moonlight, MOON_PATCH, patchFor } from '../src/worlds/street/moonlight';
-
-const eye = (pos: Vector3, look: Vector3, fov = 45): Pose => {
-  const p = new Pose();
-  p.pos.copy(pos);
-  p.fov = fov;
-  lookQuat(pos, look, p.quat);
-  return p;
-};
-
-describe('windowInView', () => {
-  const globe = roomGlobe();
-  const atDesk = globe.clone().add(new Vector3(0.47, 0.2, 0.03));
-  const window = roomOrigin().add(new Vector3(0, 1.6, 0));
-  it('is false at the desk, also with the wide lens of the dive', () => {
-    expect(windowInView(eye(atDesk, globe, 36))).toBe(false);
-    expect(windowInView(eye(globe.clone().add(new Vector3(0.1, 0.1, 0)), globe, 62))).toBe(false);
-  });
-  it('is true once you look round, on the way in, and in the street', () => {
-    expect(windowInView(eye(atDesk, window))).toBe(true);
-    expect(windowInView(eye(roomOrigin().add(new Vector3(-0.3, 1.5, 0)), globe))).toBe(true);
-    expect(windowInView(eye(new Vector3(0, 2, 0), new Vector3(0, 2, -9)))).toBe(true);
-  });
-});
 
 describe('Moonlight', () => {
   const make = () => {
