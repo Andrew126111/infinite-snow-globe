@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -457,7 +457,78 @@ export class GlobeAudio {
     this.burst('white', at, length * 0.6, loud * 0.5, this.filter('bandpass', f * 2, 4), to);
   }
 
+  /** Winter street before a temple: a slow crowd, wooden soles on stone, coins and fires far off. Koto, and a flute that is mostly breath. */
+  private tokyo(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.8);
+    this.loop('brown', 0.9).connect(this.filter('lowpass', 180)).connect(this.amp(0.3, air));
+    // many quiet voices: three bands that come and go on their own
+    const voices = this.amp(0.5, air);
+    for (const [f, q, loud, rate] of [[330, 1.6, 0.13, 0.21], [610, 2.2, 0.085, 0.33], [1250, 2.4, 0.03, 0.47]] as const) {
+      const band = this.filter('bandpass', f, q);
+      this.wobble(band.frequency, rate, f * 0.16);
+      const g = this.amp(loud, voices);
+      this.wobble(g.gain, rate * 1.7, loud * 0.4);
+      this.loop('white', 0.5 + rate).connect(band).connect(g);
+    }
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void voices.gain.setTargetAtTime(0.5 + 0.12 * s.speed, at, 0.6),
+      play: (chord, at) => {
+        for (let i = 0; i < 16; i++) this.burst('white', at + this.random() * BAR, 0.012, 0.03 + this.random() * 0.03, this.filter('bandpass', 480 + this.random() * 500, 3), air); // steps
+        this.koto(chord[0]! + 12, at, 0.3, music);
+        // a fast run over the strings now and then, otherwise single notes with room round them
+        const run = this.random() < 0.3;
+        let when = at + BAR * (run ? 0.3 : 0.12 + this.random() * 0.08);
+        for (const k of run ? [4, 3, 2, 1, 2] : [1, 3, 2, 4]) {
+          if (run || this.random() < 0.8) this.koto(chord[k]! + 12, when, 0.17 + this.random() * 0.07, music);
+          when += run ? 0.13 : BAR * (0.14 + this.random() * 0.07);
+        }
+        if (this.random() < 0.6) this.breathFlute(chord[2 + Math.floor(this.random() * 3)]! + 12, at + BAR * 0.42, 3.2, 0.05, music);
+      },
+    };
+  }
+
   // ------------------------------------------------------------ instruments
+
+  /** A koto: silk strings over a long hollow board, plucked near the bridge, then pressed so the note bends. */
+  private koto(note: number, at: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const board = this.filter('peaking', 420, 1.6);
+    board.gain.value = 5;
+    const bright = this.filter('lowpass', f * 12, 0.7);
+    bright.frequency.setValueAtTime(f * 12, at);
+    bright.frequency.exponentialRampToValueAtTime(f * 2, at + 0.7);
+    bright.connect(board).connect(this.envelope(at, 0.002, loud * 0.42, 0.55, to));
+    const bend = this.random() < 0.35 ? 60 : 0;
+    for (const [type, k, a] of [['triangle', 1, 1], ['sawtooth', 1.001, 0.22], ['sine', 2.002, 0.3]] as const) {
+      const o = this.tone(type, f * k, at, 3.5);
+      o.detune.setValueAtTime(14, at);
+      o.detune.setTargetAtTime(0, at, 0.02);
+      if (bend) o.detune.setTargetAtTime(bend, at + 0.35, 0.09);
+      if (bend) o.detune.setTargetAtTime(0, at + 0.75, 0.12);
+      o.connect(this.amp(a, bright));
+    }
+    this.burst('white', at, 0.004, loud * 0.3, this.filter('bandpass', 3400, 1.6), to);
+  }
+  /** A bamboo flute, blown across its edge: more air than tone at first, the pitch slides up into place. */
+  private breathFlute(note: number, at: number, long: number, loud: number, to: AudioNode): void {
+    const f = hz(note);
+    const g = this.ctx!.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(loud, at + long * 0.35);
+    g.gain.linearRampToValueAtTime(loud * 0.7, at + long * 0.7);
+    g.gain.linearRampToValueAtTime(0, at + long);
+    g.connect(to);
+    for (const [k, a] of [[1, 1], [2, 0.18], [3, 0.07]] as const) {
+      const o = this.tone('sine', f * k * 0.965, at, long + 0.1);
+      o.frequency.linearRampToValueAtTime(f * k, at + 0.4);
+      const v = this.amp(0, o.frequency as unknown as AudioNode);
+      v.gain.linearRampToValueAtTime(f * k * 0.008, at + long * 0.7);
+      this.tone('sine', 4.6, at, long + 0.1).connect(v);
+      o.connect(this.amp(a, g));
+    }
+    this.burst('white', at, long * 0.5, loud * 0.9, this.filter('bandpass', f * 2, 3), to);
+  }
 
   /** An oud: a pair of gut strings a hair apart in pitch, plucked with a quill, over a deep wooden belly. */
   private pluck(note: number, at: number, loud: number, to: AudioNode): void {
@@ -782,6 +853,46 @@ export class GlobeAudio {
       case 'count': // a street full of people saying one number
         for (const [f, q, loud] of [[520, 3, 0.7], [1150, 4, 0.4], [240, 2, 0.8]] as const) this.burst('white', t, 0.2, loud, this.filter('bandpass', f * (0.94 + this.random() * 0.12), q), out);
         this.bell(74, t, 0.12, out);
+        break;
+      case 'templebell': { // a very large bronze bell struck with a log: a dull blow, then a hum that beats slowly
+        const low = 82;
+        for (const [k, a, r] of [[1, 0.5, 5], [1.012, 0.42, 5.2], [2.01, 0.3, 2.6], [2.72, 0.16, 1.5], [3.76, 0.1, 0.8], [5.1, 0.05, 0.4]] as const) {
+          const v = this.envelope(t, 0.012, a, r, this.effects);
+          this.tone('sine', low * k, t, 16).connect(v);
+          v.connect(this.amp(0.5, this.echo));
+        }
+        this.burst('brown', t, 0.09, 0.8, this.filter('lowpass', 320), this.effects);
+        break;
+      }
+      case 'crease': // stiff paper gives way along a fold: a snap, a rustle, the sheet ringing
+        this.burst('white', t, 0.006, 1.6, this.filter('bandpass', 2300 + this.random() * 900, 1.1), out);
+        for (let i = 0; i < 16; i++) this.burst('white', t + 0.02 + this.random() ** 1.5 * 0.5, 0.005 + this.random() * 0.012, 0.7 * this.random(), this.filter('bandpass', 1500 + this.random() * 4200, 1.6), out);
+        this.burst('brown', t + 0.01, 0.1, 0.5, this.filter('bandpass', 260, 1.2), out);
+        break;
+      case 'paperlift': // a sheet peels off a board
+        for (let i = 0; i < 46; i++) this.burst('white', t + i * 0.02 + this.random() * 0.03, 0.007, 0.25 + 0.4 * this.random(), this.filter('bandpass', 1300 + i * 60 + this.random() * 1800, 1.4), out);
+        break;
+      case 'paperfly': { // a long paper body turns in the wind
+        for (let k = 0; k < 3; k++) {
+          const f = this.filter('bandpass', 420, 0.8);
+          f.frequency.setValueAtTime(380, t + k * 0.42);
+          f.frequency.linearRampToValueAtTime(1300, t + k * 0.42 + 0.2);
+          this.burst('white', t + k * 0.42, 0.24, 0.5, f, out);
+        }
+        for (let i = 0; i < 18; i++) this.burst('white', t + this.random() * 1.4, 0.006, 0.4 * this.random(), this.filter('bandpass', 2000 + this.random() * 3000, 2), out);
+        break;
+      }
+      case 'paperlantern': // a finger against stretched paper, and the wire creaks
+        this.burst('brown', t, 0.05, 1.1, this.filter('bandpass', 240, 2), out);
+        this.burst('white', t, 0.012, 0.35, this.filter('bandpass', 1500, 1.5), out);
+        [74, 81].forEach((n, i) => this.bell(n, t + 0.1 + i * 0.16, 0.08, out));
+        break;
+      case 'windchime':
+        for (let i = 0; i < 6; i++) this.bell([93, 98, 96, 101][i % 4]!, t + i * 0.19 + this.random() * 0.12, 0.13 * (1 - i * 0.13), out);
+        break;
+      case 'incense': // ash settles, the coals breathe
+        this.burst('white', t, 0.9, 0.2, this.filter('bandpass', 900, 0.8), out);
+        for (let i = 0; i < 9; i++) this.burst('white', t + this.random() * 1.2, 0.005, 0.4 * this.random(), this.filter('bandpass', 2600, 2), out);
         break;
       case 'midnight':
         this.cheer(t);

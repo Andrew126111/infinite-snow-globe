@@ -58,3 +58,7 @@ Contains information from OpenStreetMap, © OpenStreetMap contributors, made ava
 (ODbL) 1.0: https://www.openstreetmap.org/copyright . The derived data, positions and sizes of 283 buildings, is in
 `src/worlds/chongqing/map.ts` and stays under the ODbL. The places of Hongyadong, the bridge and the banks in
 `src/worlds/chongqing/plan.ts` come from the same map.
+
+## Map data
+
+The positions and sizes of the houses around the temple in the Tokyo world come from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap contributors, under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The adapted data is in `src/worlds/tokyo/footprints.ts` and stays under the same licence.

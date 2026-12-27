@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { CONFIG, QUALITY, type QualityLevel, type QualitySettings } from '../config';
+import { QUALITY, type QualityLevel, type QualitySettings } from '../config';
+import { Sharpness } from './sharpness';
 import { type N, uniform } from './tsl';
 
 /** Owns the renderer, the quality level and the size of the picture. */
@@ -8,8 +9,7 @@ export class Gpu {
   quality: QualitySettings;
   /** extra resolution scale driven by measured frame time */
   resolution = 1;
-  private slow = 0;
-  private fast = 0;
+  private readonly sharpness = new Sharpness();
 
   private constructor(
     readonly canvas: HTMLCanvasElement,
@@ -42,22 +42,11 @@ export class Gpu {
     return this.renderer.getDrawingBufferSize(new THREE.Vector2());
   }
 
-  /** Lowers or raises resolution when frames are consistently slow or fast. Returns true when it changed. */
-  adapt(frameMs: number, dt: number): boolean {
-    const a = CONFIG.adapt;
-    this.slow = frameMs > a.slowMs ? this.slow + dt : Math.max(0, this.slow - dt);
-    this.fast = frameMs < a.fastMs ? this.fast + dt : 0;
-    if (this.slow > a.settleSeconds && this.resolution > a.minScale) {
-      this.resolution = Math.max(a.minScale, this.resolution * a.step);
-      this.slow = this.fast = 0;
-      return true;
-    }
-    if (this.fast > a.settleSeconds * 4 && this.resolution < 1) {
-      this.resolution = Math.min(1, this.resolution / a.step);
-      this.slow = this.fast = 0;
-      return true;
-    }
-    return false;
+  /** Lowers or raises resolution to keep the pace. Returns true when it changed. */
+  adapt(frameMs: number, dt: number, hold: boolean): boolean {
+    const changed = this.sharpness.step(frameMs, dt, hold);
+    this.resolution = this.sharpness.scale;
+    return changed;
   }
 
   /** HDR colour + depth target that later passes can read. */

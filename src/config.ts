@@ -29,7 +29,7 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
 
 export const CONFIG = {
   /** dynamic resolution: drop below / climb above these frame times (ms) */
-  adapt: { slowMs: 21, fastMs: 12.5, minScale: 0.55, step: 0.85, settleSeconds: 1.5 },
+  adapt: { slowMs: 21, goodMs: 18.5, minScale: 0.55, step: 0.85, settleSeconds: 1.5, retrySeconds: 4, maxRetrySeconds: 120 },
 
   journey: {
     /** speed gained per pixel scrolled: about six good flicks on a trackpad cross a whole world */
@@ -116,6 +116,8 @@ export const CONFIG = {
     grain: 0.028,
     vignette: 0.34,
     shutter: 0.42,
+    /** a dive is fast enough already; long streaks only hide the place you are going to */
+    diveShutter: 0.2,
     maxBlurUv: 0.035,
     /** maximum circle of confusion, fraction of image height */
     maxCoc: 0.022,

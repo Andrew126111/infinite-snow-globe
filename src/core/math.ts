@@ -111,6 +111,9 @@ const up = new Vector3();
 const back = new Vector3();
 const rollQ = new Quaternion();
 
+/** Between two focus distances, the way a lens turns: evenly in 1/distance, so a near subject wins early. */
+export const pullFocus = (from: number, to: number, k: number): number => 1 / lerp(1 / from, 1 / to, k);
+
 /** Orientation of a camera at `pos` looking at `target`. */
 export function lookQuat(pos: Vector3, target: Vector3, out: Quaternion, roll = 0): Quaternion {
   back.subVectors(pos, target).normalize();
