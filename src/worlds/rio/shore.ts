@@ -72,7 +72,10 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const seen = Fn(() => space.mirror(p, vec3(r.x, abs(r.y).add(0.01), r.z), mix(float(4), float(2), film).add(away.div(60)).min(5.5), float(75)))();
     // further along the bay the people are only a pale grain on the sand
     const crowd = step(0.55, hash(floor(p.x.mul(0.9)).add(floor(p.z.mul(0.9)).mul(811)).add(90000))).mul(smoothstep(330, 480, abs(p.x.sub(60)))).mul(smoothstep(10, 14, q)).mul(smoothstep(64, 58, q));
-    const lace = smoothstep(0.52, 0.66, noise(p.xz.div(vec2(3.3, 2.1)).add(space.time.mul(0.004))).r.mul(0.6).add(noise(p.xz.div(0.9)).g.mul(0.4))).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
+    // what the sea leaves behind: nets of fine foam that open and thin out
+    const drift = space.time.mul(0.006);
+    const net = (size: number): N => abs(noise(p.xz.div(size).add(vec2(drift, 0))).r.add(noise(p.xz.div(size * 0.71).sub(vec2(0, drift))).g).sub(1)).mul(3.2);
+    const lace = smoothstep(0.3, 0.02, net(5.2)).mul(0.75).add(smoothstep(0.34, 0.05, net(1.7)).mul(0.55)).mul(smoothstep(0.3, 0.62, noise(p.xz.div(vec2(21, 11))).g.add(space.foam.mul(0.25)))).min(1).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
     const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }

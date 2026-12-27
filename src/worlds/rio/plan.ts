@@ -66,7 +66,7 @@ export const reach = (x: number): number => smoothstep(235, 70, Math.abs(x - ARC
 export const around = (x: number): number => {
   const d = (x - ARCH.x) / ARCH.apart;
   const near = Math.abs(d - Math.round(d - 0.5) - 0.5) * ARCH.apart; // metres to the nearest pillar
-  return lerp(1.98, 3.02, smoothstep(17, 5, near));
+  return lerp(1.98, 3.02, smoothstep(25, 4, near));
 };
 
 /**

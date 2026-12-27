@@ -116,7 +116,7 @@ export class RioWorld implements World {
     await ctx.breathe();
     this.small = new Small(space);
     await ctx.breathe();
-    this.drift = new Drift(space, low ? 220 : 620, Math.round(quality.airParticles * 0.06));
+    this.drift = new Drift(space, low ? 420 : 1700, Math.round(quality.airParticles * 0.06));
     this.giant = new Giant(low ? 22 : 36, [0.12, 0.12, 0.11], (d, colour) => space.sky(d).add(colour.mul(0.05).mul(sstep(0.2, 0.7, d.y))));
     this.giant.mesh.scale.setScalar(1.6);
     this.plate = plate(space);

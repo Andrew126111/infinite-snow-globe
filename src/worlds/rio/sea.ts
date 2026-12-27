@@ -61,7 +61,7 @@ export class Sea {
     const stand = vec2(float(91).sub(sin(v.mul(2.6)).mul(3.5)), v.mul(13).add(ARCH.base));
     const d = x.sub(ARCH.x).div(ARCH.apart).toVar();
     const near = abs(d.sub(round(d.sub(0.5))).sub(0.5)).mul(ARCH.apart);
-    const a = v.mul(mix(float(1.98), float(3.02), smoothstep(17, 5, near))).toVar();
+    const a = v.mul(mix(float(1.98), float(3.02), smoothstep(25, 4, near))).toVar();
     // the standing water breathes
     const alive = sin(x.mul(0.09).add(s.time.mul(0.5)).add(a.mul(2))).mul(0.35).add(sin(x.mul(0.23).sub(s.time.mul(0.8)).add(a.mul(5))).mul(0.12)).mul(sin(a.min(3.1)));
     const arch = vec2(a.cos().mul(alive.add(ARCH.wide)).add(ARCH.z), a.sin().mul(alive.add(ARCH.high)).add(ARCH.base).add(v.mul(1.2)));

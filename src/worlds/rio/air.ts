@@ -39,8 +39,8 @@ export class Drift {
       const u = normalize(vec3(cos(a), sin(a.mul(0.7)).mul(0.7), sin(a))).toVar();
       const w = normalize(cross(u, vec3(sin(a.mul(0.6)), 0.6, cos(a.mul(0.8))))).toVar();
       const n = cross(u, w);
-      const here = step(hash(instanceIndex.add(5000)), this.rain.mul(0.8).add(0.2));
-      const q = positionGeometry.mul(random.mul(0.022).add(0.024)).mul(here);
+      const here = step(hash(instanceIndex.add(5000)), this.rain.mul(0.87).add(0.13));
+      const q = positionGeometry.mul(random.mul(0.028).add(0.03)).mul(here);
       const o = p.add(vec3(sin(a.mul(0.5)), sin(a.mul(0.9)).mul(0.3), cos(a.mul(0.4))).mul(0.24)).toVar();
       look.assign(vec3(random, length(o.sub(this.centre)), n.y));
       at.assign(o);
