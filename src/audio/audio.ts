@@ -149,7 +149,7 @@ export class GlobeAudio {
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
 
-    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo() };
+    this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo(), rio: this.rio() };
 
     // liquid moving in the globe while you shake it
     this.sloshGain = c.createGain();
@@ -457,6 +457,87 @@ export class GlobeAudio {
     this.burst('white', at, length * 0.6, loud * 0.5, this.filter('bandpass', f * 2, 4), to);
   }
 
+  /** Copacabana: surf that comes in and draws back, a very large happy crowd, a samba far down the beach, a nylon guitar close by and sometimes a cavaquinho. */
+  private rio(): Layer {
+    const { gain, send, reverb, music, air } = this.layer(0.55);
+    const surf = this.amp(0.17, air);
+    this.wobble(surf.gain, 0.085, 0.1);
+    const roll = this.filter('lowpass', 900, 0.4);
+    this.wobble(roll.frequency, 0.085, 520);
+    this.loop('white', 0.6).connect(roll).connect(surf);
+    this.loop('brown', 0.8).connect(this.filter('lowpass', 170)).connect(this.amp(0.4, air));
+    for (const [f, q, loud, speed] of [[480, 2.2, 0.1, 0.31], [1150, 2.8, 0.05, 0.47], [2300, 3, 0.012, 0.7]] as const) {
+      const g = this.amp(loud, air);
+      this.wobble(g.gain, speed, loud * 0.4);
+      this.wobble(g.gain, speed * 3.1, loud * 0.22);
+      this.loop('white', 0.85).connect(this.filter('bandpass', f, q)).connect(g);
+    }
+    const far = this.filter('lowpass', 1500, 0.4);
+    far.connect(this.amp(0.5, music));
+    const step = BAR / 64; // sixteenths of a slow samba, about 100 beats a minute
+    return {
+      gain, send, reverb, music,
+      tune: (s, at) => void surf.gain.setTargetAtTime(0.17 + 0.2 * s.storm + 0.05 * s.speed, at, 0.6),
+      play: (chord, at) => {
+        for (let i = 0; i < 64; i++) {
+          const t = at + i * step, k = i % 16;
+          this.burst('white', t, 0.02, k % 4 === 0 ? 0.05 : k % 2 ? 0.02 : 0.032, this.filter('highpass', 5200), far); // shaker
+          if (k % 8 === 4 || k % 8 === 0) { // surdo: soft on one, open on two
+            const o = this.tone('sine', k % 8 ? 62 : 74, t, 0.8);
+            o.frequency.exponentialRampToValueAtTime(k % 8 ? 48 : 60, t + 0.12);
+            o.connect(this.envelope(t, 0.006, k % 8 ? 0.42 : 0.16, 0.16, far));
+          }
+          if ([0, 3, 5, 7, 10, 12, 14].includes(k)) this.tone('triangle', k % 5 ? 760 : 980, t, 0.12).connect(this.envelope(t, 0.002, 0.07, 0.03, far)); // tamborim
+        }
+        // the thumb and three fingers of a bossa pattern
+        for (const b of [0, 1, 2, 3]) {
+          const t = at + b * 16 * step;
+          this.nylon(chord[0]! + (b % 2 ? 7 : 0) + (chord[0]! < 36 ? 12 : 0), t, 0.2, music);
+          this.nylon(chord[0]! + 12, t + 8 * step, 0.13, music);
+          for (const k of [0, 3, 6, 10, 13]) if (b % 2 || k !== 13) [1, 2, 3, 4].forEach((n, i) => this.nylon(chord[n]!, t + k * step + i * 0.007, 0.055 + this.random() * 0.02, music));
+        }
+        if (this.random() < 0.6) {
+          let when = at + BAR * 0.25;
+          for (let i = 0; i < 9; i++, when += step * [2, 1, 3, 2][i % 4]!) this.nylon(chord[1 + Math.floor(this.random() * 4)]! + 24, when, 0.05, music, true);
+        }
+      },
+    };
+  }
+  /** A plucked nylon string, or the small bright cavaquinho with its steel ones. */
+  private nylon(note: number, at: number, loud: number, to: AudioNode, steel = false): void {
+    const f = hz(note);
+    const body = this.filter('lowpass', f * (steel ? 9 : 5), 0.6);
+    body.frequency.setValueAtTime(f * (steel ? 9 : 5), at);
+    body.frequency.exponentialRampToValueAtTime(f * 1.5, at + (steel ? 0.25 : 0.5));
+    body.connect(this.envelope(at, 0.003, loud, steel ? 0.14 : 0.34, to));
+    this.tone('triangle', f, at, 2).connect(this.amp(0.8, body));
+    this.tone(steel ? 'sawtooth' : 'sine', f * 2.002, at, 2).connect(this.amp(steel ? 0.3 : 0.25, body));
+    this.burst('white', at, 0.004, loud * 0.12, this.filter('bandpass', steel ? 4200 : 1900, 1.4), to);
+  }
+  private rioCue(name: string, t: number, strength: number, out: AudioNode): boolean {
+    if (name === 'wave') { // one wave: it draws back, lifts, and people laugh
+      const f = this.filter('lowpass', 300, 0.6);
+      f.frequency.setValueAtTime(260, t);
+      f.frequency.exponentialRampToValueAtTime(900 + 1700 * strength, t + 1.1);
+      f.frequency.exponentialRampToValueAtTime(320, t + 2.2);
+      this.burst('white', t, 1.5, 0.22 + 0.2 * strength, f, this.effects);
+      this.burst('brown', t + 0.2, 1.4, 0.7, this.filter('lowpass', 160 + 120 * strength), this.effects);
+      this.shout(t + 0.35, 0.4 + 0.4 * strength);
+    } else if (name === 'stands') { // the seventh stays: no crash, a chord of glass
+      [62, 69, 74, 81, 86].forEach((n, i) => this.tone('sine', hz(n) * (1 + i * 0.0006), t + i * 0.22, 14).connect(this.envelope(t + i * 0.22, 2, 0.045, 3.2, this.effects)));
+    } else if (name === 'settles') {
+      const f = this.filter('lowpass', 1500, 0.4);
+      f.frequency.setValueAtTime(1500, t);
+      f.frequency.exponentialRampToValueAtTime(420, t + 7);
+      this.burst('white', t, 6, 0.3, f, this.effects);
+      for (let i = 0; i < 40; i++) this.blip(t + 1 + this.random() * 6, 0.03, this.effects);
+    } else if (name === 'offering') [74, 81].forEach((n, i) => this.bell(n, t + i * 0.12, 0.13, out));
+    else if (name === 'candle') this.burst('white', t, 0.12, 0.3, this.filter('bandpass', 700, 0.8), out);
+    else if (name === 'bulbs') [81, 84, 88, 86, 93].forEach((n, i) => this.bell(n, t + i * 0.08, 0.06, out));
+    else return false;
+    return true;
+  }
+
   /** Winter street before a temple: a slow crowd, wooden soles on stone, coins and fires far off. Koto, and a flute that is mostly breath. */
   private tokyo(): Layer {
     const { gain, send, reverb, music, air } = this.layer(0.8);
@@ -723,6 +804,7 @@ export class GlobeAudio {
     out.connect(this.amp(strength, this.effects));
     if (['whale', 'tram', 'bus', 'car', 'hoof', 'flood', 'toll', 'stop'].includes(name)) out.connect(this.amp(0.8, this.echo));
     if (this.kingstonCue(name, t, out)) return;
+    if (this.rioCue(name, t, strength, out)) return;
     switch (name) {
       case 'lamp': {
         const o = this.tone('sawtooth', 100, t, 1.1);

@@ -40,6 +40,10 @@ export interface CastOptions {
   hoods?: number;
   /** colours of coats, shirts and dresses, instead of the outfit's own mix */
   colours?: readonly number[];
+  /** colours of trousers and shorts, instead of the outfit's own mix */
+  trousers?: readonly number[];
+  /** warm: share of people without shoes */
+  barefoot?: number;
 }
 
 /** crossed = arms folded, hip = hand on the hip */
@@ -326,12 +330,16 @@ export function dressPeople(people: readonly Person[], o: CastOptions): Float32A
       else if (cut < 0.74) hem = between(0.19, 0.26); // jumper
       else [hem, style] = [between(0.45, 0.95), random() < 0.65 ? STYLE.open : STYLE.buttoned];
     } else {
-      dress = woman && cut < 0.4;
-      shorts = !dress && random() < 0.42;
-      hem = dress ? between(0.62, 1.25) : between(0.2, 0.31);
-      style = !dress && random() < 0.4 ? STYLE.buttoned : STYLE.plain;
+      dress = woman && cut < 0.55;
+      shorts = !dress && random() < (woman ? 0.5 : 0.62);
+      // sundresses, long loose ones, and shirts worn over the waistband
+      hem = dress ? (random() < 0.62 ? between(0.6, 0.92) : between(1.2, 1.52)) : woman ? between(0.17, 0.27) : between(0.25, 0.37);
+      const front = random();
+      style = dress ? STYLE.plain : front < (woman ? 0.12 : 0.24) ? STYLE.open : front < 0.62 ? STYLE.buttoned : STYLE.plain;
     }
-    const sleeve = !warm ? 1 : random() < 0.8 ? between(0.36, 0.5) : 1;
+    // warm: straps and vests, short sleeves, sleeves rolled to the elbow, a few long ones
+    const arm = random();
+    const sleeve = !warm ? 1 : arm < (woman ? 0.5 : 0.16) ? between(0.1, 0.17) : arm < 0.78 ? between(0.36, 0.5) : arm < 0.93 ? between(0.54, 0.66) : 1;
     let wear = 0;
     if (covered) wear |= WEAR.hood;
     else {
@@ -348,12 +356,13 @@ export function dressPeople(people: readonly Person[], o: CastOptions): Float32A
     const tone = Math.floor(random() * SKIN.length);
     const beard = !woman && random() < 0.38 ? between(0.45, 1) : 0;
     paint(coat, hem);
-    paint(pick(warm ? LIGHT_TROUSERS : TROUSERS.concat(mild ? LIGHT_TROUSERS : [])), dress ? 0.1 : shorts ? between(0.5, 0.58) : 1);
+    paint(pick(o.trousers ? o.trousers : warm ? LIGHT_TROUSERS : TROUSERS.concat(mild ? LIGHT_TROUSERS : [])), dress ? 0.1 : shorts ? between(0.5, 0.58) : 1);
     paint(covered ? (winter ? coat : pick(VEIL)) : pick(KNIT), wear);
     paint(SKIN[tone]!, woman ? between(0.75, 1) : beard ? -beard : between(0, 0.2), 0.05);
     paint(pick(KNIT), style);
     paint(pick(tone > 2 ? HAIR.slice(0, 4) : HAIR), sleeve);
-    paint(pick(warm ? SNEAKER : SHOE), random() * random());
+    const bare = warm && random() < (o.barefoot ?? 0);
+    paint(bare ? SKIN[tone]! : pick(warm ? SNEAKER : SHOE), random() * random(), bare ? 0.03 : 0.12);
     // gloves in winter; otherwise what is worn under an open coat
     paint(winter ? (random() < 0.5 ? 0x1b1b1e : pick(KNIT)) : pick(INNER), p.packed);
   }
