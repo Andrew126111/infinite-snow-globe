@@ -60,7 +60,7 @@ export class Throng {
       // thickest at the water, then the open sand, some on the promenade and the avenue
       const q = u < 0.42 ? 46 + random() * 30 : u < 0.88 ? 10 + random() * 40 : -30 + random() * 36;
       const z = q + bend(x), d = awayFromWay(x, z);
-      if (d < 7 || (full ? random() > Math.exp((10 - d) / 24) : Math.hypot(Math.max(0, -34 - x, x - 66), Math.max(0, 14 - z)) < 24) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
+      if (d < 11.5 || (full ? random() > Math.exp((14 - d) / 24) : Math.hypot(Math.max(0, -34 - x, x - 66), Math.max(0, 14 - z)) < 24) || (x > 20 && x < 100 && q < 12 && q > -9)) continue;
       const g = groundAt(x, z);
       place.set([x, g, z, (random() - 0.5) * 1.7 + (random() < 0.1 ? 3 : 0)], n++ * 4);
     }

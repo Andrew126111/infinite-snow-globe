@@ -61,13 +61,13 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     // a hundred thousand feet have been here
     const steps = noise(p.xz.div(4.1)).rg.sub(0.5).add(noise(p.xz.div(1.35)).rg.sub(0.5).mul(0.7));
     const wet = smoothstep(space.edge.sub(13), space.edge.sub(4), q.add(noise(p.xz.div(19)).r.sub(0.5).mul(5))).max(smoothstep(53, 58, q)).toVar();
-    const film = wet.mul(smoothstep(0.38, 0.6, noise(p.xz.div(vec2(17, 8))).r.mul(0.6).add(noise(p.xz.div(4.7)).g.mul(0.3)).add(smoothstep(-9, 0, q.sub(space.edge)).mul(0.25)))).toVar();
+    const film = wet.mul(smoothstep(0.38, 0.6, noise(p.xz.div(vec2(17, 8))).r.mul(0.6).add(noise(p.xz.div(4.7)).g.mul(0.3)).add(smoothstep(-9, 0, q.sub(space.edge)).mul(0.25)).add(space.rise.mul(0.2)))).toVar();
     const near = exp(away.div(-45));
     const slope = bump.mul(0.8).add(steps.mul(0.95)).mul(wet.mul(0.9).oneMinus()).mul(near.mul(0.8).add(0.2)).add(noise(p.xz.div(2.3).add(space.time.mul(0.01))).rg.sub(0.5).mul(0.05).mul(wet)).toVar();
     const n = normalize(vec3(slope.x, 1, slope.y));
     const grain = texture(sand.map, p.xz.div(1.7)).rgb;
     const dry = grain.dot(vec3(0.33)).mul(0.9).add(0.42).mul(vec3(0.78, 0.7, 0.56)).mul(noise(p.xz.div(27)).r.mul(0.35).add(0.8)).mul(steps.x.mul(0.35).add(1));
-    const f = pow(clamp(dot(v, n).add(1), 0, 1), 4).mul(0.8).add(0.045);
+    const f = pow(clamp(dot(v, n).add(1), 0, 1), 3).mul(0.8).add(0.09);
     const r = reflect(v, n);
     const seen = Fn(() => space.mirror(p, vec3(r.x, abs(r.y).add(0.01), r.z), mix(float(4), float(2), film).add(away.div(60)).min(5.5), float(75)))();
     // further along the bay the people are only a pale grain on the sand

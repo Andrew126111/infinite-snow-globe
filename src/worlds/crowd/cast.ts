@@ -349,7 +349,7 @@ export function dressPeople(people: readonly Person[], o: CastOptions): Float32A
     if (hat) wear |= WEAR.hat | (winter && random() < 0.45 ? WEAR.pom : 0);
     if (!covered && !warm && random() < (winter ? 0.62 : 0.24)) wear |= WEAR.scarf;
     else if (!covered && !warm && style !== STYLE.robe) wear |= WEAR.collar;
-    if (random() < 0.09 || p.resting.includes('strap')) wear |= WEAR.bag;
+    if (random() < (warm ? 0.015 : 0.09) || p.resting.includes('strap')) wear |= WEAR.bag;
     if (p.holds === 'phone') wear |= WEAR.phone;
     if (p.holds === 'sparkler') wear |= WEAR.stick;
     const coat = pick(o.colours ?? (style === STYLE.robe ? ROBE : winter ? WINTER : mild ? MILD : WARM));

@@ -206,7 +206,7 @@ export class RioSpace {
           const near = aside.mul(aside).mul(1.6).add(above.mul(above).mul(0.16)).mul(spread).negate().toVar();
           sum.addAssign(this.fireworks.lightColour.element(i).rgb.mul(exp(near).add(exp(near.mul(0.12)).mul(0.12))).div(d2.add(at.w)));
         }
-        c.addAssign(sum.mul(this.fireworks.lightPower).mul(this.fireworks.fade).mul(3).min(3));
+        c.addAssign(sum.mul(this.fireworks.lightPower).mul(this.fireworks.fade).mul(7).min(3));
       });
       return c;
     })();
