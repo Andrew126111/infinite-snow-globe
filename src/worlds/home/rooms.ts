@@ -404,6 +404,7 @@ export async function rooms(space: HomeSpace, scope: AssetScope, set: Rooms, glo
   chair(k, X - 0.5, G, Z - 0.72, 0.25, WALNUT);
   chair(k, X + 0.42, G, Z + 0.72, Math.PI + 0.2, WALNUT);
   chair(k, X - 0.42, G, Z + 0.75, Math.PI - 0.35, WALNUT);
+  cushion(k, X - 0.43, G + 0.515, Z + 0.76, 0.4, 0xb8683c, [-Math.PI / 2, 0, 0.35]);
   chair(k, X - 1.2, G, Z + 0.1, Math.PI / 2 + 0.3, WALNUT);
   k.sheet({ c: 0x3e5a68, rough: 1, kind: 'knit' }, 16, 24, (u, v) => { const a = v * 2 - 1; return [X + 0.42 + (u - 0.5) * 0.36, G + 0.95 - Math.abs(a) * 0.4 + 0.01 * Math.sin(u * 20), Z + 0.96 + a * 0.05 + 0.012 * Math.sin(u * 14 + v * 4)]; });
   await breathe();

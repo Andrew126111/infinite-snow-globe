@@ -71,9 +71,9 @@ export class HomeWorld implements World {
     { t: 0.385, pos: [-11.75, LOW, -0.4], look: [-12.1, 1.15, 2.4], fov: 60 },
     { t: 0.425, pos: [-12, LOW, 0.4], look: [-10.5, 1.2, 2.6], fov: 60 },
     { t: 0.465, pos: [-13, LOW, 0.95], look: [-16.4, 1.35, 1.6], fov: 60 },
-    { t: 0.505, pos: [-14.6, LOW, 0.75], look: [-16.7, 1.3, 1.7], fov: 60 },
-    { t: 0.54, pos: [-16.2, LOW, 0.25], look: [-18.4, 1.9, 1.7], fov: 60 },
-    { t: 0.565, pos: [-17.35, LOW, -0.55], look: [-17.9, 1.9, -3], fov: 60 },
+    { t: 0.505, pos: [-14.6, LOW, 0.6], look: [-16.7, 1.3, 1.7], fov: 60 },
+    { t: 0.54, pos: [-16.2, LOW, 0], look: [-18.4, 1.9, 1.7], fov: 60 },
+    { t: 0.565, pos: [-17.35, LOW, -0.7], look: [-17.9, 1.9, -3], fov: 60 },
     { t: 0.59, pos: [-17.75, LOW, -2.1], look: [-16.4, 2.1, -3.6], fov: 60 },
     { t: 0.608, pos: [-17.45, LOW + 0.05, -3.35], look: [-15.2, 2.7, -3.75], fov: 60 },
     { t: 0.64, pos: [-15.6, 3.42, -3.4], look: [-13.9, 4.2, -3.8], fov: 60 },
@@ -161,7 +161,7 @@ export class HomeWorld implements World {
     this.downstairs = group;
     this.living = living;
     this.upstairs = await upstairs(space, scope, set, small, ctx.breathe);
-    this.family = await Family.create(space, set, level, ctx.breathe);
+    this.family = await Family.create(space, set, ctx.breathe);
     this.downstairs.add(this.family.group);
     await ctx.breathe();
     const fairy = small.build(this.glow.mul(space.fairy.mul(0.85).add(0.15)));
@@ -447,7 +447,6 @@ export class HomeWorld implements World {
     this.signs?.dispose();
     this.fireworks.dispose();
     for (const c of this.crowds) c.dispose();
-    this.family.dispose();
     this.floor.picture.dispose();
     for (const { lamp } of this.bright) lamp.dispose();
     disposeTree(this.scene);
