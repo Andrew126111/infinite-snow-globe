@@ -90,7 +90,7 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
     const o = fract(cell).sub(vec2(own.mul(0.6).add(0.2), fract(own.mul(17)).mul(0.6).add(0.2)));
     const fallen = smoothstep(0.07, 0.05, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y)).mul(fract(own.mul(29)).mul(0.9).add(0.75))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.24).add(0.03))).mul(exp(away.div(-26)));
-    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)).max(lines.mul(0.3))).mul(print.mul(-0.5).add(1));
+    const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)).max(lines.mul(0.3))).mul(print.mul(-0.34).add(1));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }
   await breathe();
@@ -465,7 +465,7 @@ export class Small {
         flames.push(x, y + tall + 0.02, z, near);
       }
       bouquet(m, cx, groundAt(cx, cz) + 0.02, cz, r * 0.62, r * 0.55, 9, 100 + i);
-      pools.push(cx, groundAt(cx, cz) + 0.03, cz, near);
+      pools.push(cx, groundAt(cx, cz) + 0.035, cz, (groundAt(cx, cz + 1) - groundAt(cx, cz - 1)) / 2);
     }
     // people on their knees beside the circles, on the side away from your lane
     let k = 0;
@@ -533,7 +533,7 @@ export class Small {
     g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(list), 4));
     const a = attribute('at', 'vec4');
     const m = new THREE.MeshBasicNodeMaterial({ ...GLOW });
-    m.positionNode = positionGeometry.add(a.xyz);
+    m.positionNode = positionGeometry.add(a.xyz).add(vec3(0, positionGeometry.z.mul(a.w), 0)); // lies on the slope
     m.colorNode = Fn(() => {
       const d = length(uv().sub(0.5)).mul(2);
       return vec4(vec3(1, 0.47, 0.16).mul(exp(d.mul(d).mul(-9)).mul(0.34)).mul(smoothstep(1, 0.7, d)), 1);
