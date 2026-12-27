@@ -106,7 +106,7 @@ export function walks(count: number): Walk[] {
   const mouth: readonly (readonly [number, number])[] = [[-96.4, 24.4], [-105.6, 24.7], [-114.8, 25.2]];
   const out: Walk[] = [];
   for (let guard = 0; out.length < count && guard < 900; guard++) {
-    const k = [0, 1, 2, 0, 3, 1, 2, 0, 3, 1][out.length % 10]!;
+    const k = [0, 3, 2, 0, 3, 1, 0, 3, 2, 0][out.length % 10]!;
     const pool = pools[k]!;
     const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
     if (a === b) continue;
@@ -144,7 +144,7 @@ export function strolls(count: number): Walk[] {
     const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
     if (Math.hypot(a.x - b.x, a.z - b.z) < 12) continue;
     // the quay is ten metres wide here; most keep to the side of the water
-    const lane = 5.2 + random() * 3.5;
+    const lane = 5.9 + random() * 2.8;
     const at = (h: (typeof HOUSES)[number], o: number): readonly [number, number] => [h.x + Math.sin(h.turn) * o, h.z + Math.cos(h.turn) * o];
     const points = [at(a, -1.6), at(a, lane), at(b, lane), at(b, -1.6)];
     const length = points.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - points[i]![0], p[1] - points[i]![1]), 0);
@@ -239,8 +239,11 @@ export class Walkers {
       const [dx, dz] = [at.x - eye.x, at.z - eye.z];
       const d = Math.hypot(dx, dz);
       let { x, z } = at;
-      if (d < this.room && d > 0.01) {
-        const [nx, nz] = [eye.x + (dx / d) * this.room, eye.z + (dz / d) * this.room];
+      const wide = this.room * 2.6;
+      if (d < wide && d > 0.01) {
+        // everybody gives way a little, so that they do not all end up on one circle
+        const away = this.room + d * (1 - this.room / wide);
+        const [nx, nz] = [eye.x + (dx / d) * away, eye.z + (dz / d) * away];
         if (onLand(nx, nz)) [x, z] = [nx, nz];
       }
       const bridge = z > 22.4 && z < 27.4 && x < MOUTH.a[0] && x > MOUTH.b[0];

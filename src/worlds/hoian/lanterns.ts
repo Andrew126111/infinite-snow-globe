@@ -87,7 +87,7 @@ export const OLD_POLES: readonly (readonly [number, number])[] = [[-100.2, 17], 
 /** Through the silk comes mostly the bulb's own warm light. */
 const warm = (color: number): number => new THREE.Color(color).lerp(new THREE.Color(0xffc27a), 0.62).getHex();
 /** What all these lamps throw on the street. */
-export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.75 * o.size * (o.era === 1 ? 1 : 2.7), now: o.era !== 2, old: o.era !== 1 }));
+export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.5 * o.size * (o.era === 1 ? 1 : 4), now: o.era !== 2, old: o.era !== 1 }));
 
 function body(shape: number, fine: boolean): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], st: number[] = [], bit: number[] = [], index: number[] = [];
@@ -133,7 +133,7 @@ export class Lanterns {
     const c = new THREE.Color();
     const cells = new Map<string, Lantern[]>();
     for (const l of all) {
-      const key = `${l.shape} ${Math.floor(l.x / 56)} ${Math.floor(l.z / 56)}`;
+      const key = `${l.shape} ${Math.floor(l.x / 76)} ${Math.floor(l.z / 76)}`;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key)!.push(l);
     }
@@ -268,7 +268,7 @@ export class Lanterns {
     this.halos.visible = !inWater;
     for (const o of this.cells) {
       const there = then ? !o.now : !o.old;
-      const close = !inWater && whole && o.sphere.center.distanceTo(eye) < o.sphere.radius + 16;
+      const close = !inWater && whole && o.sphere.center.distanceTo(eye) < o.sphere.radius + 8;
       o.near.visible = there && close;
       o.far.visible = there && !close;
       o.near.frustumCulled = o.far.frustumCulled = whole;

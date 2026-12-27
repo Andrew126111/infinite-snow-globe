@@ -296,13 +296,13 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
     await breathe();
   }
   // bicycles leant together, baskets of lanterns, tables in the middle distance
-  for (const [x, z, k] of [[-43.2, 54.2, 0], [-66.8, 41.4, 1], [-75.6, 36.8, 0], [-84.8, 32.2, 1], [-31.2, 60.2, 1], [-2.5, 71, 0], [8, 77.6, 1], [-14, 66, 1]] as const) {
+  for (const [x, z, k] of [[-40.4, 54.5, 0], [-62.6, 43.0, 1], [-74.1, 37.0, 0], [-83.0, 32.5, 1], [-2.5, 71, 0], [8, 77.6, 1], [-14, 66, 1]] as const) {
     if (k === 0) for (let i = 0; i < 4; i++) bicycle(s, x + i * 0.42, z + i * 0.2, 2.05 + (random() - 0.5) * 0.12);
     else {
       table(s, x, z, 0.5 + random(), Math.round(x * 3 + 900));
       s.at(x + 1.5, QUAY, z + 0.7);
       s.turned({ color: 0x9a7a48, kind: KIND.cloth, era: 1 }, [[0.24, 0], [0.36, 0.2], [0.38, 0.34], [0, 0.26]], 0, 0, 0, 14);
-      for (let i = 0; i < 6; i++) s.turned({ color: SILKS[(i * 3 + 1) % 8]!, kind: KIND.silk, glow: 1.3, era: 1 }, [[0.03, 0], [0.11, 0.05], [0.12, 0.13], [0.03, 0.2]], Math.cos(i * 1.05) * 0.2, 0.3 + (i % 2) * 0.08, Math.sin(i * 1.05) * 0.2, 9);
+      for (let i = 0; i < 6; i++) s.turned({ color: SILKS[(i * 3 + 1) % 8]!, kind: KIND.silk, glow: 0.8, era: 1 }, [[0.03, 0], [0.11, 0.05], [0.12, 0.13], [0.03, 0.2]], Math.cos(i * 1.05) * 0.2, 0.3 + (i % 2) * 0.08, Math.sin(i * 1.05) * 0.2, 9);
     }
     await breathe();
   }

@@ -92,7 +92,7 @@ export class HoiAnWorld implements World {
     const { parts } = this;
     const material = space.town();
     const finish = async (s: Shape, name: string): Promise<void> => {
-      for (const g of await s.pieces(62, breathe)) {
+      for (const g of await s.pieces(84, breathe)) {
         const mesh = new THREE.Mesh(g, material);
         mesh.name = name;
         parts.push(mesh);
@@ -120,9 +120,9 @@ export class HoiAnWorld implements World {
     await finish(s, 'quay');
     this.boats = await Boats.create(space, breathe);
     await breathe();
-    this.old = await Walkers.create(space, walks(low ? 36 : 100), 2, 4.4, breathe);
+    this.old = await Walkers.create(space, walks(low ? 36 : 100), 2, 3.4, breathe);
     await breathe();
-    this.strollers = await Walkers.create(space, strolls(low ? 16 : 42), 1, 3, breathe);
+    this.strollers = await Walkers.create(space, strolls(low ? 16 : 42), 1, 4, breathe);
     await breathe();
     this.lanterns = new Lanterns(space, lanterns);
     await breathe();
@@ -202,7 +202,7 @@ export class HoiAnWorld implements World {
         strip([-91.4, 19], [-90.6, -8], 3.4, 4.6, 1.4, [-104, 30]), { centre: [-105, -12], size: [14, 2], facing: [-104, 30], weight: 1.6 }, { centre: [-119, 24.6], size: [9, 5], facing: river, weight: 2.2 },
       ] } },
       // An Hoi on the other side
-      { from: 0.02, to: 0.6, wet: 0.04, below: 0.3, o: { seed: 73, count: 220, phones: 0.25, areas: [
+      { from: 0.02, to: 0.3, wet: 2, below: 2, o: { seed: 73, count: 220, phones: 0.25, areas: [
         strip([-159, 75.4], [-92, 95.4], 5, 5.4, 1, [-104, 30]), strip([-88, 97], [-70, 104.4], 5, 5, 1, [-80, 40]), strip([-54, 104], [-12, 116.6], 5, 5.4, 1, [-40, 60]), strip([-11, 117], [58, 142.4], 5, 5, 0.5, [0, 70]),
       ] } },
     ];
