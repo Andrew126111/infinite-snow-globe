@@ -131,6 +131,7 @@ export class Lanterns {
     this.spots = all.map((l) => new THREE.Vector3(l.x, l.y - 0.38 * l.size, l.z));
     const material = this.material();
     const c = new THREE.Color();
+    const bodies = new Map<string, THREE.BufferGeometry>();
     const cells = new Map<string, Lantern[]>();
     for (const l of all) {
       const key = `${l.shape} ${Math.floor(l.x / 76)} ${Math.floor(l.z / 76)}`;
@@ -149,7 +150,13 @@ export class Lanterns {
       const sphere = box.getBoundingSphere(new THREE.Sphere());
       sphere.radius += 1.2;
       const make = (fine: boolean): THREE.Mesh => {
-        const g = body(mine[0]!.shape, fine);
+        // one body for all cells of a shape
+        const kind = `${mine[0]!.shape} ${fine}`;
+        const one = bodies.get(kind) ?? body(mine[0]!.shape, fine);
+        bodies.set(kind, one);
+        const g = new THREE.BufferGeometry();
+        for (const name of Object.keys(one.attributes)) g.setAttribute(name, one.attributes[name]!);
+        g.setIndex(one.index);
         g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 4));
         g.setAttribute('hue', new THREE.InstancedBufferAttribute(hue, 4));
         g.boundingSphere = sphere;

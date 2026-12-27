@@ -200,13 +200,16 @@ export class Walkers {
   static async create(space: HoiAnSpace, all: Walk[], era: 1 | 2, room: number, breathe: () => Promise<void>): Promise<Walkers> {
     const s = new Shape();
     const who: number[] = [];
+    await breathe();
     for (const [i, w] of all.entries()) {
       person(s.at(), w.dress, 40 + i, false, era);
       while (who.length < s.points) who.push(i);
       await breathe();
     }
     const g = await s.geometry(breathe);
+    await breathe();
     g.setAttribute('who', new THREE.BufferAttribute(new Float32Array(who), 1));
+    await breathe();
     return new Walkers(space, all, g, room);
   }
   private constructor(space: HoiAnSpace, all: Walk[], g: THREE.BufferGeometry, private readonly room: number) {

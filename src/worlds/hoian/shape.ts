@@ -164,7 +164,10 @@ export class Shape {
       g.setAttribute(name, new THREE.BufferAttribute(all, n));
     }
     const index = new Uint32Array(this.index.length);
-    for (let i = 0; i < index.length; i++) index[i] = this.index[i]!;
+    for (let i = 0; i < index.length; i++) {
+      index[i] = this.index[i]!;
+      if (i % 90000 === 89999) await breathe();
+    }
     g.setIndex(new THREE.BufferAttribute(index, 1));
     return g;
   }
