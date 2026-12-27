@@ -33,7 +33,7 @@ export const penAt = (side: number, z: number, margin = 0): boolean => SECTIONS.
 /** Nobody parks inside a pen or on the square. */
 export const parkingAllowed = (side: number, z: number): boolean => !penAt(side, z, 2.6) && !(z < SQUARE.from + 3 && z > SQUARE.to - 12);
 
-/** Height of the snow, metres. The same formula as `snowHeight` in ground.ts, which runs on the graphics chip. */
+/** Height of the snow, metres, without ruts and footprints. The ground mesh uses it too, see `surfaceAt` in ground.ts. */
 export function groundAt(x: number, z: number): number {
   const ax = Math.abs(x);
   const lump = noiseAt(x * 0.043, z * 0.043)[0];

@@ -9,6 +9,7 @@ import type { StreetPlan } from './street/buildings';
 import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
 import { Moonlight, patchFor } from './street/moonlight';
+import { Buried } from './street/stretches';
 import { AirParticles, blizzard, clutter, ironwork, lamps, skyDome, steamVents } from './street/props';
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
@@ -88,6 +89,7 @@ export class CityWorld implements World {
   /** world seconds lost while time stood still */
   private lost = 0;
   private left = 60;
+  countdown: number | null = null;
   /** seconds since midnight struck, -1 before */
   private since = -1;
   private readonly space = new StreetSpace();
@@ -123,6 +125,7 @@ export class CityWorld implements World {
     this.signalPhase = iron.phase;
     scene.add(lampSets.core, things.core, iron.core, cars.core);
     this.far.add(lampSets.far, things.far, iron.far, cars.far);
+    this.buried = new Buried(...this.far.children);
     this.far.add(await bus(space));
 
     await ctx.breathe();
@@ -242,10 +245,12 @@ export class CityWorld implements World {
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 40) : 0;
     this.far.visible = p > 0.02;
     this.near.visible = p >= 1;
+    const risen = this.buried.update(p);
     this.blizzard.visible = f.storm > 0.36 && f.t < 0.9;
     this.setCulling(s.curl.value < 1e-4);
     this.plate.visible = p < 0.9;
-    this.showRoom(p < 1 || t < 0.3 || t > 0.6);
+    // from above it is 170 metres away behind a wall, and a hundred separate things
+    this.showRoom(p >= 1 && (t < 0.3 || t > 0.6));
     this.sky.visible = p > 0.01;
     this.air.mesh.visible = p > 0.3;
 
@@ -277,7 +282,7 @@ export class CityWorld implements World {
 
     this.air.update(dt, f.pose.pos);
     const bus = p >= 1 && this.tramZ < STREET.zNear ? [this.tramZ] : [];
-    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), bus, `${this.far.visible} ${this.near.visible} ${this.roomShown} ${fold > 0 ? f.time : ''}`);
+    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), bus, `${this.far.visible} ${this.near.visible} ${risen} ${this.roomShown} ${fold > 0 ? f.time : ''}`);
     // a shadow that still has to be drawn needs the houses that throw it
     this.showStreet(p < 1 || windowInView(f.pose) || this.moonlight.due);
     this.room.lamp.intensity = 3.9 * (1 + 0.025 * Math.sin(f.time * 13.1) * Math.sin(f.time * 3.7));
@@ -290,9 +295,9 @@ export class CityWorld implements World {
     this.lights.update(left, ballDrop(t), f.calm);
     if (inside && left !== this.left && this.left - left === 1) {
       if (left === 0) this.cue?.('midnight', this.lights.ballAt, 1);
-      else if (left <= 10) this.cue?.('count', this.lights.ballAt, 0.4 + (10 - left) * 0.06);
     }
     this.left = left;
+    this.countdown = inside ? left : null;
     // they get louder with every number; at midnight the wave starts just ahead of you
     if (left === 0 && this.since < 0) this.people.cheerFrom(f.pose.pos.z - 14);
     const cheer = left === 0 ? 0.35 + 0.65 * Math.exp(-Math.max(this.since, 0) / 9) : inside && left <= 10 ? 0.1 + (10 - left) * 0.03 : 0;
@@ -380,6 +385,7 @@ export class CityWorld implements World {
   }
 
   private moonlight!: Moonlight;
+  private buried!: Buried;
   /** everything that is not the room */
   private readonly street: THREE.Object3D[] = [];
   private streetShown = true;

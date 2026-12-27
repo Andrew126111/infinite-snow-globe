@@ -10,6 +10,7 @@ import type { StreetPlan } from './street/buildings';
 import { buildGround } from './street/ground';
 import { buildHouses } from './street/houses';
 import { Moonlight, patchFor } from './street/moonlight';
+import { Buried } from './street/stretches';
 import { AirParticles, clutter, ironwork, lamps, skyDome, tram } from './street/props';
 import { Signs } from './street/sign';
 import { DISC, STREET, StreetSpace } from './street/space';
@@ -84,7 +85,9 @@ export class DrownedWorld implements World {
     await ctx.breathe();
     scene.add(lampSets.core, things.core, iron.core, kelp(space, false, 150));
     await ctx.breathe();
-    this.far.add(lampSets.far, things.far, iron.far, await tram(space, true));
+    this.far.add(lampSets.far, things.far, iron.far);
+    this.buried = new Buried(...this.far.children);
+    this.far.add(await tram(space, true));
     await ctx.breathe();
     this.far.add(kelp(space, true, 420));
     await ctx.breathe();
@@ -158,13 +161,14 @@ export class DrownedWorld implements World {
     s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(this.dome.centre) - 40) : 0;
     this.far.visible = p > 0.02;
     this.near.visible = p >= 1;
+    const risen = this.buried.update(p);
     this.plate.visible = p < 0.9;
     this.sky.visible = p > 0.01;
     this.air.mesh.visible = p > 0.3;
     this.touch.update(f.simDt, f.calm);
     this.signs?.update(f.simDt, p >= 1 ? f.pose.pos : null);
     this.air.update(f.simDt, f.pose.pos);
-    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), p >= 1 && this.whale.group.visible ? [this.whale.centre.z] : [], `${this.far.visible} ${this.near.visible}`);
+    this.moonlight.follow(patchFor(f.pose.pos.z, p >= 1), p >= 1 && this.whale.group.visible ? [this.whale.centre.z] : [], `${this.far.visible} ${this.near.visible} ${risen}`);
     if (p < 1) return;
     this.shoal.update(f.simDt, f.pose.pos);
     this.bubbles.update(f.simDt);
@@ -178,6 +182,7 @@ export class DrownedWorld implements World {
   }
 
   private moonlight!: Moonlight;
+  private buried!: Buried;
 
   /** Is the pointer on something round, given its centre and size in metres? */
   private over(t: Tap, at: THREE.Vector3, size: number): boolean {

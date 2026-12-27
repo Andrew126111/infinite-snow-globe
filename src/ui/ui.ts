@@ -1,5 +1,7 @@
 import { CONFIG } from '../config';
-import { cleanText, encodeCard, type GlobeCard, SHARE_WORLDS, type ShareWorld } from '../share/link';
+import { PLACES } from '../places';
+import { type Child, el } from './el';
+import { cleanText, encodeCard, type GlobeCard, SHARE_WORLDS } from '../share/link';
 
 export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high';
@@ -30,16 +32,6 @@ export function saveSettings(s: Settings): void {
   }
 }
 
-type Child = Node | string;
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string | boolean> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (typeof v === 'boolean') e.toggleAttribute(k, v);
-    else e.setAttribute(k, v);
-  }
-  e.append(...children); // strings become text nodes, never markup
-  return e;
-}
 function icon(path: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const s = document.createElementNS(ns, 'svg');
@@ -56,15 +48,8 @@ const ICONS = {
   globe: 'M12 3.5a7 7 0 0 1 4.6 12.3H7.4A7 7 0 0 1 12 3.5zM6.6 16h10.8l1.4 4.5H5.2z',
   settings: 'M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9M15 5.5v4M9 14.5v4',
 };
-const WORLD_NAMES: Record<ShareWorld, [string, string]> = {
-  city: ['Snow city', 'Two in the morning, still snowing'],
-  drowned: ['Drowned city', 'The same streets, under the sea'],
-  egypt: ['Giza', 'Midnight beside the pyramids'],
-  chongqing: ['Chongqing', 'Midnight under the river'],
-  kingston: ['Kingston at midnight', 'New Year on a snowy campus'],
-  tokyo: ['Asakusa', 'The first temple bell of the year'],
-  home: ['Home', 'A quiet street, a little after midnight'],
-};
+/** Older links may lead to a world that is no longer on the route. */
+const CHOICES = SHARE_WORLDS.filter((w) => PLACES[w]);
 
 export interface UiEvents {
   mute(muted: boolean): void;
@@ -78,6 +63,7 @@ export class Ui {
   private readonly hint = el('p', { class: 'hint', role: 'status' });
   private readonly bar: HTMLElement;
   private readonly soundButton: HTMLButtonElement;
+  private readonly makerDialog: HTMLDialogElement;
   private hintTimer = 0;
   private barTimer = 0;
 
@@ -88,20 +74,31 @@ export class Ui {
       return b;
     };
     this.soundButton = button('Sound', ICONS.sound, () => this.setMuted(!this.settings.muted));
-    const maker = this.maker();
+    const maker = (this.makerDialog = this.maker());
     const options = this.options(calmNow);
     this.bar = el('div', { class: 'bar' }, button('Make your own globe', ICONS.globe, () => maker.showModal()), button('Settings', ICONS.settings, () => options.showModal()), this.soundButton);
     root.append(this.hint, this.bar, maker, options);
     this.showSound();
     const wake = (): void => {
-      this.bar.classList.add('awake');
+      root.classList.add('awake');
       clearTimeout(this.barTimer);
-      this.barTimer = window.setTimeout(() => this.bar.classList.remove('awake'), 3200);
+      this.barTimer = window.setTimeout(() => root.classList.remove('awake'), 3200);
     };
     window.addEventListener('pointermove', wake);
     window.addEventListener('pointerdown', wake);
     window.addEventListener('keydown', wake);
     wake();
+  }
+
+  /** Opens the globe maker with a place, and maybe some words, already filled in. */
+  make(world: string, words: string): void {
+    const d = this.makerDialog;
+    const pick = d.querySelector<HTMLInputElement>(`input[name="world"][value="${world}"]`);
+    if (pick) pick.checked = true;
+    const message = d.querySelector('textarea');
+    if (message && words) message.value = words;
+    d.querySelector('form')?.dispatchEvent(new Event('input'));
+    d.showModal();
   }
 
   /** Shows a line at the bottom for a while. */
@@ -144,7 +141,7 @@ export class Ui {
     const name = el('input', { id: 'g-name', maxlength: String(maxName), autocomplete: 'off', placeholder: 'Mia' });
     const message = el('textarea', { id: 'g-message', rows: '2', maxlength: String(maxMessage), placeholder: 'Meet me where the lamps go out' });
     const count = el('span', { class: 'count' }, `0 / ${maxMessage}`);
-    const worlds = el('fieldset', {}, el('legend', {}, 'The world inside'), ...SHARE_WORLDS.map((w, i) => el('label', { class: 'world' }, el('input', { type: 'radio', name: 'world', value: w, checked: i === 0 }), el('span', {}, el('b', {}, WORLD_NAMES[w][0]), el('small', {}, WORLD_NAMES[w][1])))));
+    const worlds = el('fieldset', {}, el('legend', {}, 'The world inside'), ...CHOICES.map((w, i) => el('label', { class: 'world' }, el('input', { type: 'radio', name: 'world', value: w, checked: i === 0 }), el('span', {}, el('b', {}, PLACES[w]!.name), el('small', {}, `${PLACES[w]!.spot}, ${PLACES[w]!.country}`)))));
     const link = el('input', { id: 'g-link', readonly: true, 'aria-label': 'Link to your globe' });
     const copy = el('button', { type: 'button' }, 'Copy link');
     const open = el('button', { type: 'button', class: 'main' }, 'Look inside');

@@ -1,24 +1,16 @@
 import * as THREE from 'three/webgpu';
 import { breathe } from '../../core/slices';
 import { type AssetScope } from '../../materials/assets';
-import { noise } from '../../materials/noise';
-import { type N, Discard, Fn, abs, cameraPosition, cos, float, floor, fract, hash, length, max, mix, normalMap, positionWorld, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
+import { smoothstep as smooth } from '../../core/math';
+import { noise, noiseAt } from '../../materials/noise';
+import { groundAt } from '../newyork/kerbside';
+import { type N, Discard, Fn, If, abs, cameraPosition, cos, float, floor, fract, hash, length, max, mix, normalMap, positionWorld, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
 import { CROSSING } from './buildings';
 import { DISC, STREET, type StreetSpace } from './space';
 
 
-/** Snow depth from the outside of the kerb to the middle of the road, in metres above the asphalt. */
-function snowHeight(p: N): N {
-  const ax = abs(p.x);
-  const lump = noise(p.xz.mul(0.043)).r;
-  const fine = noise(p.xz.mul(0.21)).g;
-  // the plough pushed a bank against the kerb
-  const bank = smoothstep(1.0, 0.0, abs(ax.sub(4.75))).mul(lump.mul(0.75).add(0.05)).mul(0.62);
-  const walk = step(STREET.road, ax).mul(STREET.kerb);
-  const drift = smoothstep(STREET.front - 1.1, STREET.front - 0.1, ax).mul(lump.mul(0.35));
-  const cross = smoothstep(CROSSING.half, CROSSING.half - 1.4, abs(p.z.sub(CROSSING.z)));
-  return max(bank.mul(cross.oneMinus()), walk.mul(cross.oneMinus())).add(drift.mul(cross.oneMinus())).add(fine.mul(0.05));
-}
+/** Where people walked on each pavement: distance from the middle, direction, phase. */
+const WALKED = [[6.5, 1, 0], [7.35, -1, 0.35]] as const;
 
 /** Everything drawn on the road by the night: wheel tracks, tram rails, footprints, slush and puddles. */
 function groundLayers(p: N, rails: boolean): { snow: N; wet: N; rail: N; dent: N } {
@@ -35,7 +27,7 @@ function groundLayers(p: N, rails: boolean): { snow: N; wet: N; rail: N; dent: N
   const patches = smoothstep(0.42, 0.62, noise(p.xz.mul(0.026)).r.add(noise(p.xz.mul(0.13)).g.mul(0.3)).sub(0.12));
   // people walked here: alternating prints along two lines on each pavement
   let prints: N = float(0);
-  for (const [line, dir, phase] of [[6.5, 1, 0], [7.35, -1, 0.35]] as const) {
+  for (const [line, dir, phase] of WALKED) {
     const s = z.mul(dir).div(0.74).add(phase).add(sign(x).mul(0.21));
     const id = floor(s);
     const foot = id.mod(2).mul(2).sub(1);
@@ -50,6 +42,35 @@ function groundLayers(p: N, rails: boolean): { snow: N; wet: N; rail: N; dent: N
   return { snow, wet, rail, dent };
 }
 
+/** The same random number as `hash` in a shader, for whole numbers. */
+export function hashAt(seed: number): number {
+  const state = (Math.imul(seed >>> 0, 747796405) + 2891336453) >>> 0;
+  const word = Math.imul((state >>> ((state >>> 28) + 4)) ^ state, 277803737) >>> 0;
+  return (((word >>> 22) ^ word) >>> 0) / 2 ** 32;
+}
+
+/** How deep wheels and feet have pressed the snow, 0..1. The same formula as `dent` in `groundLayers`. */
+export function dentAt(x: number, z: number): number {
+  const ax = Math.abs(x);
+  const side = Math.sign(x);
+  const wander = (noiseAt(z * 0.006, 0.31)[0] - 0.5) * 1.1;
+  const wheel = Math.abs(Math.abs(x - side * 2.35 + wander) - 0.74);
+  const track = ax < STREET.road ? smooth(0.27, 0.1, wheel + (noiseAt(x * 0.32, z * 0.32)[1] - 0.5) * 0.22) * smooth(STREET.road, STREET.road - 0.5, ax) : 0;
+  let prints = 0;
+  for (const [line, dir, phase] of WALKED) {
+    const s = (z * dir) / 0.74 + phase + side * 0.21;
+    const id = Math.floor(s);
+    const foot = (id - 2 * Math.floor(id / 2)) * 2 - 1;
+    const u = (ax - line + Math.sin(z * 0.21 + phase * 9) * 0.28 - foot * 0.115) / 0.055;
+    const v = ((s - id - 0.5) * 0.74) / 0.145;
+    if (u * u + v * v < 1 && hashAt(id + 2000) >= 0.12) prints = Math.max(prints, smooth(1, 0.72, Math.hypot(u, v)));
+  }
+  return Math.max(track, prints);
+}
+
+/** Height of the ground, metres: snow, kerb, ruts and footprints. It never changes, so it is worked out once. */
+export const surfaceAt = (x: number, z: number): number => groundAt(x, z) - dentAt(x, z) * 0.07;
+
 export async function buildGround(scope: AssetScope, space: StreetSpace, drowned: boolean): Promise<THREE.Group> {
   const [asphalt, snowTex, paving] = await Promise.all([scope.textures('asphalt_02'), scope.textures(drowned ? 'coral_mud_01' : 'snow_02'), scope.textures('concrete_pavement_02')]);
   const group = new THREE.Group();
@@ -59,18 +80,20 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     const thick = space.litter.mul(smoothstep(0.32, 0.62, noise(st.mul(0.09)).r)).toVar();
     const near = smoothstep(26, 9, length(cameraPosition.sub(positionWorld))).toVar();
     const colour = vec3(under).toVar();
-    for (const [size, k] of [[0.085, 0], [0.13, 7]] as const) {
-      const q = st.div(size).add(k * 0.31).toVar();
-      const id = floor(q).toVar();
-      const seed = id.x.mod(512).mul(512).add(id.y.mod(512)).add(k * 991).toVar(); // hash() needs whole numbers above zero
-      const turn = hash(seed).mul(6.28).toVar();
-      const c = fract(q).sub(0.5).add(vec2(hash(seed.add(3)), hash(seed.add(4))).sub(0.5).mul(0.4)).toVar();
-      const r = vec2(c.x.mul(cos(turn)).sub(c.y.mul(sin(turn))), c.x.mul(sin(turn)).add(c.y.mul(cos(turn))));
-      const paper = step(abs(r.x), 0.24).mul(step(abs(r.y), 0.12)).mul(step(hash(seed.add(1)), thick)).mul(near);
-      const h = hash(seed.add(2));
-      const tone = mix(mix(vec3(0.72, 0.68, 0.6), vec3(0.62, 0.4, 0.11), step(0.42, h)), mix(vec3(0.46, 0.045, 0.04), vec3(0.06, 0.13, 0.32), step(0.86, h)), step(0.66, h));
-      colour.assign(mix(colour, tone, paper));
-    }
+    If(near.greaterThan(0), () => {
+      for (const [size, k] of [[0.085, 0], [0.13, 7]] as const) {
+        const q = st.div(size).add(k * 0.31).toVar();
+        const id = floor(q).toVar();
+        const seed = id.x.mod(512).mul(512).add(id.y.mod(512)).add(k * 991).toVar(); // hash() needs whole numbers above zero
+        const turn = hash(seed).mul(6.28).toVar();
+        const c = fract(q).sub(0.5).add(vec2(hash(seed.add(3)), hash(seed.add(4))).sub(0.5).mul(0.4)).toVar();
+        const r = vec2(c.x.mul(cos(turn)).sub(c.y.mul(sin(turn))), c.x.mul(sin(turn)).add(c.y.mul(cos(turn))));
+        const paper = step(abs(r.x), 0.24).mul(step(abs(r.y), 0.12)).mul(step(hash(seed.add(1)), thick)).mul(near);
+        const h = hash(seed.add(2));
+        const tone = mix(mix(vec3(0.72, 0.68, 0.6), vec3(0.62, 0.4, 0.11), step(0.42, h)), mix(vec3(0.46, 0.045, 0.04), vec3(0.06, 0.13, 0.32), step(0.86, h)), step(0.66, h));
+        colour.assign(mix(colour, tone, paper));
+      }
+    });
     return mix(colour, vec3(0.5, 0.36, 0.24), thick.mul(near.oneMinus()).mul(0.12));
   })();
 
@@ -102,7 +125,6 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
       albedo, rough, ao: hollow, far, relief: true,
       reflectivity: mix(float(0.04), float(0.5), layers.rail),
       extra: glitter.add(drowned ? vec3(0) : vec3(0.012, 0.017, 0.028).mul(cover)),
-      move: (q) => vec3(q.x, q.y.add(snowHeight(q).sub(layers2(q).mul(0.07))), q.z),
     });
     const colour = m.colorNode as N;
     // while this is a model in a globe the ground is a round plate
@@ -112,9 +134,6 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     })();
     return m;
   };
-  // the dent depth is needed in the vertex stage too, from the raw position there
-  const layers2 = (q: N): N => groundLayers(q, drowned).dent;
-
   const strip = async (z0: number, z1: number, mat: THREE.Material, dense: boolean): Promise<THREE.Mesh> => {
     const xs: number[] = [];
     for (let x = -60; x < -STREET.front; x += 7) xs.push(x);
@@ -128,12 +147,12 @@ export async function buildGround(scope: AssetScope, space: StreetSpace, drowned
     const idx = new Uint32Array((xs.length - 1) * rows * 6);
     let k = 0;
     for (let j = 0; j <= rows; j++) {
-      if (j % 20 === 19) await breathe();
+      if (j % 4 === 3) await breathe();
       xs.forEach((x, i) => {
         const v = j * xs.length + i;
         const z = z1 + ((z0 - z1) * j) / rows;
-        pos.set([x, 0, z], v * 3);
-        nor[v * 3 + 1] = 1;
+        pos.set([x, surfaceAt(x, z), z], v * 3);
+        nor[v * 3 + 1] = 1; // straight up: the bumps come from the normal map, slopes this coarse would shimmer
         st.set([x, -z], v * 2); // keeps tangent space pointing the right way for normal maps
         if (j < rows && i < xs.length - 1) {
           const b = v + xs.length;

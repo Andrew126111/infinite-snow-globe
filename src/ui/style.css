@@ -16,7 +16,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; ove
 #view:focus-visible { box-shadow: inset 0 0 0 2px var(--line); }
 
 #ui { position: fixed; inset: 0; pointer-events: none; font: 17px/1.45 var(--serif); color: var(--ink); -webkit-font-smoothing: antialiased; }
-.title { position: absolute; inset: 0; margin: auto; height: 1.4em; text-align: center; font-size: clamp(22px, 3.4vw, 34px); font-weight: 400; color: var(--quiet); transition: opacity 1.4s; }
+.title { position: absolute; inset: 0; margin: auto; height: 3.4em; text-align: center; font-size: clamp(22px, 3.4vw, 34px); font-weight: 400; color: var(--quiet); transition: opacity 1.4s; }
+.title small { display: block; margin-top: 0.5em; font-size: clamp(17px, 1.7vw, 21px); }
 .title.gone { opacity: 0; }
 .fail { position: absolute; inset: 0; margin: auto; width: min(30em, 86vw); height: 5em; text-align: center; }
 
@@ -25,7 +26,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #050608; ove
 
 button { font: inherit; color: inherit; cursor: pointer; }
 .bar { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); display: flex; gap: 2px; opacity: 0; transition: opacity 0.9s; }
-.bar.awake, .bar:focus-within { opacity: 1; }
+#ui.awake .bar, .bar:focus-within, #ui.awake .here, .here:focus-visible { opacity: 1; }
 .bar button { width: 44px; height: 44px; padding: 10px; background: none; border: 0; border-radius: 50%; color: var(--ink); pointer-events: auto; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.8)); transition: background 0.25s; }
 .bar button:hover { background: rgba(10, 10, 12, 0.45); }
 svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -61,6 +62,50 @@ form button.main { width: 100%; background: var(--lamp); border-color: var(--lam
 dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15.5px; }
 dt { color: var(--quiet); }
 dd { margin: 0; }
+
+
+.arrival, .greeting { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: 90vw; text-align: center; text-shadow: 0 0 22px rgba(0, 0, 0, 0.8), 0 1px 4px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 1.2s; }
+.arrival { bottom: 17vh; }
+.greeting { top: 14vh; }
+.arrival.on, .greeting.on { opacity: 1; }
+.arrival p, .greeting p { margin: 0; }
+.where { font-size: clamp(30px, 4.6vw, 58px); line-height: 1.15; }
+.spot, .say { color: rgba(246, 239, 228, 0.88); font-size: clamp(16px, 1.5vw, 20px); }
+.wish { font-size: clamp(36px, 6vw, 78px); line-height: 1.2; color: #ffe7b8; }
+.count-down { position: absolute; inset: 0; margin: auto; height: 1.2em; text-align: center; font-size: clamp(90px, 17vw, 210px); line-height: 1.2; font-variant-numeric: lining-nums; color: #fff3d8; text-shadow: 0 0 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.5); opacity: 0; }
+.count-down.on { animation: count 1.3s ease-out both; }
+@keyframes count { 0% { opacity: 0; transform: scale(1.18); } 14% { opacity: 0.95; transform: none; } 55% { opacity: 0.85; } 100% { opacity: 0; transform: scale(0.96); } }
+
+.here { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); min-height: 44px; padding: 5px 12px; text-align: left; line-height: 1.25; background: none; border: 0; border-radius: 4px; pointer-events: auto; opacity: 0; transition: opacity 0.9s, background 0.25s; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.85); }
+.here:hover { background: rgba(10, 10, 12, 0.45); }
+.here b { display: block; font-weight: 400; }
+.here span { font-size: 14.5px; color: rgba(246, 239, 228, 0.8); }
+.places { list-style: none; margin: 0; padding: 0; }
+.places li { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.places .go { flex: 1; min-height: 56px; padding: 7px 4px; text-align: left; background: none; border: 0; }
+.places .go b { display: block; font-weight: 400; }
+.places .go small { color: var(--quiet); font-size: 14.5px; }
+.places .go:hover b, .places .go[aria-current] b { color: var(--lamp); }
+.places .mini { flex: none; width: 70px; padding: 4px; background: #efe5cf; border: 0; border-radius: 2px; transform: rotate(-1.5deg); }
+.places .mini img { display: block; width: 100%; }
+
+.postcard { width: min(880px, calc(100vw - 28px)); padding: 14px; background: #f1e8d4; color: #2e221b; border: 0; border-radius: 3px; }
+.postcard[open] { display: grid; grid-template-columns: 1.25fr 1fr; }
+.postcard .front { display: block; width: 100%; height: auto; align-self: center; }
+.postcard .back { display: flex; flex-direction: column; gap: 11px; margin: 4px 6px 4px 16px; padding-left: 18px; border-left: 1px solid rgba(46, 34, 27, 0.25); font-size: 16.5px; line-height: 1.42; }
+.postcard h2 { margin: 0 40px 0 0; font-size: 23px; }
+.postcard p { margin: 0; }
+.postcard .wish-line b { display: block; font-size: 23px; font-weight: 400; color: #9c2f22; }
+.postcard .wish-line small { font-size: 14.5px; color: #5c4a3e; }
+.postcard .close { color: #2e221b; top: 6px; right: 6px; }
+.postcard textarea { margin: 0; color: #2e221b; background: rgba(255, 255, 255, 0.55); border-color: rgba(46, 34, 27, 0.35); }
+.postcard textarea::placeholder { color: rgba(46, 34, 27, 0.62); }
+.postcard .main { min-height: 44px; margin-top: auto; padding: 9px 16px; background: #9c2f22; color: #fff6e6; border: 0; border-radius: 3px; }
+@media (max-width: 720px) {
+  .postcard[open] { grid-template-columns: 1fr; }
+  .postcard .back { margin: 14px 4px 4px; padding: 0; border: 0; }
+  .postcard .close { background: #f1e8d4; border-radius: 50%; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition-duration: 0.01s !important; }

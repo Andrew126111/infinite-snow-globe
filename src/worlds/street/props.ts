@@ -11,6 +11,7 @@ import { CROSSING } from './buildings';
 import { windowGlass } from './materials';
 import { Mesher } from './mesher';
 import { STREET, type StreetSpace } from './space';
+import { stretches } from './stretches';
 import { GLOW } from '../../materials/glow';
 
 /** Scanned model placed many times, shaded with the street's own light. */
@@ -235,7 +236,7 @@ export async function ironwork(space: StreetSpace, drowned: boolean): Promise<{ 
       if (m.empty) continue;
       const mesh = new THREE.Mesh(await m.build(), mat);
       mesh.castShadow = mesh.receiveShadow = true;
-      g.add(mesh);
+      g.add(...(part === 'far' ? await stretches(mesh, 40) : [mesh]));
       await breathe();
     }
     if (!lens.empty) {
