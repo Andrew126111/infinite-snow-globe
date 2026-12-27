@@ -44,11 +44,25 @@ export function facadeMaterial(space: SquareSpace, far: boolean): THREE.Material
   const own = floor(cell.x.div(3)).add(kind.y.mul(330)).add(4000).floor();
   const [taste, open] = [hash(own), hash(own.add(7001))];
   const brand = mix(mix(vec3(1, 0.16, 0.08), vec3(1, 0.62, 0.16), step(0.25, taste)), mix(vec3(0.16, 0.5, 1), vec3(1, 0.94, 0.85), step(0.72, taste)), step(0.5, taste));
-  const things = noise(p.mul(vec2(0.34, 0.27)).add(kind.y)).r;
-  const shelf = smoothstep(0.36, 0.52, fract(up.mul(2.6).add(0.2))).mul(step(up, 0.78));
-  const goods = smoothstep(0.42, 0.6, things).mul(smoothstep(0.85, 0.5, up));
-  const daylight = mix(vec3(1, 0.78, 0.52), vec3(0.78, 0.9, 1), step(0.55, hash(own.add(31))));
-  const room = mix(daylight, brand, 0.18).mul(smoothstep(-0.1, 0.9, up).mul(0.75).add(0.16)).mul(goods.mul(-0.82).add(1)).mul(shelf.mul(-0.4).add(1)).mul(open.mul(0.55).add(0.16));
+  // shelves of small boxes in every colour, or a few figures in coats before a bright wall
+  const shelfCell = p.div(vec2(0.34, 0.46)).toVar();
+  const box2 = fract(shelfCell);
+  const tag = hash(floor(shelfCell.x).add(floor(shelfCell.y).mul(57)).add(own.mul(13)).floor()).toVar();
+  const stock = mix(mix(vec3(0.75, 0.16, 0.1), vec3(0.9, 0.66, 0.24), step(0.3, tag)), mix(vec3(0.16, 0.3, 0.55), vec3(0.85, 0.82, 0.76), step(0.75, tag)), step(0.55, tag))
+    .mul(edge(box2.x, float(0.1), float(0.05)).mul(edge(box2.y, tag.mul(0.35).add(0.55), float(0.05)).oneMinus())).mul(step(0.14, tag));
+  const blurry = smoothstep(0.25, 0.8, fwidth(shelfCell.x).max(fwidth(shelfCell.y)));
+  const shelves = mix(stock.mul(0.9).add(vec3(0.05, 0.04, 0.03)), vec3(0.34, 0.27, 0.2), blurry);
+  const row = q.x.mul(2.1).add(taste).toVar();
+  const who = hash(floor(row).add(own.mul(29)).add(100000).floor()).toVar();
+  const stand = fract(row).add(who.sub(0.5).mul(0.3));
+  const tall = up.div(who.mul(0.22).add(0.86));
+  const figure = max(smoothstep(0.03, 0, abs(stand.sub(0.5)).sub(mix(float(0.13), float(0.08), smoothstep(0.1, 0.5, tall)))).mul(step(tall, 0.5)), smoothstep(0.075, 0.05, vec2(stand.sub(0.5), tall.sub(0.57).mul(1.35)).length()));
+  const daylight = mix(vec3(1, 0.78, 0.52), vec3(0.8, 0.91, 1), step(0.55, hash(own.add(31))));
+  const showroom = mix(vec3(0.95), brand.mul(0.8).add(0.12), step(0.5, hash(own.add(77))));
+  const coat = mix(vec3(0.05), mix(brand, vec3(0.7, 0.5, 0.3), step(0.4, fract(who.mul(7.7)))), step(0.45, fract(who.mul(3.3)))).mul(0.4);
+  const dressed = mix(showroom, coat, figure.mul(step(0.35, fract(who.mul(5.1)))));
+  const ceiling = smoothstep(0.86, 0.94, up).mul(step(fract(q.x.mul(3)), 0.6)).mul(1.6);
+  const room = daylight.mul(mix(shelves, dressed, step(0.45, hash(own.add(55))))).mul(smoothstep(-0.2, 0.9, up).mul(0.7).add(0.3)).add(daylight.mul(ceiling)).mul(open.mul(0.55).add(0.22));
   const letters = smoothstep(0.48, 0.56, noise(vec2(p.x.mul(0.42), own.mul(0.137))).g).mul(smoothstep(0.1, 0.16, fract(q.x.div(3)))).mul(smoothstep(0.9, 0.84, fract(q.x.div(3))));
   const sign = mix(brand.mul(0.35), vec3(1, 0.96, 0.9), letters).mul(1.3).mul(step(0.18, open)).mul(edge(c.y, float(0.8), w.y)).mul(edge(c.y, float(0.92), w.y).oneMinus());
   // in the last second every window becomes a lamp of one long screen, and waves of colour run through them
@@ -59,10 +73,8 @@ export function facadeMaterial(space: SquareSpace, far: boolean): THREE.Material
   const glow = mix(office.mul(inside).mul(blind).mul(id.mul(0.5).add(0.35)).mul(0.62), room, is(4)).mul(on).mul(pane).add(sign.mul(is(4))).add(dream);
 
   const grain = noise(p.mul(0.13)).r.mul(0.5).add(noise(p.mul(0.031).add(kind.y)).g.mul(0.5));
-  // rain and soot run down below every sill
-  const streak = smoothstep(0.35, 0.75, noise(vec2(p.x.mul(0.6), p.y.mul(0.018))).b).mul(0.3);
   const tone = kind.w;
-  const wall = mix(vec3(0.05, 0.055, 0.065), vec3(0.42, 0.36, 0.28), tone).mul(is(1))
+  const wall = mix(vec3(0.05, 0.055, 0.065), vec3(0.34, 0.32, 0.28), tone).mul(is(1))
     .add(mix(vec3(0.08, 0.08, 0.085), vec3(0.3, 0.285, 0.26), tone).mul(is(2)))
     .add(mix(vec3(0.03, 0.036, 0.045), vec3(0.16, 0.18, 0.2), tone).mul(is(0)))
     .add(vec3(0.028, 0.03, 0.034).add(tone.mul(0.03)).mul(is(3)))
@@ -71,7 +83,7 @@ export function facadeMaterial(space: SquareSpace, far: boolean): THREE.Material
   const joint = smoothstep(0, 0.035, c.y).mul(smoothstep(0, 0.03, c.x)).mul(0.35).add(0.65);
   // glass lies deep in the stone: its frame throws a shadow from above and from the left
   const deep = is(1).add(is(2)).mul(edge(c.y, t.add(0.05), float(0.05)).oneMinus()).mul(edge(c.y, t.sub(0.02), float(0.03))).mul(0.5);
-  const dirt = mix(joint, float(0.9), far2).mul(grain.mul(0.7).add(0.62)).mul(streak.oneMinus()).mul(deep.oneMinus());
+  const dirt = mix(joint, float(0.9), far2).mul(grain.mul(0.7).add(0.62)).mul(deep.oneMinus());
   const snow = space.snowCover(roof);
   const bronze = vec3(0.018, 0.022, 0.028);
   const albedo = mix(mix(wall.mul(dirt), bronze, pane), vec3(0.62, 0.68, 0.76), snow);

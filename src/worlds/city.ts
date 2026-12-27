@@ -176,7 +176,7 @@ export class CityWorld implements World {
     this.air = new AirParticles(ctx.gpu.quality.airParticles, space, false, (p) => space.air(p).mul(0.8).add(space.fogColor.mul(2.6)));
     this.confetti = new Confetti({ low: 2200, medium: 10000, high: 18000 }[ctx.gpu.level], space, (p) => space.air(p).mul(0.75).add(space.fogColor.mul(2.2)), 42);
     this.near.add(this.confetti.mesh);
-    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.5), sstep(0.05, 0.75, d.y).mul(0.75).add(0.1)));
+    this.giant = new Giant(ctx.gpu.level === 'low' ? 22 : 36, [0.09, 0.075, 0.07], (d, c) => mix(space.fogColor.mul(1.4), c.mul(0.07), sstep(0.25, 0.85, d.y).mul(0.75)));
     scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
     await ctx.breathe();
 

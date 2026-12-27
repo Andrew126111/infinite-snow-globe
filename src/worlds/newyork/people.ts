@@ -96,6 +96,7 @@ export class People {
     return this.blocks.some(({ crowd }) => crowd.group.visible && crowd.find(t));
   }
   dispose(): void {
+    this.throng.dispose();
     for (const { crowd } of this.blocks) crowd.dispose();
   }
 }

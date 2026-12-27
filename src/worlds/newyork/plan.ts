@@ -128,14 +128,14 @@ export function groundAt(x: number, z: number): number {
 /** The pens: areas between the lane and the pavement, from one cross street to the next. */
 export interface Pen { side: -1 | 1; from: number; to: number }
 export const PENS: readonly Pen[] = ([-1, 1] as const).flatMap((side) =>
-  ([[27, 14], [12, -14], [-29, -50], [-53, -73], [-87, -108], [-111, -131], [-145, -166], [-169, -188]] as const).map(([from, to]) => ({ side, from, to })),
+  ([[27, 14], [12, -14], [-29, -50], [-53, -73], [-87, -108], [-111, -131], [-145, -166], [-169, -188], [-203, -224], [-227, -249]] as const).map(([from, to]) => ({ side, from, to })),
 );
 /** where a pen begins: at the lane, or beside the red steps */
-export const penFrom = (z: number): number => (z > STEPS.bottom - 1.5 ? STEPS.half + 1.4 : LANE + smooth((z + 12) / 12) * 1.6);
+export const penFrom = (z: number): number => (z > STEPS.bottom - 1.5 ? STEPS.half + 1.4 : z < STREETS.s43 ? TIMES.wBack / 2 + 3.4 : LANE + smooth((z + 12) / 12) * 1.6);
 /** how far the pens reach towards the houses; behind them the pavement stays free */
 export const penWidth = (z: number): number => frontAt(z) - penFrom(z) - 4.2;
 /** From here to the tower the lane is closed too: people everywhere. */
-export const CLOSED = { from: -169, to: -196 } as const;
+export const CLOSED = { from: -169, to: -201 } as const;
 
 /** The one with the red umbrella: on the pavement at 45th Street, away from everybody, between a cab and the light. */
 export const UMBRELLA = { x: -(frontAt(-77) - 1.6), z: -77.4 } as const;

@@ -13,8 +13,9 @@ const HATS = [0xc9a227, 0xb3202a, 0x2a4fa0, 0xc8ccd2, 0x7b2d8b, 0x1c1d21, 0x2630
 /** Rows of detailed people stand at the barriers; from here on simple ones fill the pens. */
 export const FRONT_ROWS = 3.1;
 
-/** Somebody seen from behind other people: coat, head, hat, two arms, perhaps a phone held up. About 100 triangles. */
-function body(): THREE.BufferGeometry {
+/** Somebody seen from behind other people: coat, head, hat, two arms, perhaps a phone held up. About 130 triangles, or 45 for far away. */
+function body(fine: boolean): THREE.BufferGeometry {
+  const n = fine ? 7 : 4;
   const parts: THREE.BufferGeometry[] = [];
   /** part: 0 coat, 1 legs, 2 skin, 3 hat, 4 left arm, 5 right arm, 6 phone */
   const add = (g: THREE.BufferGeometry, part: number, x = 0, y = 0, z = 0): void => {
@@ -24,12 +25,12 @@ function body(): THREE.BufferGeometry {
     f.setAttribute('part', new THREE.BufferAttribute(new Float32Array(f.attributes.position!.count).fill(part), 1));
     parts.push(f);
   };
-  add(new THREE.CylinderGeometry(0.17, 0.15, 0.85, 6, 1, true).scale(1, 1, 0.75), 1, 0, 0.43, 0);
-  add(new THREE.CylinderGeometry(0.2, 0.25, 0.62, 7, 1, true).scale(1, 1, 0.72), 0, 0, 1.06, 0);
-  add(new THREE.CylinderGeometry(0.075, 0.2, 0.14, 7, 1, true).scale(1, 1, 0.72), 0, 0, 1.44, 0);
-  add(new THREE.SphereGeometry(0.115, 7, 5).scale(0.88, 1.12, 1), 2, 0, 1.62, 0);
-  add(new THREE.ConeGeometry(0.115, 0.2, 7, 1, true), 3, 0, 1.79, -0.01);
-  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.055, 0.045, 0.58, 5, 1, true), s < 0 ? 4 : 5, s * 0.25, 1.1, 0.02);
+  add(new THREE.CylinderGeometry(0.17, 0.15, 0.85, fine ? 6 : 3, 1, true).scale(1, 1, 0.75), 1, 0, 0.43, 0);
+  add(new THREE.CylinderGeometry(0.2, 0.25, 0.62, n, 1, true).scale(1, 1, 0.72), 0, 0, 1.06, 0);
+  add(new THREE.CylinderGeometry(0.075, 0.2, 0.14, n, 1, true).scale(1, 1, 0.72), 0, 0, 1.44, 0);
+  add(new THREE.SphereGeometry(0.115, fine ? 7 : 4, fine ? 5 : 3).scale(0.88, 1.12, 1), 2, 0, 1.62, 0);
+  add(new THREE.ConeGeometry(0.115, 0.2, n, 1, true), 3, 0, 1.79, -0.01);
+  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.055, 0.045, 0.58, fine ? 5 : 3, 1, true), s < 0 ? 4 : 5, s * 0.25, 1.1, 0.02);
   add(new THREE.PlaneGeometry(0.075, 0.15), 6, 0.25, 0.76, 0.03);
   const indexed = parts.map((g) => {
     if (!g.index) g.setIndex(Array.from({ length: g.attributes.position!.count }, (_, i) => i));
@@ -46,7 +47,7 @@ export class Throng {
   readonly group = new THREE.Group();
   private readonly cheer = uniform(0);
   private readonly from = uniform(-60);
-  private readonly pens: { mesh: THREE.Mesh; z: number; core: boolean }[] = [];
+  private readonly pens: { mesh: THREE.Mesh; fine: THREE.BufferGeometry; coarse: THREE.BufferGeometry; z0: number; z1: number; core: boolean }[] = [];
 
   static async create(space: SquareSpace, share: number): Promise<Throng> {
     const all = new Throng();
@@ -55,7 +56,7 @@ export class Throng {
   }
 
   private async fill(space: SquareSpace, share: number): Promise<void> {
-    const shape = body();
+    const shapes = [body(true), body(false)] as const;
     await breathe();
     const mats = [this.material(space, false), this.material(space, true)];
     const random = rng(2027);
@@ -73,19 +74,24 @@ export class Throng {
           c.setHex(COATS[Math.floor(random() * COATS.length)]!);
           dress.push(c.r, c.g, c.b, random());
         }
-      const g = new THREE.InstancedBufferGeometry();
-      for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
-      g.setIndex(shape.index);
-      g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spot), 4));
-      g.setAttribute('dress', new THREE.InstancedBufferAttribute(new Float32Array(dress), 4));
-      g.instanceCount = spot.length / 4;
+      const [spots, dresses] = [new THREE.InstancedBufferAttribute(new Float32Array(spot), 4), new THREE.InstancedBufferAttribute(new Float32Array(dress), 4)];
       const mid = (area.z0 + area.z1) / 2;
       const [a, b] = [area.x0(mid), area.x1(mid)];
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((a + b) / 2, 1, mid), Math.hypot(b - a + 5, area.z1 - area.z0) / 2 + 2);
+      const people = (shape: THREE.BufferGeometry): THREE.BufferGeometry => {
+        const g = new THREE.InstancedBufferGeometry();
+        for (const [k, v] of Object.entries(shape.attributes)) g.setAttribute(k, v);
+        g.setIndex(shape.index);
+        g.setAttribute('spot', spots);
+        g.setAttribute('dress', dresses);
+        g.instanceCount = spot.length / 4;
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3((a + b) / 2, 1, mid), Math.hypot(b - a + 5, area.z1 - area.z0) / 2 + 2);
+        return g;
+      };
+      const [fine, coarse] = [people(shapes[0]), people(shapes[1])];
       const core = area.z0 > -16;
-      const mesh = new THREE.Mesh(g, mats[core ? 0 : 1]);
+      const mesh = new THREE.Mesh(coarse, mats[core ? 0 : 1]);
       this.group.add(mesh);
-      this.pens.push({ mesh, z: area.z0, core });
+      this.pens.push({ mesh, fine, coarse, z0: area.z0, z1: area.z1, core });
     };
     for (const { side, from, to } of PENS) {
       const near = (z: number): number => penFrom(z) + (from > 20 ? 0.6 : FRONT_ROWS);
@@ -95,6 +101,12 @@ export class Throng {
     }
     // the closed end of the lane, right under the tower
     stand({ z0: CLOSED.to, z1: CLOSED.from - 6.5, x0: () => -LANE, x1: () => LANE });
+    // 43rd Street is shut for good: people from wall to wall
+    for (const side of [-1, 1]) {
+      const edge = (z: number): number => frontAt(z) + 14;
+      stand({ z0: -201.5, z1: -190, x0: side > 0 ? () => LANE + 0.8 : (z) => -edge(z), x1: side > 0 ? edge : () => -LANE - 0.8 });
+      await breathe();
+    }
     // and along the houses: whoever found no place in a pen
     for (const side of [-1, 1]) for (const [a, b] of [[-28, -73], [-88, -131], [-146, -188]] as const) {
       stand({ z1: a, z0: b, x0: (z) => side * (frontAt(z) - 1.5) - 0.7, x1: (z) => side * (frontAt(z) - 1.5) + 0.7 });
@@ -150,7 +162,17 @@ export class Throng {
   /** @param eye z of the visitor, @param presence see World */
   update(eye: number, presence: number, cheer: number): void {
     this.cheer.value = cheer;
-    for (const p of this.pens) p.mesh.visible = presence >= 1 ? p.z < eye + 4 : p.core && presence < 1 ? true : presence > 0.35;
+    for (const p of this.pens) {
+      p.mesh.visible = presence >= 1 ? p.z0 < eye + 4 : p.core || presence > 0.35;
+      p.mesh.geometry = presence >= 1 && p.z1 > eye - 12 ? p.fine : p.coarse;
+    }
+  }
+  /** both shapes, also the one that is not in use */
+  dispose(): void {
+    for (const p of this.pens) {
+      p.fine.dispose();
+      p.coarse.dispose();
+    }
   }
   cheerFrom(z: number): void {
     this.from.value = z;

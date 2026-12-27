@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { float, mix, positionLocal, smoothstep, texture, uv, vec3 } from '../../core/tsl';
+import { abs, float, mix, normalView, positionLocal, smoothstep, texture, uv, vec3 } from '../../core/tsl';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { deskTop, metricBox, shadowed } from '../room/props';
@@ -27,7 +27,7 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, space: Squar
   const at0 = new THREE.PlaneGeometry(ROOF.depth, z1 - z0, 6, 10).rotateX(-Math.PI / 2).translate((edge(mid) + back) / 2 - 0.2, Y + 0.03, mid);
   const plank = texture(boards.map, space.flat.xz.div(1.7)).rgb;
   const damp = smoothstep(0.4, 0.62, noise(space.flat.xz.mul(0.11)).r);
-  const deckMaterial = space.finish(new THREE.MeshStandardNodeMaterial(), { albedo: plank.mul(vec3(0.62, 0.47, 0.35)).mul(damp.mul(-0.35).add(1)), rough: mix(float(0.5), float(0.12), damp), reflectivity: float(0.06) });
+  const deckMaterial = space.finish(new THREE.MeshStandardNodeMaterial(), { albedo: plank.mul(vec3(0.42, 0.42, 0.4)).mul(damp.mul(-0.35).add(1)), rough: mix(float(0.5), float(0.12), damp), reflectivity: float(0.06) });
   const deck = new THREE.Mesh(at0, deckMaterial);
   deck.receiveShadow = true;
   g.add(deck);
@@ -82,11 +82,14 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, space: Squar
     table.add(leg);
   }
   // two glasses, half drunk, at the far end
-  const crystal = new THREE.MeshPhysicalNodeMaterial({ color: 0xdfeaf2, roughness: 0.03, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
-  const wine = new THREE.MeshStandardNodeMaterial({ color: 0xd59a32, roughness: 0.1, transparent: true, opacity: 0.8 });
+  const crystal = new THREE.MeshStandardNodeMaterial({ color: 0x1a2024, roughness: 0.04, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  // clear in the middle, bright at the rim
+  crystal.opacityNode = mix(float(0.05), float(0.75), abs(normalView.z).oneMinus().pow(2.5));
+  crystal.emissiveNode = vec3(0.5, 0.42, 0.34).mul(abs(normalView.z).oneMinus().pow(3));
+  const wine = new THREE.MeshStandardNodeMaterial({ color: 0xd59a32, roughness: 0.1, transparent: true, opacity: 0.6 });
   wine.emissiveNode = vec3(0.42, 0.22, 0.05).mul(0.5);
   const lathe = (p: readonly (readonly [number, number])[], seg = 28): THREE.LatheGeometry => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), seg);
-  for (const [x, z] of [[-0.62, -0.2], [-0.5, -0.27]] as const) {
+  for (const [x, z] of [[-0.27, -0.3], [-0.36, -0.22]] as const) {
     const cup = new THREE.Mesh(lathe([[0.032, 0], [0.03, 0.003], [0.004, 0.008], [0.004, 0.08], [0.018, 0.1], [0.026, 0.14], [0.025, 0.215]]), crystal);
     const drink = new THREE.Mesh(lathe([[0, 0.092], [0.016, 0.1], [0.0245, 0.14], [0.0245, 0.165], [0, 0.165]]), wine);
     cup.position.set(x, 0, z);
@@ -102,7 +105,7 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, space: Squar
   flame.colorNode = mix(vec3(9, 3.6, 0.9), vec3(12, 8, 3.4), smoothstep(0.03, 0, positionLocal.y));
   flame.positionNode = positionLocal.add(vec3(noise(vec3(time.mul(0.21), 0.3, 0).xy).r.sub(0.5).mul(positionLocal.y).mul(0.5), 0, 0));
   const fire = new THREE.Mesh(lathe([[0, 0], [0.006, 0.006], [0.0065, 0.014], [0.003, 0.028], [0, 0.036]], 12), flame);
-  const at = new THREE.Vector3(-0.42, 0, 0.06);
+  const at = new THREE.Vector3(-0.19, 0, -0.13);
   candle.position.copy(at);
   jar.position.copy(at);
   fire.position.copy(at).add(new THREE.Vector3(0, 0.08, 0));
@@ -112,7 +115,7 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, space: Squar
 
   // chairs pushed back, one with a blanket, and snow on whatever nobody sits on
   const cloth = new THREE.MeshPhysicalNodeMaterial({ color: 0x6d1a1c, roughness: 1, sheen: 0.4 });
-  for (const [x, z, r, blanket] of [[-1.25, -0.5, 0.7, true], [1.2, -0.75, -0.5, false], [2.9, 1.4, -1.2, false]] as const) {
+  for (const [x, z, r, blanket] of [[-1.45, -0.7, 0.9, true], [-1.5, 0.9, 1.9, false], [1.55, 0.5, -1.7, false]] as const) {
     const chair = new THREE.Group();
     const part = (m: THREE.Material, w: number, h: number, d: number, X: number, y: number, Z: number): void => {
       const mesh = new THREE.Mesh(metricBox(w, h, d, 0.008), m);
