@@ -148,7 +148,7 @@ export class Sea {
         const solid = smoothstep(0, 1.6, depth).mul(0.92).add(0.05);
         const col = mix(body.mul(solid), sheen, f);
         const a = clamp(solid.add(f), 0, 1);
-        return vec4(mix(col.div(a.max(0.05)), white, foam), max(a, foam.mul(s.foam.mul(-0.4).add(0.93))).mul(smoothstep(0, 0.02, st.y.oneMinus())));
+        return vec4(mix(col.div(a.max(0.05)), white, foam), max(a, foam.mul(s.foam.mul(-0.4).add(0.93))).mul(smoothstep(0, s.foam.mul(0.2).add(0.02), st.y.oneMinus().sub(torn.mul(s.foam).mul(0.08)))));
       }
       // standing water: the night, the bursts and the ships are bent, tinted and brightened by it
       const eye = cameraViewMatrix.mul(vec4(n, 0)).xyz;

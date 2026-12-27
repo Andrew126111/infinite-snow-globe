@@ -77,10 +77,10 @@ export async function ground(space: RioSpace, scope: AssetScope, breathe: () => 
     const net = (size: number): N => abs(noise(p.xz.div(size).add(vec2(drift, 0))).r.add(noise(p.xz.div(size * 0.71).sub(vec2(0, drift))).g).sub(1)).mul(3.2);
     const lace = smoothstep(0.3, 0.02, net(5.2)).mul(0.42).add(smoothstep(0.34, 0.05, net(1.7)).mul(0.55)).mul(smoothstep(0.3, 0.62, noise(p.xz.div(vec2(21, 11))).g.add(space.foam.mul(0.25)))).min(1).mul(space.foam).mul(smoothstep(44, 50, q)).mul(smoothstep(84, 62, q));
     // petals that have come down: one in every second hand's breadth, more of them as the night goes on
-    const cell = p.xz.div(0.34), id = floor(cell).toVar();
+    const cell = p.xz.add(noise(p.xz.div(3.1)).rg.mul(1.6)).div(0.42), id = floor(cell).toVar();
     const own = hash(id.x.mul(73).add(id.y.mul(997)).add(700000)).toVar();
     const o = fract(cell).sub(vec2(own.mul(0.6).add(0.2), fract(own.mul(17)).mul(0.6).add(0.2)));
-    const fallen = smoothstep(0.075, 0.055, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.42).add(0.05))).mul(exp(away.div(-26)));
+    const fallen = smoothstep(0.07, 0.05, length(vec2(o.x.mul(own.mul(1.2).add(0.8)), o.y)).mul(fract(own.mul(29)).mul(0.9).add(0.75))).mul(step(fract(own.mul(53)), smoothstep(8, 40, space.clock).mul(0.24).add(0.03))).mul(exp(away.div(-26)));
     const albedo = mix(mix(mix(dry, dry.mul(0.34), wet), vec3(0.75, 0.74, 0.72), crowd.mul(0.75)), vec3(0.85, 0.9, 0.92), lace.mul(0.8).max(fallen.mul(0.95)));
     flowed(await strip(EDGE.sand, 150, 130, 50, breathe), space.finish(new THREE.MeshStandardNodeMaterial(), { albedo, rough: mix(float(0.95), float(0.4), wet), normal: n, extra: seen.mul(f).mul(wet.mul(film.mul(0.75).add(0.35))), small: true }), 'sand');
   }

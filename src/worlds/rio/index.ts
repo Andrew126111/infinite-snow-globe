@@ -28,6 +28,32 @@ const STANDS = 0.5;
 const REST = { from: 0.6, to: 0.72 } as const;
 const EYE = 1.68;
 const eye = (x: number, z: number): [number, number, number] => [x, groundAt(x, z) + EYE, z];
+const sea = [40, 300] as const;
+/** Who stands where, and from when to when they are drawn. Nobody within six metres of your way. */
+export const PARTY: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; jumps: boolean }[] = [
+  // in the shallows, jumping the waves
+  { from: 0.08, to: 0.69, jumps: true, o: { seed: 51, count: 220, phones: 0.06, areas: [
+    { centre: [21, 70.6], size: [78, 5], facing: sea, weight: 2.6 }, { centre: [64, 70], size: [26, 8], facing: sea, weight: 1.6 },
+    { centre: [68, 60], size: [22, 11], facing: sea, weight: 1.7 }, { centre: [-52, 68], size: [28, 12], facing: sea, weight: 0.25 },
+  ] } },
+  // on the wet sand behind you, between you and the town
+  { from: 0.06, to: 0.72, jumps: true, o: { seed: 52, count: 220, phones: 0.2, areas: [
+    { centre: [-6, 51.5], size: [62, 7.5], facing: sea, weight: 2.4 }, { centre: [31, 50.5], size: [15, 7], facing: sea, weight: 2.4 }, { centre: [-50, 56], size: [26, 14], facing: sea, weight: 1 },
+    { centre: [0, 40], size: [80, 13], facing: sea, weight: 0.55 },
+  ] } },
+  // up the beach, on both sides of the lane they leave you
+  { from: 0.44, to: 1, jumps: true, o: { seed: 53, count: 220, phones: 0.2, areas: [
+    { centre: [38, 36], size: [17, 17], facing: sea, weight: 1.8 }, { centre: [43, 18], size: [18, 15], facing: sea, weight: 1.5 }, { centre: [72, 39], size: [18, 20], facing: sea, weight: 1.8 }, { centre: [77, 20], size: [20, 14], facing: sea, weight: 1.8 }, { centre: [98, 34], size: [24, 26], facing: sea, weight: 0.5 },
+  ] } },
+  { from: 0.5, to: 0.93, jumps: true, o: { seed: 55, count: 170, phones: 0.15, areas: [
+    { centre: [43.5, 34], size: [8, 20], facing: sea, weight: 2 }, { centre: [64.5, 32], size: [5, 26], facing: sea, weight: 2 }, { centre: [49, 15], size: [7, 13], facing: sea, weight: 1.6 }, { centre: [69.5, 18], size: [6, 14], facing: sea, weight: 1.6 },
+    { centre: [60, 50], size: [6, 8], facing: sea, weight: 1.2 },
+  ] } },
+  // the promenade
+  { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 160, phones: 0.25, paths: [{ points: [[-60, -10], [140, -10], [140, -13.4], [-60, -13.4]], width: 1.5, closed: true, weight: 1 }], areas: [
+    { centre: [36, 1], size: [36, 12], facing: sea, weight: 1.4 }, { centre: [92, 1], size: [30, 12], facing: sea, weight: 1.4 }, { centre: [66, -9.4], size: [26, 3], facing: sea, weight: 1.3 },
+  ] } },
+];
 /** clothes of this night: white, broken white, linen, and now and then yellow for money, pink for love, red for passion */
 const WHITES = [0xf4f3ef, 0xefede6, 0xf7f6f3, 0xe9e5da, 0xf2efe8, 0xece9e2, 0xf5f4f1, 0xe6e8ea, 0xf0ebdf, 0xf6f5f2, 0xe2ddd0, 0xf3f2ee, 0xe0ad2e, 0xd9738c, 0xb3262b, 0xf1f0ec];
 const LEGS = [0xf0eee7, 0xe6e2d6, 0xefede8, 0xd9cfb8, 0xc9b894, 0x8fa3b8, 0xf4f2ee, 0xe9e6de, 0x3b4a5c];
@@ -51,13 +77,15 @@ export class RioWorld implements World {
     { t: 0, pos: [-66, 62, 338], look: [20, 6, 20], fov: 55 },
     { t: 0.07, pos: [-50, 24, 186], look: [24, 8, 10], fov: 55 },
     { t: 0.125, pos: [-36, 6.4, 98], look: [36, 5, 30], fov: 56 },
-    { t: 0.17, pos: eye(-27, 61.5), look: [40, 5, 42], fov: 57 },
+    { t: 0.15, pos: [-31.5, 2.7, 75], look: [38, 5, 36], fov: 57 },
+    { t: 0.175, pos: eye(-27, 64), look: [40, 5, 42], fov: 57 },
+    { t: 0.205, pos: eye(-21.5, 61.8), look: [44, 5, 53], fov: 57 },
     { t: 0.24, pos: eye(-15, 61.5), look: [50, 5, 66], fov: 57 },
     { t: 0.5, pos: eye(22, 61.5), look: [90, 7, 70], fov: 58 },
     { t: 0.62, pos: eye(42, 60), look: [92, 4, 74], fov: 58 },
     { t: 0.68, pos: eye(50.5, 51), look: [84, 4, 36], fov: 57 },
     { t: 0.74, pos: eye(55, 36), look: [66, 6, -4], fov: 57 },
-    { t: 0.82, pos: eye(59.5, 11), look: [66, 4.6, -10], fov: 56 },
+    { t: 0.82, pos: [59.5, 4.8, 11], look: [66, 4.6, -10], fov: 56 },
     { t: 0.87, pos: eye(62.4, 0.5), look: [67, 4.7, 1], fov: 55 },
     { t: 0.93, pos: [65.6, PROMENADE + 1.6, 0.3], look: [67, PROMENADE + 1.3, 3], fov: 50 },
     { t: 1, pos: [KIOSK.x, KIOSK.high + GLASS * STAND + 0.055, BERTH.z - 0.46], look: [KIOSK.x, KIOSK.high + GLASS * STAND + 0.005, BERTH.z], fov: 38 },
@@ -189,32 +217,7 @@ export class RioWorld implements World {
       outfit: 'warm', ground: groundAt, level: ctx.gpu.level, calm: ctx.reducedMotion, breathe: ctx.breathe, sparklers: 0.05, hoods: 0.02, colours: WHITES, trousers: LEGS, barefoot: 0.8,
       lighting: { lightsNode: this.space.lightsNode, light: ({ albedo }) => this.space.onPeople(albedo) },
     };
-    const sea = [40, 300] as const;
-    const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; jumps: boolean }[] = [
-      // in the shallows, jumping the waves
-      { from: 0.08, to: 0.69, jumps: true, o: { seed: 51, count: 220, phones: 0.06, areas: [
-        { centre: [16, 70.4], size: [88, 5], facing: sea, weight: 2.6 }, { centre: [64, 70], size: [26, 8], facing: sea, weight: 1.6 },
-        { centre: [68, 60], size: [22, 11], facing: sea, weight: 1.7 }, { centre: [-52, 68], size: [28, 12], facing: sea, weight: 0.25 },
-      ] } },
-      // on the wet sand behind you, between you and the town
-      { from: 0.06, to: 0.72, jumps: true, o: { seed: 52, count: 220, phones: 0.2, areas: [
-        { centre: [-6, 51.5], size: [62, 7.5], facing: sea, weight: 2.4 }, { centre: [32, 51], size: [16, 8], facing: sea, weight: 2.4 }, { centre: [-50, 56], size: [26, 14], facing: sea, weight: 1 },
-        { centre: [0, 40], size: [80, 13], facing: sea, weight: 0.55 },
-      ] } },
-      // up the beach, on both sides of the lane they leave you
-      { from: 0.44, to: 1, jumps: true, o: { seed: 53, count: 220, phones: 0.2, areas: [
-        { centre: [38, 36], size: [17, 17], facing: sea, weight: 1.8 }, { centre: [43, 18], size: [18, 15], facing: sea, weight: 1.5 }, { centre: [72, 39], size: [18, 20], facing: sea, weight: 1.8 }, { centre: [77, 20], size: [20, 14], facing: sea, weight: 1.8 }, { centre: [98, 34], size: [24, 26], facing: sea, weight: 0.5 },
-      ] } },
-      { from: 0.5, to: 0.93, jumps: true, o: { seed: 55, count: 170, phones: 0.15, areas: [
-        { centre: [43.5, 34], size: [8, 20], facing: sea, weight: 2 }, { centre: [64.5, 32], size: [5, 26], facing: sea, weight: 2 }, { centre: [49, 15], size: [7, 13], facing: sea, weight: 1.6 }, { centre: [69.5, 18], size: [6, 14], facing: sea, weight: 1.6 },
-        { centre: [60, 50], size: [6, 8], facing: sea, weight: 1.2 },
-      ] } },
-      // the promenade
-      { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 160, phones: 0.25, paths: [{ points: [[-60, -10], [140, -10], [140, -13.4], [-60, -13.4]], width: 1.5, closed: true, weight: 1 }], areas: [
-        { centre: [36, 1], size: [36, 12], facing: sea, weight: 1.4 }, { centre: [92, 1], size: [30, 12], facing: sea, weight: 1.4 }, { centre: [66, -9.4], size: [26, 3], facing: sea, weight: 1.3 },
-      ] } },
-    ];
-    for (const { o, from, to, jumps } of list) {
+    for (const { o, from, to, jumps } of PARTY) {
       const crowd = await Crowd.create({ ...common, ...o });
       this.crowds.push({ crowd, from, to, jumps, feet: Float32Array.from(crowd.people, (p) => p.ground) });
       this.near.add(crowd.group);

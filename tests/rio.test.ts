@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SHARE_WORLDS } from '../src/share/link';
+import { Vector3 } from 'three/webgpu';
+import { Pose } from '../src/core/math';
+import { castPeople } from '../src/worlds/crowd/cast';
+import { PARTY, RioWorld } from '../src/worlds/rio';
 import { ARCH, around, awayFromWay, BEAT, BERTH, DOME, groundAt, jumpAt, KIOSK, POSTCARD, PROMENADE, risen, RISEN, waterAt, WATERLINE, WAVES } from '../src/worlds/rio/plan';
 
 describe('the beach', () => {
@@ -51,3 +55,16 @@ it('measures distance to the way', () => {
   expect(awayFromWay(-20, 20)).toBeGreaterThan(30);
 });
 it('keeps old shared globes working', () => expect(SHARE_WORLDS.slice(0, 6)).toEqual(['city', 'drowned', 'egypt', 'chongqing', 'kingston', 'tokyo']));
+
+it('leaves you room: nobody stands within five and a half metres of your eyes', () => {
+  const { rail } = new RioWorld();
+  const pose = new Pose(), head = new Vector3();
+  for (const { o, from, to } of PARTY) {
+    const people = castPeople({ ...o, outfit: 'warm' }).filter((p) => !p.lane);
+    for (let t = from; t <= to; t += 0.005) {
+      const { pos } = rail.sample(t, pose);
+      const near = Math.min(...people.map((p) => head.set(p.x, groundAt(p.x, p.z) + 1.6, p.z).distanceTo(pos)));
+      expect(near, `t ${t.toFixed(3)}, eye at ${pos.x.toFixed(1)}, ${pos.z.toFixed(1)}`).toBeGreaterThan(5.5);
+    }
+  }
+});
