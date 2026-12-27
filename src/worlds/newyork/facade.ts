@@ -123,8 +123,13 @@ export class Walls {
     const deep = Math.max(1, Math.round(v.depth / 6));
     const ends: [[number, number], [number, number]] = [at(v.z1, 0), at(v.z1, v.depth)];
     const back: [[number, number], [number, number]] = [at(v.z0, 0), at(v.z0, v.depth)];
-    if (s > 0) wall(ends[0], ends[1], [0, 1], long, deep), wall(back[1], back[0], [0, -1], -v.depth, deep);
-    else wall(ends[1], ends[0], [0, 1], -v.depth, deep), wall(back[0], back[1], [0, -1], long, deep);
+    if (s > 0) {
+      wall(ends[0], ends[1], [0, 1], long, deep);
+      wall(back[1], back[0], [0, -1], -v.depth, deep);
+    } else {
+      wall(ends[1], ends[0], [0, 1], -v.depth, deep);
+      wall(back[0], back[1], [0, -1], long, deep);
+    }
     // roof
     const base = this.pos.length / 3;
     for (const d of [0, v.depth]) for (let i = 0; i <= parts; i++) {

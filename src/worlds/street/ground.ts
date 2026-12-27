@@ -3,11 +3,21 @@ import { breathe } from '../../core/slices';
 import { type AssetScope } from '../../materials/assets';
 import { smoothstep as smooth } from '../../core/math';
 import { noise, noiseAt } from '../../materials/noise';
-import { groundAt } from '../newyork/kerbside';
 import { type N, Discard, Fn, If, abs, cameraPosition, cos, float, floor, fract, hash, length, max, mix, normalMap, positionWorld, pow, sign, sin, smoothstep, step, texture, vec2, vec3, vec4 } from '../../core/tsl';
 import { CROSSING } from './buildings';
 import { DISC, STREET, type StreetSpace } from './space';
 
+/** Height of the snow, metres, without ruts and footprints. `surfaceAt` below adds those. */
+export function groundAt(x: number, z: number): number {
+  const ax = Math.abs(x);
+  const lump = noiseAt(x * 0.043, z * 0.043)[0];
+  const fine = noiseAt(x * 0.21, z * 0.21)[1];
+  const cross = 1 - smooth(CROSSING.half, CROSSING.half - 1.4, Math.abs(z - CROSSING.z));
+  const bank = smooth(1, 0, Math.abs(ax - 4.75)) * (lump * 0.75 + 0.05) * 0.62;
+  const walk = ax >= STREET.road ? STREET.kerb : 0;
+  const drift = smooth(STREET.front - 1.1, STREET.front - 0.1, ax) * lump * 0.35;
+  return Math.max(bank, walk) * cross + drift * cross + fine * 0.05;
+}
 
 /** Where people walked on each pavement: distance from the middle, direction, phase. */
 const WALKED = [[6.5, 1, 0], [7.35, -1, 0.35]] as const;

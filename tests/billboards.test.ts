@@ -1,37 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { place, TALL, WIDE } from '../src/worlds/newyork/adverts';
-import { planScreens } from '../src/worlds/newyork/billboards';
-import { HERO } from '../src/worlds/street/buildings';
-import { TOWER } from '../src/worlds/street/space';
+import { BANDS, place, TALL, WIDE } from '../src/worlds/newyork/adverts';
+import { crop } from '../src/worlds/newyork/billboards';
+import { frontAt, ROOF, TIMES } from '../src/worlds/newyork/plan';
+import { lengthOf, planScreens } from '../src/worlds/newyork/screens';
 
-const buildings = ([-1, 1] as const).flatMap((side) =>
-  Array.from({ length: 24 }, (_, i) => ({ side, z1: 30 - i * 12 + (side < 0 ? 0 : 4), z0: 18 - i * 12 + (side < 0 ? 0 : 4), depth: 12, height: 18 + (i % 3) * 3.2 })),
-);
-const landings = [{ side: 1 as const, z: -130, y: 7.7 }];
-const screens = planScreens({ buildings, landings });
-const spans = (s: (typeof screens)[number], side: number, z: number): boolean => Math.sign(s.at[0]) === side && Math.abs(s.at[2] - z) < s.w / 2;
+const screens = planScreens();
+const walls = screens.filter((s) => !s.tower);
 
 describe('the big screens', () => {
-  it('hang only near the square', () => {
-    expect(screens.length).toBeGreaterThan(15);
-    for (const s of screens) expect(s.at[2]).toBeLessThan(-75);
+  it('are many, of different sizes, on both sides and from just above the shops to high up', () => {
+    expect(screens.length).toBeGreaterThan(50);
+    for (const side of [-1, 1]) expect(walls.filter((s) => Math.sign(s.path[0]![0]) === side).length).toBeGreaterThan(18);
+    expect(Math.min(...walls.map((s) => s.y0))).toBeLessThan(6.5);
+    expect(Math.max(...walls.map((s) => s.y1))).toBeGreaterThan(60);
   });
-  it('never cover the window you fly into, or people on a fire escape', () => {
-    const walls = screens.filter((s) => s.on === 'wall');
-    expect(walls.some((s) => spans(s, -1, HERO.z))).toBe(false);
-    expect(walls.some((s) => spans(s, 1, landings[0]!.z))).toBe(false);
+  it('never hang in the middle of the square, or deeper in a house than their corner', () => {
+    for (const s of walls) for (const [x, z] of s.path) expect(Math.abs(x)).toBeGreaterThan(frontAt(z) - 6);
   });
-  it('stay low enough for the street to fold over', () => {
-    for (const s of screens.filter((x) => x.on !== 'tower')) expect(s.at[1] + s.h / 2).toBeLessThan(36);
+  it('stay below the bar on the roof', () => {
+    for (const s of walls) for (const [x, z] of s.path) if (x < 0 && z < ROOF.z1 + 1 && z > ROOF.z0 - 2) expect(s.y1).toBeLessThan(ROOF.y);
   });
-  it('leave the countdown board free', () => {
-    for (const s of screens.filter((x) => x.on === 'tower' && x.at[2] > TOWER.z + TOWER.d / 2)) expect(s.at[1] - s.h / 2 > 22 || s.at[1] + s.h / 2 < 17.2).toBe(true);
+  it('leave the countdown on the tower free', () => {
+    for (const s of screens.filter((o) => o.tower && o.path.every(([, z]) => z > TIMES.front))) expect(s.y0 > 25 || s.y1 < 20).toBe(true);
   });
-  it('never show one advert twice on the same house', () => {
-    for (const a of screens) for (const b of screens) if (a !== b && a.on === 'wall' && b.on === 'wall' && a.at[0] === b.at[0] && a.at[2] === b.at[2]) expect(a.shows[0]).not.toBe(b.shows[0]);
+  it('never show the same advert twice in a row, and never stretch one', () => {
+    for (const s of screens) {
+      expect(s.shows[0]).not.toBe(s.shows[1]);
+      const [, , w, h] = crop(s.shows[0], lengthOf(s), s.y1 - s.y0);
+      expect(w / h).toBeCloseTo(lengthOf(s) / (s.y1 - s.y0), 1);
+    }
+  });
+  it('do not repeat a picture right beside itself', () => {
+    const mid = (s: (typeof walls)[number]): readonly [number, number] => s.path[Math.floor(s.path.length / 2)]!;
+    for (const a of walls) for (const b of walls) if (a !== b && a.shows[0] === b.shows[0]) expect(Math.hypot(mid(a)[0] - mid(b)[0], mid(a)[1] - mid(b)[1])).toBeGreaterThan(14);
   });
   it('give every advert its own place on the sheet', () => {
-    const at = [...TALL, ...WIDE].map((n) => place(n).join());
-    expect(new Set(at).size).toBe(16);
+    const at = [...TALL, ...WIDE, ...BANDS].map(place);
+    at.forEach((a, i) => at.forEach((b, k) => {
+      if (k <= i) return;
+      const apart = a[0] + a[2] <= b[0] + 1e-9 || b[0] + b[2] <= a[0] + 1e-9 || a[1] + a[3] <= b[1] + 1e-9 || b[1] + b[3] <= a[1] + 1e-9;
+      expect(apart).toBe(true);
+    }));
+    for (const [u, v, w, h] of at) expect(u >= 0 && v >= 0 && u + w <= 1 && v + h <= 1).toBe(true);
   });
 });
