@@ -146,7 +146,6 @@ runs types, lint, unit tests and the build. `npm run e2e` drives the site in you
 
 ## Roadmap
 
-- **The same midnight in more places:** Tokyo, China, Hoi An, Egypt and Kingston, and then home.
 - **Time control:** hold to slow the snow, or turn day into night.
 - **Someone with a red umbrella,** hidden in every world.
 - **Photo mode,** and a shelf for the globes you have visited.
