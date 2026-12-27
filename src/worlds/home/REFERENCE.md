@@ -33,3 +33,10 @@ Marks: **S** a published standard or measurement, **C** common practice, not loo
 - The kitchen clock says twenty past twelve.
 - The eight small paintings on the stairs are souvenirs of the other places of this journey, painted by code (`pictures.ts`). They are free sketches, not copies of pictures of those places.
 - The glass sky, the slight tilt of the last houses, and whoever looks in.
+
+## The family
+
+The people indoors are made up, and so are the paintings of them. They use the figures of every crowd, seated or
+standing one and a half to three metres from the way: the table at the sink side, the sofa, the window, the hall. The
+chair on the near side of the table is empty on purpose. Upstairs nobody is awake. They drink to the new year and do not
+count down, because it is already some minutes old here: the kitchen clock says twenty past twelve.
