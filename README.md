@@ -1,6 +1,6 @@
 # Infinite Snow Globe
 
-![A glass snow globe on a dark desk at night, with a snowy city street inside it](docs/hero.jpg)
+![A glass snow globe on a dark desk at night, with a tiny glowing Times Square inside, and a painted postcard beside it](docs/hero.jpg)
 
 New Year around the world, one snow globe inside the next. Pick up the globe, shake it, and fly in: the camera smashes through the glass and you are standing, full size, in the tiny square you were just holding. Count down with the crowd, see the one thing that cannot happen, and walk on to the next globe. New York, Tokyo, Kingston, Rio de Janeiro, Chongqing, Hội An, Giza, home, and back to the desk where it began. Scrolling, it is one continuous shot: no cuts and no loading screens.
 
