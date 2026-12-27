@@ -193,7 +193,10 @@ export async function furniture(space: SquareSpace): Promise<{ core: THREE.Group
   for (const s of STACKS) stack(place(s.x, s.z, 0.3));
   // a platform for the television cameras, looking down the lane
   const desk = place(LANE + 3.6, -139.5, 0);
-  desk.box({ color: 0x15171a, rough: 0.6, snow: 0.3 }, 4.4, 2.2, 3, 0, 1.1, 0);
+  desk.box({ color: 0x34383d, rough: 0.7, snow: 0.4 }, 4.4, 0.14, 3, 0, 2.13, 0);
+  for (const x of [-2.1, -0.7, 0.7, 2.1]) for (const z of [-1.4, 1.4]) desk.bar(steel, [x, 0, z], [x, 3.1, z], 0.035);
+  for (const y of [1, 2.6, 3.1]) for (const z of [-1.4, 1.4]) desk.bar(steel, [-2.1, y, z], [2.1, y, z], 0.025);
+  for (const z of [-1.4, 1.4]) desk.bar(steel, [-2.1, 0, z], [-0.7, 2.1, z], 0.025).bar(steel, [2.1, 0, z], [0.7, 2.1, z], 0.025);
   for (const x of [-1.2, 0.9]) {
     desk.bar(steel, [x, 2.2, 0], [x, 3.6, 0], 0.05).box({ color: 0x101214, rough: 0.4 }, 0.26, 0.3, 0.75, x, 3.75, 0).add(new THREE.CylinderGeometry(0.1, 0.12, 0.28, 14), { color: 0x050505, rough: 0.2 }, x, 3.75, -0.5, [Math.PI / 2, 0, 0]);
     desk.box({ color: 0x200000, glow: 0xff2010, power: 5 }, 0.05, 0.05, 0.04, x, 3.94, 0.3);

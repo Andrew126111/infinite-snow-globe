@@ -3,7 +3,7 @@ import { rng } from '../../core/math';
 import { breathe } from '../../core/slices';
 import { facadeMaterial, Walls } from './facade';
 import { Kit, type Paint } from './kit';
-import { frontAt, SHOP_HEIGHT, STEPS, type Volume, volumes } from './plan';
+import { frontAt, ROOF, SHOP_HEIGHT, STEPS, type Volume, volumes } from './plan';
 import type { SquareSpace } from './space';
 
 /** All houses round the square with their ledges, awnings and theatre fronts. */
@@ -52,14 +52,14 @@ export async function houses(space: SquareSpace): Promise<{ core: THREE.Group; f
       for (let z = -long / 2; z <= long / 2 + 0.1; z += long / Math.round(long / 3.9)) kit.box(steel, 0.18, SHOP_HEIGHT - 0.3, 0.16, -v.side * 0.06, SHOP_HEIGHT / 2 - 0.1, z);
     } else {
       const top = v.y1;
-      const paint = v.look === 'stone' ? { ...pale, color: v.tone > 0.6 ? 0xa89a80 : 0x7a7165 } : v.look === 'hotel' ? { ...pale, color: 0x77736c } : dark;
+      const paint = v.look === 'stone' ? { ...pale, color: v.tone > 0.6 ? 0x6e6350 : 0x4a443b } : v.look === 'hotel' ? { ...pale, color: 0x45423d } : dark;
       strip(paint, top - 0.3, 0.9, v.look === 'stone' ? 0.8 : 0.35, 0.1);
       if (v.look === 'stone') {
         strip(paint, top - 1.3, 0.3, 0.4);
         strip(paint, v.y0 + 0.1, 0.35, 0.35);
       }
       // tanks, vents and rooms for lifts on the roofs
-      if (top < 60) for (let i = 0; i < 3; i++) {
+      if (top < 60 && top !== ROOF.y) for (let i = 0; i < 3; i++) {
         const [w, h] = [1.6 + random() * 2.4, 1 + random() * 2.2];
         kit.box({ ...steel, color: 0x3a3d40 }, w, h, w * 1.2, v.side * (3 + random() * Math.max(1, v.depth - 6)), top + h / 2, (random() - 0.5) * long * 0.7);
       }
@@ -74,7 +74,7 @@ export async function houses(space: SquareSpace): Promise<{ core: THREE.Group; f
   far1.bar(steel, [frontAt(-227) + 12, 122, -227], [frontAt(-227) + 12, 168, -227], 0.7);
   far1.bar(steel, [-(frontAt(-227) + 14), 178, -227], [-(frontAt(-227) + 14), 236, -227], 0.9);
   const crown = frontAt(-167) + 18;
-  far1.add(new THREE.SphereGeometry(2.2, 20, 14), { color: 0xffffff, glow: 0xffe2b0, power: 1.6 }, crown, 86, -167);
+  far1.add(new THREE.SphereGeometry(2.2, 20, 14), { color: 0xffffff, glow: 0xffd08a, power: 0.55 }, crown, 86, -167);
   far1.add(new THREE.CylinderGeometry(1.6, 3.2, 3.6, 8), { ...pale, color: 0xa89a80 }, crown, 82.4, -167);
   // its clock, on the side that looks up the square
   far1.add(new THREE.CylinderGeometry(3.1, 3.1, 0.4, 36), { ...pale, color: 0xa89a80 }, crown, 70, -153.4, [Math.PI / 2, 0, 0]);
@@ -96,10 +96,10 @@ export async function redSteps(space: SquareSpace): Promise<THREE.Group> {
   for (let i = 0; i < STEPS.count; i++) {
     const z = STEPS.top - run * (i + 0.5);
     const y = STEPS.height - rise * i;
-    kit.box({ color: 0x5a0508, rough: 0.16, glow: 0xff1410, power: 0.5 }, STEPS.half * 2, 0.05, run - 0.02, 0, y - 0.025, z);
+    kit.box({ color: 0x5a0508, rough: 0.16, glow: 0xff1410, power: i % 2 ? 0.34 : 0.42 }, STEPS.half * 2, 0.05, run - 0.02, 0, y - 0.025, z);
     kit.box({ color: 0x3a0305, rough: 0.2, glow: 0xff1a12, power: 1.15 }, STEPS.half * 2, rise - 0.05, 0.02, 0, y - rise / 2 - 0.02, z - run / 2 + 0.02);
     // a thin line of light under every nosing
-    kit.box({ color: 0xffffff, glow: 0xff5a40, power: 1.5 }, STEPS.half * 2 - 0.3, 0.012, 0.012, 0, y - 0.045, z - run / 2 - 0.002);
+    kit.box({ color: 0xffffff, glow: 0xff7a5c, power: 1.7 }, STEPS.half * 2 - 0.3, 0.02, 0.03, 0, y - 0.004, z - run / 2 + 0.03);
     if (i % 6 === 5) await breathe();
   }
   const rail: Paint = { color: 0xb5babf, rough: 0.2 };

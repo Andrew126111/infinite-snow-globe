@@ -40,18 +40,30 @@ export function facadeMaterial(space: SquareSpace, far: boolean): THREE.Material
   const up = c.y.sub(b).div(t.sub(b).max(0.05)).clamp(0, 1);
   const inside = mix(float(0.35), float(1), smoothstep(0.55, 1, up)).mul(smoothstep(0.1, 0.35, up.add(noise(q.mul(vec2(0.31, 0.17)).add(id)).r.mul(0.5))).mul(0.6).add(0.4));
   const blind = step(up, id.mul(1.6).add(0.1)).mul(0.5).add(0.5);
-  // shops: shelves and rails full of coloured things behind bright glass
-  const goods = noise(p.mul(vec2(0.21, 0.33)).add(kind.y)).rgb;
-  const shelf = smoothstep(0.42, 0.5, fract(up.mul(3.2))).mul(step(up, 0.72));
-  const shop = mix(mix(vec3(1, 0.9, 0.76), vec3(0.85, 0.94, 1), step(0.5, hash(cell.x.div(3).floor().add(kind.y.mul(330)).add(4000).floor()))), goods.mul(goods).mul(1.5), smoothstep(0.35, 0.6, noise(q.mul(vec2(0.9, 0.4))).g).mul(step(up, 0.72)).mul(0.8)).mul(shelf.mul(-0.45).add(1)).mul(smoothstep(0, 0.12, up)).mul(1.25);
-  const glow = mix(office.mul(inside).mul(blind).mul(id.mul(0.5).add(0.35)).mul(0.75), shop, is(4)).mul(on).mul(pane);
+  // shops: every three bays another one, with its own colour of light, its sign and dark things in the window
+  const own = floor(cell.x.div(3)).add(kind.y.mul(330)).add(4000).floor();
+  const [taste, open] = [hash(own), hash(own.add(7001))];
+  const brand = mix(mix(vec3(1, 0.16, 0.08), vec3(1, 0.62, 0.16), step(0.25, taste)), mix(vec3(0.16, 0.5, 1), vec3(1, 0.94, 0.85), step(0.72, taste)), step(0.5, taste));
+  const things = noise(p.mul(vec2(0.34, 0.27)).add(kind.y)).r;
+  const shelf = smoothstep(0.36, 0.52, fract(up.mul(2.6).add(0.2))).mul(step(up, 0.78));
+  const goods = smoothstep(0.42, 0.6, things).mul(smoothstep(0.85, 0.5, up));
+  const daylight = mix(vec3(1, 0.78, 0.52), vec3(0.78, 0.9, 1), step(0.55, hash(own.add(31))));
+  const room = mix(daylight, brand, 0.18).mul(smoothstep(-0.1, 0.9, up).mul(0.75).add(0.16)).mul(goods.mul(-0.82).add(1)).mul(shelf.mul(-0.4).add(1)).mul(open.mul(0.55).add(0.16));
+  const letters = smoothstep(0.48, 0.56, noise(vec2(p.x.mul(0.42), own.mul(0.137))).g).mul(smoothstep(0.1, 0.16, fract(q.x.div(3)))).mul(smoothstep(0.9, 0.84, fract(q.x.div(3))));
+  const sign = mix(brand.mul(0.35), vec3(1, 0.96, 0.9), letters).mul(1.3).mul(step(0.18, open)).mul(edge(c.y, float(0.8), w.y)).mul(edge(c.y, float(0.92), w.y).oneMinus());
+  // in the last second every window becomes a lamp of one long screen, and waves of colour run through them
+  const run = p.y.mul(0.045).add(space.flat.z.mul(0.02));
+  const swell = noise(vec2(run.mul(0.21).add(space.flat.z.mul(0.004)), space.flat.z.mul(0.006).add(kind.x.mul(0.1)))).rgb;
+  const gold = mix(mix(vec3(1, 0.55, 0.16), vec3(1, 0.86, 0.6), swell.r), mix(vec3(0.95, 0.16, 0.3), vec3(0.2, 0.5, 1), smoothstep(0.42, 0.6, swell.g)), smoothstep(0.45, 0.62, swell.b));
+  const dream = gold.mul(smoothstep(0.1, 0.9, space.lean)).mul(id.mul(0.7).add(0.75)).mul(is(4).oneMinus()).mul(1.5).mul(max(pane, is(3).mul(0.25)));
+  const glow = mix(office.mul(inside).mul(blind).mul(id.mul(0.5).add(0.35)).mul(0.62), room, is(4)).mul(on).mul(pane).add(sign.mul(is(4))).add(dream);
 
   const grain = noise(p.mul(0.13)).r.mul(0.5).add(noise(p.mul(0.031).add(kind.y)).g.mul(0.5));
   // rain and soot run down below every sill
   const streak = smoothstep(0.35, 0.75, noise(vec2(p.x.mul(0.6), p.y.mul(0.018))).b).mul(0.3);
   const tone = kind.w;
-  const wall = mix(vec3(0.05, 0.055, 0.065), vec3(0.62, 0.56, 0.47), tone).mul(is(1))
-    .add(mix(vec3(0.08, 0.08, 0.085), vec3(0.5, 0.48, 0.45), tone).mul(is(2)))
+  const wall = mix(vec3(0.05, 0.055, 0.065), vec3(0.42, 0.36, 0.28), tone).mul(is(1))
+    .add(mix(vec3(0.08, 0.08, 0.085), vec3(0.3, 0.285, 0.26), tone).mul(is(2)))
     .add(mix(vec3(0.03, 0.036, 0.045), vec3(0.16, 0.18, 0.2), tone).mul(is(0)))
     .add(vec3(0.028, 0.03, 0.034).add(tone.mul(0.03)).mul(is(3)))
     .add(vec3(0.07, 0.068, 0.066).mul(is(4)));

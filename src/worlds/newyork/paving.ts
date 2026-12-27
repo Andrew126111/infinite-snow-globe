@@ -30,8 +30,8 @@ export async function paving(scope: AssetScope, space: SquareSpace): Promise<{ c
     return mix(smoothstep(0, e.mul(1.5), min(q, q.oneMinus())), float(1), smoothstep(0.1, 0.4, e));
   };
   const joints = joint(p.x, 1.5).mul(joint(p.z, 0.75)).mul(0.35).add(0.65);
-  const road = texture(asphalt.map, st.div(2.6)).rgb.mul(0.3);
-  const slab = texture(slabs.map, st.div(3)).rgb.mul(0.34).mul(joints);
+  const road = texture(asphalt.map, st.div(2.6)).rgb.mul(0.17);
+  const slab = texture(slabs.map, st.div(3)).rgb.mul(0.2).mul(joints);
   const hard = mix(road, slab, max(plaza, walk));
   // worn paint: the edges of the lane, and crossings at every street
   const worn = smoothstep(0.3, 0.6, fine.g);
@@ -47,10 +47,10 @@ export async function paving(scope: AssetScope, space: SquareSpace): Promise<{ c
   const slush = mix(texture(snow.map, st.div(3.1)).rgb.mul(vec3(0.42, 0.45, 0.5)), vec3(0.12, 0.12, 0.125), fine.b.mul(0.8));
   const albedo = litter(space, mix(base, slush, cover.mul(0.85)), st);
   const wet = smoothstep(0.36, 0.6, wide.g.mul(0.6).add(fine.a.mul(0.45)).add(smoothstep(LANE + 1, 0, abs(p.x)).mul(0.14))).mul(cover.oneMinus()).toVar();
-  const rough = mix(mix(float(0.34), float(0.045), wet), float(0.7), cover).add(paint.mul(0.1)).clamp(0.04, 1);
+  const rough = mix(mix(float(0.24), float(0.04), wet), float(0.7), cover).add(paint.mul(0.1)).clamp(0.04, 1);
   const bump = mix(texture(asphalt.normal, st.div(2.6)), texture(slabs.normal, st.div(3)), max(plaza, walk));
   m.normalNode = normalMap(mix(bump, vec4(0.5, 0.5, 1, 1), clamp(wet.mul(0.95).add(0.02), 0, 1)), vec2(0.6));
-  space.finish(m, { albedo, rough, relief: true, reflectivity: mix(float(0.045), float(0.09), wet) });
+  space.finish(m, { albedo, rough, relief: true, reflectivity: mix(float(0.055), float(0.12), wet) });
   const colour = m.colorNode as N;
   m.colorNode = Fn(() => {
     Discard(length(p.xz).greaterThan(float(DISC).div(space.presence.oneMinus().max(0.0005))));

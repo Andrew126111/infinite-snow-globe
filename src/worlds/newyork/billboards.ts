@@ -8,11 +8,14 @@ import { frontAt } from './plan';
 import { lengthOf, planScreens, type Screen } from './screens';
 import type { SquareSpace } from './space';
 
-/** The part of an advert that fills a screen of this shape, without stretching it. */
+/** adverts are made to fit: up to this much wider or higher than drawn */
+export const STRETCH = 1.4;
+/** The part of an advert that fills a screen of this shape. */
 export function crop(name: Advert, w: number, h: number): readonly [number, number, number, number] {
   const [u, v, pw, ph] = place(name);
   const shape = pw / ph;
-  const want = w / h;
+  const real = w / h;
+  const want = real > shape ? Math.max(shape, real / STRETCH) : Math.min(shape, real * STRETCH);
   const kx = Math.min(1, want / shape) * 0.985;
   const ky = Math.min(1, shape / want) * 0.985;
   return [u + (pw * (1 - kx)) / 2, v + (ph * (1 - ky)) / 2, pw * kx, ph * ky];
@@ -77,7 +80,7 @@ export class Billboards {
     }
     // shop windows are one long band of light at the feet of the houses
     for (const side of [-1, 1]) for (let z = 30; z > -252; z -= 3.9) {
-      const [warm, on] = [Math.abs(Math.sin(z * 12.9 + side)) * 0.35, 0.35 + Math.abs(Math.sin(z * 3.1)) * 0.4];
+      const [warm, on] = [Math.abs(Math.sin(z * 12.9 + side)) * 0.6, 0.14 + Math.abs(Math.sin(z * 3.1)) * 0.3];
       if (Math.abs(((z + 80 + 29) % 58) - 29) > 5.5) space.paint(side, z - 1.7, z + 1.7, 0.5, 4.3, () => [on, on * (0.95 - warm * 0.5), on * (0.9 - warm)]);
     }
     space.painted();
@@ -113,9 +116,9 @@ export class Billboards {
         const far2 = smoothstep(0.25, 0.7, fwidth(grid.x).max(fwidth(grid.y)));
         const lamp = mix(smoothstep(0.62, 0.3, length(fract(grid).sub(0.5))).mul(1.35).add(0.1), float(0.82), far2);
         // seams between the cabinets the wall is built of
-        const seam = fract(metres.div(0.96));
+        const seam = fract(metres.div(0.96).add(0.5));
         const joint = mix(step(0.012, min(seam.x, seam.y)).mul(0.25).add(0.75), float(1), smoothstep(0.004, 0.012, fwidth(metres.x)));
-        return vec4(show.mul(lamp).mul(joint).mul(i.w).mul(2.1).add(0.004), 1);
+        return vec4(show.mul(lamp).mul(joint).mul(i.w).mul(2.5).add(0.004), 1);
       })();
       return m;
     });
@@ -149,7 +152,7 @@ export class Billboards {
           lists.info.push(w, h, id, s.power);
           lists.home.push(home);
         }
-        this.mount(kit, s, a, [dx, dz], long, parts, rows);
+        this.mount(kit, s, a, [dx, dz], long, parts, rows, [k === 1, k === s.path.length - 1]);
         run += long;
       }
       await breathe();
@@ -163,15 +166,14 @@ export class Billboards {
   }
 
   /** The box behind one straight piece of a screen, its frame and what holds it. */
-  private mount(kit: Kit, s: Screen, a: readonly [number, number], d: readonly [number, number], long: number, parts: number, rows: number): void {
+  private mount(kit: Kit, s: Screen, a: readonly [number, number], d: readonly [number, number], long: number, parts: number, rows: number, ends: readonly [boolean, boolean]): void {
     const box = { color: 0x0b0c0e, rough: 0.45, snow: 0.9 };
     const h = s.y1 - s.y0;
     const mid = [a[0] + (d[0] * long) / 2, a[1] + (d[1] * long) / 2] as const;
     kit.at.makeRotationY(Math.atan2(-d[1], d[0])).setPosition(mid[0], (s.y0 + s.y1) / 2, mid[1]);
-    if (long < 1.2) return;
     kit.add(new THREE.BoxGeometry(long, h, 0.4, parts, rows, 1), box, 0, 0, -0.24);
     for (const y of [-1, 1]) kit.add(new THREE.BoxGeometry(long, 0.16, 0.6, parts, 1, 1), box, 0, y * (h / 2 + 0.08), -0.2);
-    for (const x of [-1, 1]) kit.add(new THREE.BoxGeometry(0.14, h, 0.6, 1, rows, 1), box, x * (long / 2 + 0.05), 0, -0.2);
+    for (const x of [-1, 1] as const) if (ends[x < 0 ? 0 : 1]) kit.add(new THREE.BoxGeometry(0.14, h, 0.6, 1, rows, 1), box, x * (long / 2 + 0.05), 0, -0.2);
     // on a roof it needs legs
     const wall = Math.abs(mid[0]) < frontAt(mid[1]) - 0.9 && !s.tower && Math.abs(d[1]) > 0.5 && s.y0 > 12;
     if (wall) for (let x = -long / 2 + 0.4; x < long / 2; x += 2.6) {

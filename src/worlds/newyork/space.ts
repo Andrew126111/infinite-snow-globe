@@ -130,7 +130,8 @@ export class SquareSpace extends StreetSpace {
       const away = f.sub(p.x.mul(side)).max(0.5);
       const close = float(1).div(away.mul(away).mul(0.0035).add(1));
       const low = this.glow(float(side), p.y.mul(0.6).add(9), p.z, float(13));
-      return low.mul(close).mul(facing.mul(side).mul(0.5).add(0.5).pow(1.4).mul(0.85).add(0.15));
+      // high above the screens it is night again
+      return low.mul(close).mul(exp(p.y.sub(16).max(0).mul(-0.04))).mul(facing.mul(side).mul(0.5).add(0.5).pow(1.4).mul(0.85).add(0.15));
     };
     return one(-1).add(one(1));
   }
@@ -144,9 +145,9 @@ export class SquareSpace extends StreetSpace {
     const v = this.view().toVar();
     const total = vec3(0).toVar();
     // the ground sees both walls, a face mostly one of them
-    total.addAssign(albedo.mul(this.wash(p, n.x)).mul(n.y.abs().mul(0.3).add(1)));
+    total.addAssign(albedo.mul(this.wash(p, n.x)).mul(n.y.abs().mul(0.3).add(1)).mul(1.75));
     // what comes from everywhere: haze and snow full of light, less of it higher up
-    total.addAssign(albedo.mul(this.screens).mul(vec3(0.75, 0.86, 1.05)).mul(exp(p.y.max(0).mul(-0.03)).mul(0.13).add(0.012)).mul(n.y.mul(0.25).add(0.75)));
+    total.addAssign(albedo.mul(this.screens).mul(vec3(0.75, 0.86, 1.05)).mul(exp(p.y.max(0).mul(-0.045)).mul(0.17).add(0.006)).mul(n.y.mul(0.25).add(0.75)));
     If(this.alarm.w.greaterThan(0), () => {
       const toCar = this.alarm.xyz.sub(p).toVar();
       const gap = dot(toCar, toCar).toVar();
@@ -154,7 +155,8 @@ export class SquareSpace extends StreetSpace {
     });
     const f = reflectivity.add(reflectivity.oneMinus().mul(pow(clamp(float(1).sub(dot(n, v)), 0, 1), 5))).mul(rough.oneMinus().mul(rough.oneMinus())).toVar();
     const bounce = reflect(v.negate(), n).toVar();
-    total.addAssign(this.mirror(p, bounce, rough).mul(f));
+    // a little more than a real puddle gives back: what one remembers of a wet night
+    total.addAssign(this.mirror(p, bounce, rough).mul(f).mul(2));
     If(max(this.flash.x, max(this.flash.y, this.flash.z)).greaterThan(0), () => {
       total.addAssign(albedo.mul(this.flash).mul(n.y.mul(0.35).add(0.65)));
       total.addAssign(this.flash.mul(f).mul(smoothstep(0.05, 0.5, bounce.y)));
@@ -170,7 +172,7 @@ export class SquareSpace extends StreetSpace {
     const soft = rough.mul(run).mul(0.35).add(0.6).toVar();
     const half = TIMES.w / 2;
     const seen = smoothstep(soft.add(half), max(float(half).sub(soft), 0), abs(hit.x)).mul(smoothstep(-2, 12, hit.y)).mul(smoothstep(90, 60, hit.y));
-    total.addAssign(this.beacon.mul(seen).mul(float(half).div(soft.add(half))).mul(1.5).mul(f).mul(ahead).mul(step(bounce.z, -0.04)));
+    total.addAssign(this.beacon.mul(seen).mul(float(half).div(soft.add(half))).mul(3).mul(f).mul(ahead).mul(step(bounce.z, -0.04)));
     const desk = normalize(vec3(-0.45, 0.75, 0.4));
     total.addAssign(albedo.mul(vec3(1, 0.66, 0.38)).mul(clamp(dot(n, desk), 0, 1).mul(0.8).add(0.1)).mul(this.deskLight));
     return total;

@@ -114,7 +114,7 @@ export class CityWorld implements World {
     const { scene, scope, space } = this;
     scene.fogNode = space.fogNode();
     scene.environment = scope.own(nightAmbience(ctx.gpu.renderer)).texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.45;
 
     const town = await houses(space);
     this.volumes = town.list;
@@ -180,7 +180,7 @@ export class CityWorld implements World {
     scene.add(this.sky, this.giant.mesh, this.air.mesh, this.far, this.near);
     await ctx.breathe();
 
-    this.room = await terrace(ctx, scope, space.time);
+    this.room = await terrace(ctx, scope, space);
     this.far.add(this.room.group);
   }
   private blizzard!: THREE.Mesh;
@@ -282,7 +282,7 @@ export class CityWorld implements World {
     this.billboards.update(left === 0, dt);
     // at midnight most pictures turn to gold, and so does their light
     this.space.screens.value.set(1 + 0.45 * party, 1 + 0.12 * party, 1 - 0.2 * party).multiplyScalar(0.55 + 0.45 * f.presence);
-    this.giant.outside.value = lerp(1, 0.35, smoothstep(0.04, 0.2, t));
+    this.giant.outside.value = 1 - smoothstep(0.04, 0.2, t);
     this.fireSky(f, t, dt, inside);
     this.space.flash.value.copy(this.flash);
     const early = 0.12 * smoothstep(0.12, 0.3, t);

@@ -57,16 +57,17 @@ export function planScreens(): Screen[] {
   // right, 47th to 46th: a pile of screens on the roofs of the little theatre houses
   corner(1, 30.5, 9, 8, 7, 14, 'orchard', 'coats');
   flat(1, 14.4, 0.6, 6.4, 13.2, 'glass', 'tide');
-  flat(1, 14, 1, 15, 32, 'harbour', 'comet', 1.2);
+  flat(1, 14, 1, 15, 32, 'reef', 'dunes', 1.2);
   flat(1, -0.8, -14.6, 6.2, 15.6, 'moon', 'kingston');
   blade(1, -0.4, 4.2, 7, 21, 'umbrella', 'swan');
   // 46th to 45th: the widest screen of the square goes round the corner of the great hotel
-  corner(1, -26.5, 40, 13, 9.5, 25.5, 'tide', 'airways');
-  flat(1, -30, -72, 6.1, 8.7, 'bandaurora', 'bandnews');
-  blade(1, -50, 3.4, 27.5, 40, 'silk', 'dunes');
+  corner(1, -26.5, 40, 13, 9.5, 25.5, 'harbour', 'airways');
+  flat(1, -30, -72, 5.9, 9.2, 'bandaurora', 'bandnews');
+  blade(1, -50, 4.2, 27.5, 40, 'silk', 'dunes');
   // 45th to 44th
   corner(1, -85.5, 13, 14, 9, 23, 'comet', 'skates');
-  flat(1, -101, -116, 7, 22.6, 'coats', 'harbour');
+  flat(1, -101, -116, 7, 14.6, 'coats', 'books');
+  flat(1, -101, -116, 15.1, 22.6, 'glass', 'harbour');
   blade(1, -117.5, 4, 7.5, 21, 'lasttaxi', 'solstice');
   flat(1, -119, -131.5, 7, 15, 'pretzel', 'cocoa');
   flat(1, -87, -131, 25.2, 29.5, 'bandnews', 'bandaurora', 1);
@@ -74,27 +75,27 @@ export function planScreens(): Screen[] {
   corner(1, -143.5, 10, 9, 7, 13.5, 'letters', 'moon');
   blade(1, -156, 3.6, 7.5, 20, 'lantern', 'watch');
   flat(1, -160, -176, 8, 17, 'kingston', 'glass');
-  flat(1, -178, -190, 8, 22, 'skates', 'orchard');
+  flat(1, -179, -189, 8, 22, 'watch', 'dunes');
   // 43rd to 42nd
   corner(1, -201.5, 22, 17, 9, 29, 'airways', 'harbour');
-  corner(1, -201.5, 14, 13, 33, 62, 'silk', 'fern');
+  corner(1, -201.5, 10, 9, 33, 62, 'silk', 'fern');
   flat(1, -226, -250, 8, 24, 'cocoa', 'comet');
 
   // left, 47th to 46th: one tall wall of light up the corner
   corner(-1, 30.5, 12, 10, 6.6, 26, 'skates', 'orchard');
   flat(-1, 8.6, -3.6, 6.4, 13.6, 'books', 'toast');
-  flat(-1, 8, -3, 17.4, 31, 'cocoa', 'letters', 1.2);
+  flat(-1, 8, -3, 17.4, 31, 'solstice', 'dunes', 1.2);
   flat(-1, -4.6, -15, 5.9, 11.6, 'pretzel', 'moon');
-  blade(-1, 8.8, 4, 7, 22, 'lasttaxi', 'solstice');
+  blade(-1, 8.8, 4.7, 7, 22, 'lasttaxi', 'fern');
   // 46th to 45th
   corner(-1, -26.5, 12, 9, 6.6, 12.4, 'letters', 'kingston');
-  flat(-1, -27.5, -39.4, 14.6, 31, 'orchard', 'glass', 1);
+  flat(-1, -27.5, -39.4, 14.6, 31, 'lantern', 'records', 1);
   corner(-1, -40, 24, 5, 14, 27, 'harbour', 'coats');
-  blade(-1, -41, 4.6, 14, 37, 'swan', 'reef');
+  blade(-1, -41, 5, 15, 31, 'swan', 'reef');
   flat(-1, -42, -73, 7, 12.4, 'bandtickets', 'bandaurora');
   // 45th to 44th
   corner(-1, -85.5, 17, 13, 7.2, 20, 'airways', 'comet');
-  blade(-1, -104, 4, 8, 25, 'records', 'silk');
+  blade(-1, -104, 4.7, 8, 23, 'records', 'silk');
   flat(-1, -106, -131, 7, 21, 'skates', 'tide');
   corner(-1, -104.5, 20, 3, 22.4, 25.6, 'bandnews', 'bandtickets');
   // 44th to 43rd: the bar is on this roof, so nothing stands in front of it

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BANDS, place, TALL, WIDE } from '../src/worlds/newyork/adverts';
-import { crop } from '../src/worlds/newyork/billboards';
+import { crop, STRETCH } from '../src/worlds/newyork/billboards';
 import { frontAt, ROOF, TIMES } from '../src/worlds/newyork/plan';
 import { lengthOf, planScreens } from '../src/worlds/newyork/screens';
 
+const NO_WORDS: readonly string[] = ['tide', 'silk', 'bandaurora', 'orchard'];
 const screens = planScreens();
 const walls = screens.filter((s) => !s.tower);
 
@@ -23,11 +24,17 @@ describe('the big screens', () => {
   it('leave the countdown on the tower free', () => {
     for (const s of screens.filter((o) => o.tower && o.path.every(([, z]) => z > TIMES.front))) expect(s.y0 > 25 || s.y1 < 20).toBe(true);
   });
-  it('never show the same advert twice in a row, and never stretch one', () => {
+  it('never show the same advert twice in a row, and never stretch one much', () => {
     for (const s of screens) {
       expect(s.shows[0]).not.toBe(s.shows[1]);
-      const [, , w, h] = crop(s.shows[0], lengthOf(s), s.y1 - s.y0);
-      expect(w / h).toBeCloseTo(lengthOf(s) / (s.y1 - s.y0), 1);
+      for (const ad of s.shows) {
+        const [, , pw, ph] = place(ad);
+        const [, , w, h] = crop(ad, lengthOf(s), s.y1 - s.y0);
+        const real = lengthOf(s) / (s.y1 - s.y0);
+        expect(Math.max(w / h / real, real / (w / h))).toBeLessThan(STRETCH + 0.01);
+        // and words are not cut off: most of the picture is there
+        if (!NO_WORDS.includes(ad)) expect(Math.min(w / pw, h / ph), `${ad} on ${real.toFixed(2)} at ${s.path[0]}`).toBeGreaterThan(0.76);
+      }
     }
   });
   it('do not repeat a picture right beside itself', () => {

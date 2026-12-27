@@ -1,18 +1,20 @@
 import * as THREE from 'three/webgpu';
 import { rng } from '../../core/math';
-import { type N, float, mix, positionLocal, smoothstep, uv, vec3 } from '../../core/tsl';
-import { type AssetScope, pbr } from '../../materials/assets';
+import { float, mix, positionLocal, smoothstep, texture, uv, vec3 } from '../../core/tsl';
+import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
-import { deskTop, metricBox, metricUv, shadowed } from '../room/props';
+import { deskTop, metricBox, shadowed } from '../room/props';
 import type { WorldContext } from '../types';
+import type { SquareSpace } from './space';
 import { frontAt, GLOBE, ROOF, TABLE } from './plan';
 
 /**
  * A bar on a roof over the square: deck, glass railing, a table with a candle and two glasses, bulbs
  * on a frame of steel. The globe stands on the table and the whole square glows behind it.
  */
-export async function terrace(ctx: WorldContext, scope: AssetScope, time: N): Promise<{ group: THREE.Group; lamp: THREE.PointLight }> {
+export async function terrace(ctx: WorldContext, scope: AssetScope, space: SquareSpace): Promise<{ group: THREE.Group; lamp: THREE.PointLight }> {
   const g = new THREE.Group();
+  const { time } = space;
   const [wood, boards] = await Promise.all([scope.textures('wood_table_worn'), scope.textures('wood_floor_worn')]);
   await ctx.breathe();
   const Y = ROOF.y;
@@ -21,12 +23,16 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, time: N): Pr
   const back = edge(z1) - ROOF.depth + 1;
   const mid = (z0 + z1) / 2;
 
-  const deck = new THREE.Mesh(metricUv(new THREE.PlaneGeometry(ROOF.depth, z1 - z0).rotateX(-Math.PI / 2) as THREE.BufferGeometry), pbr(boards, { size: 1.6, tint: 0x8a6a50, roughness: 0.7, coat: 0.25 }));
-  deck.position.set((edge(mid) + back) / 2 - 0.2, Y + 0.02, mid);
+  // wet boards that catch the light of the square
+  const at0 = new THREE.PlaneGeometry(ROOF.depth, z1 - z0, 6, 10).rotateX(-Math.PI / 2).translate((edge(mid) + back) / 2 - 0.2, Y + 0.03, mid);
+  const plank = texture(boards.map, space.flat.xz.div(1.7)).rgb;
+  const damp = smoothstep(0.4, 0.62, noise(space.flat.xz.mul(0.11)).r);
+  const deckMaterial = space.finish(new THREE.MeshStandardNodeMaterial(), { albedo: plank.mul(vec3(0.62, 0.47, 0.35)).mul(damp.mul(-0.35).add(1)), rough: mix(float(0.5), float(0.12), damp), reflectivity: float(0.06) });
+  const deck = new THREE.Mesh(at0, deckMaterial);
   deck.receiveShadow = true;
   g.add(deck);
 
-  const steel = new THREE.MeshStandardNodeMaterial({ color: 0x2a2c2f, roughness: 0.42, metalness: 0.7 });
+  const steel = new THREE.MeshStandardNodeMaterial({ color: 0x54585c, roughness: 0.45, metalness: 0.5 });
   const chrome = new THREE.MeshStandardNodeMaterial({ color: 0xb9bec4, roughness: 0.18, metalness: 1 });
   const snow = new THREE.MeshStandardNodeMaterial({ color: 0xb8c2cf, roughness: 0.9 });
   const pane = new THREE.MeshStandardNodeMaterial({ color: 0x0e1418, roughness: 0.04, transparent: true, side: THREE.DoubleSide, depthWrite: false });
@@ -163,7 +169,7 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, time: N): Pr
       g.add(cone);
     }
   }
-  const lamp = new THREE.PointLight(new THREE.Color(1, 0.6, 0.3), 1.2, 7, 2);
+  const lamp = new THREE.PointLight(new THREE.Color(1, 0.62, 0.34), 2.6, 12, 2);
   lamp.position.copy(at).add(new THREE.Vector3(0, 0.62, 0.35)).applyEuler(table.rotation).add(table.position);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(512);
