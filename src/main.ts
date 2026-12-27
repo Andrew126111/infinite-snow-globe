@@ -102,7 +102,7 @@ async function boot(): Promise<void> {
     const dt = Math.min(raw / 1000, 0.05);
     average += (raw - average) * 0.05;
     engine.stats.frameMs = average;
-    if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt)) resize();
+    if (raw < 250 && !params.has('debug') && gpu.adapt(average, dt, engine.place.phase === 'dive')) resize();
     engine.journey.push(input.takeThrust(dt));
     engine.frame(dt);
     guide.update(dt);
