@@ -149,9 +149,10 @@ export class HoiAnWorld implements World {
 
   /** The words of a made globe, on wires over the river where you come in. */
   private hangWords(words: string): void {
-    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 6.4, -1.4);
+    this.signs = new Signs({ sea: false, time: this.space.time } as unknown as StreetSpace, words, 5.2, 1.5);
     const g = this.signs.group;
-    g.position.set(-31, 0.4, 79);
+    g.position.set(-15, 0.2, 84);
+    g.scale.setScalar(1.7);
     g.rotation.y = 1.18;
     this.signs.onCrumble = (at) => this.cue?.('letters', at.clone().applyMatrix4(g.matrixWorld), 1);
     this.near.add(g);

@@ -205,7 +205,7 @@ export class HoiAnSpace {
         c.assign(mix(c, vec3(0.42, 0.38, 0.31), smoothstep(0.62, 0.66, cloudy.g.mul(0.7).add(fine.g.mul(0.3))).mul(0.6)));
         rough.assign(float(0.9).sub(foot.mul(0.35)));
       }).ElseIf(is(KIND.timber), () => {
-        const grain = noise(vec2(st.x.div(1.9), st.y.div(0.11)).add(own.mul(5))).r.mul(0.6).add(noise(vec2(st.x.div(0.13), st.y.div(2.1)).add(own)).g.mul(0.4));
+        const grain = noise(vec2(st.x.div(1.9), st.y.div(0.11)).add(own.mul(5))).r.mul(0.6).add(noise(vec2(st.x.div(3.7), st.y.div(0.27)).add(own)).g.mul(0.4));
         c.mulAssign(grain.mul(1.1).add(0.45));
         rough.subAssign(grain.mul(0.2));
       }).ElseIf(is(KIND.tile), () => {

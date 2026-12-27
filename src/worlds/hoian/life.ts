@@ -178,7 +178,10 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
   const random = rng(12);
   const cord: Paint = { color: 0x1a1613, era: 1 };
   s.at();
-  for (const [a, b, sag] of strings) rope(s, cord, [a.x, a.y, a.z], [b.x, b.y, b.z], sag, 0.014);
+  for (const [i, [a, b, sag]] of strings.entries()) {
+    rope(s, cord, [a.x, a.y, a.z], [b.x, b.y, b.z], sag, 0.014);
+    if (i % 12 === 11) await breathe();
+  }
   for (const [x, z] of POLES) s.at(x, QUAY, z).bar({ color: 0x5a5348, kind: KIND.timber, era: 1 }, [0, 0, 0], [0, 4.7, 0], 0.13);
   for (const [x, z] of OLD_POLES) {
     s.at(x, QUAY, z, x).bar({ ...BAMBOO, era: 2 }, [0, 0, 0.12], [0, 2.7, 0.04], 0.05);
@@ -209,9 +212,14 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
   }
 
   candleSeller(s, -80.6, 32.4, 0.4, 501);
+  await breathe();
   candleSeller(s, -30.5, 61.8, 0.5, 502);
+  await breathe();
   candleSeller(s, -93.4, 30.4, 0.3, 503);
-  for (const [x, z] of [[-35.5, 51.4], [-60.4, 38.4]] as const) gable(s, x, z, 1.093);
+  for (const [x, z] of [[-35.5, 51.4], [-60.4, 38.4]] as const) {
+    await breathe();
+    gable(s, x, z, 1.093);
+  }
   await breathe();
   // along the edge of the quay: benches of stone with rows of paper lanterns for sale, jars, baskets
   for (const [ax, az, bx, bz, n] of [[20, 87.5, -41.2, 60.4, 8], [-41.2, 60.4, -98.4, 30.6, 9]] as const) for (let i = 0; i < n; i++) {
@@ -241,6 +249,7 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
     steps(s, x, z, turn, 2.6);
     s.at(x + Math.sin(turn) * 1.2 + 0.5, 0.35, z + Math.cos(turn) * 1.2, turn);
     person(s, 'guest', 520 + Math.round(-x), true, 1);
+    await breathe();
   }
   await breathe();
   maker(s);
