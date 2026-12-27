@@ -65,7 +65,7 @@ export class River {
         const a = noise(st);
         return vec2(noise(st.add(vec2(e, 0))).g.sub(a.g), noise(st.add(vec2(0, e))).g.sub(a.g)).div(e);
       };
-      const slope = wave(7.3, 0.014, 0.009).mul(0.016).add(wave(2.9, -0.021, 0.017).mul(0.013)).mul(smoothstep(160, 20, far).mul(0.6).add(0.4)).mul(rough).toVar();
+      const slope = wave(21, 0.006, 0.004).mul(0.017).add(wave(8.3, -0.009, 0.007).mul(0.012)).mul(smoothstep(160, 20, far).mul(0.6).add(0.4)).mul(rough).toVar();
       // even a mirror breathes a little
       slope.addAssign(vec2(sin(p.x.mul(0.7).add(t.mul(0.5))), sin(p.z.mul(0.9).add(t.mul(0.43)))).mul(0.0006));
       for (let i = 0; i < RINGS; i++) {
@@ -81,16 +81,16 @@ export class River {
       const see = max(dot(n, v), 0.0);
       const fresnel = pow(see.oneMinus(), 5).mul(0.97).add(0.03);
       // rough water also shows what stands above it when you look down more steeply; a true mirror shows all
-      const mirror = mix(fresnel.mul(0.86).add(0.05), float(1), smoothstep(0.45, 1, space.still)).toVar();
+      const mirror = mix(fresnel.mul(0.9).add(0.1), float(1), smoothstep(0.45, 1, space.still)).toVar();
       const ahead = normalize(vec2(v.x, v.z).add(0.0001));
       const along = dot(slope, ahead).toVar();
       const across = slope.x.mul(ahead.y).sub(slope.y.mul(ahead.x)).toVar();
       const off = vec2(across.mul(v.y.mul(1.4).add(0.12)), along.mul(1.9)).toVar();
       const seen = vec3(0).toVar();
       // the slopes too small to see draw every light out into a long streak
-      const spread = rough.mul(0.055).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
+      const spread = rough.mul(0.085).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
       const jitter = noise(p.xz.div(1.7).add(vec2(t.mul(0.05), t.mul(-0.04)))).g.sub(0.5).toVar();
-      for (const [k, w] of [[-1.3, 0.13], [-0.5, 0.23], [0.1, 0.28], [0.8, 0.22], [1.9, 0.14]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(1.6)).mul(w));
+      for (const [k, w] of [[-1.3, 0.13], [-0.5, 0.23], [0.1, 0.28], [0.8, 0.22], [1.9, 0.14]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
       // without a mirror picture: a dark sky and the lamps of the quay
       const r = vec3(v.x.negate(), v.y, v.z.negate());
       const plain = space.haze(r).mul(1.2).add(space.lamps(vec3(p.x.add(r.x.mul(5)), 2, p.z.add(r.z.mul(5)))).mul(0.32));

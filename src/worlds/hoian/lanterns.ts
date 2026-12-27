@@ -22,7 +22,7 @@ const PAPER = 0xe0a860;
 export interface Lantern { x: number; y: number; z: number; size: number; color: number; shape: number; era: 0 | 1 | 2; seed: number }
 
 /** Poles at the edge of the quay, from which strings run to the houses. */
-export const POLES: readonly (readonly [number, number])[] = [[64, 90.6], [46, 88.4], [28, 86.2], [10, 80.8], [-6, 73.6], [-22, 66.4], [-37, 60], [-68.5, 44.2], [-90, 33]];
+export const POLES: readonly (readonly [number, number])[] = [[64, 90.6], [46, 88.4], [28, 86.2], [10, 80.8], [-6, 73.6], [-22, 66.4], [-30, 63.2], [-37, 60], [-46, 55.6], [-68.5, 44.2], [-79, 38.8], [-90, 33]];
 
 export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3, THREE.Vector3, number])[] } {
   const random = rng(31);
@@ -84,8 +84,10 @@ export function hang(): { lanterns: Lantern[]; strings: (readonly [THREE.Vector3
 /** Bamboo poles of the old time: along the river and the canal. */
 export const OLD_POLES: readonly (readonly [number, number])[] = [[-100.2, 17], [-99.9, 6.6], [-100, -30], [-109.8, 4], [-110.6, 15], [-113.6, 27.4], [-126, 29.2], [-140, 25], [-156, 20.4], [-88, 35], [-74, 42], [-60, 49.4], [-44, 58], [-28, 65.6], [-8, 74.6]];
 
+/** Through the silk comes mostly the bulb's own warm light. */
+const warm = (color: number): number => new THREE.Color(color).lerp(new THREE.Color(0xffc27a), 0.62).getHex();
 /** What all these lamps throw on the street. */
-export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: o.color, power: 0.75 * o.size * (o.era === 1 ? 1 : 1.7), now: o.era !== 2, old: o.era !== 1 }));
+export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.75 * o.size * (o.era === 1 ? 1 : 1.7), now: o.era !== 2, old: o.era !== 1 }));
 
 function body(shape: number): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], st: number[] = [], bit: number[] = [], index: number[] = [];
@@ -197,8 +199,8 @@ export class Lanterns {
       const weave = noise(vec2(st.x.mul(3), st.y.mul(1.4)).add(own)).g.mul(0.35).add(0.8);
       const heart = pow(face, 1.7).mul(smoothstep(0, 0.35, st.y).mul(smoothstep(1, 0.6, st.y)).mul(0.6).add(0.4)).toVar();
       const flicker = mix(float(1), sin(space.time.mul(own.mul(3).add(5)).add(own.mul(90))).mul(0.07).mul(space.calm.oneMinus()).add(0.95), space.past);
-      const pale = mix(color, vec3(1, 0.78, 0.5), heart.mul(0.34));
-      const silk = pale.mul(heart.mul(1.75).add(0.4)).mul(rib).mul(weave).mul(flicker).mul(varying(warm).add(1)).mul(on);
+      const pale = mix(color, vec3(1, 0.72, 0.4), heart.mul(0.26));
+      const silk = pale.mul(heart.mul(2.7).add(0.5)).mul(rib).mul(weave).mul(flicker).mul(varying(warm).add(1)).mul(on);
       const day = space.light(p, normalWorld, color.mul(0.5));
       const trim = space.light(p, normalWorld, vec3(0.05, 0.026, 0.015));
       const tassel = color.mul(0.24).mul(on).add(day);
@@ -285,7 +287,7 @@ export class Candles {
       }
     };
     ring(12, 0.075, -0.03, 0);
-    ring(12, 0.105, 0.075, 0.045);
+    ring(12, 0.1, 0.07, 0.022);
     for (let i = 0; i < 12; i++) index.push(i, i + 13, i + 1, i + 1, i + 13, i + 14);
     const f = pos.length / 3;
     for (const [x, y] of [[-0.016, 0.03], [0.016, 0.03], [0, 0.1]] as const) {
@@ -318,7 +320,7 @@ export class Candles {
         xz.addAssign(d.div(l).mul(exp(l.mul(-0.55))).mul(age.mul(0.5).mul(exp(age.mul(-0.24)))).mul(0.9));
       }
       const spin = t.mul(0.1).add(a);
-      const p = positionGeometry.mul(home.w.mul(1.25));
+      const p = positionGeometry.mul(home.w.mul(0.95));
       const up = space.grown(vec3(xz.x, 0, xz.y));
       return vec3(p.x.mul(cos(spin)).add(p.z.mul(sin(spin))).add(xz.x), p.y.add(0.035).add(sin(t.mul(1.1).add(a)).mul(0.006)).mul(up).sub(up.oneMinus()), p.z.mul(cos(spin)).sub(p.x.mul(sin(spin))).add(xz.y));
     })();
@@ -326,7 +328,7 @@ export class Candles {
     m.colorNode = Fn(() => {
       const st2 = uv();
       const flick = sin(space.time.mul(own.mul(4).add(6)).add(own.mul(300))).mul(0.12).mul(space.calm.oneMinus()).add(0.92);
-      const paper = mix(color, vec3(1, 0.66, 0.3), 0.3).mul(exp(abs(st2.y.sub(0.25)).mul(-1.6)).mul(1.9).add(0.12));
+      const paper = mix(color, vec3(1, 0.52, 0.18), 0.55).mul(exp(abs(st2.y.sub(0.25)).mul(-1.6)).mul(1.9).add(0.12));
       return vec4(mix(paper, vec3(3.4, 1.7, 0.6), step(2, st2.y)).mul(flick).mul(space.power.mul(0.7).add(0.3)), 1);
     })();
     this.mesh = new THREE.Mesh(g, m);

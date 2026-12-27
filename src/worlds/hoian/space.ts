@@ -148,9 +148,9 @@ export class HoiAnSpace {
     return Fn(() => {
       const high = exp(max(p.y.sub(4.6), 0).div(-2.6));
       const facing = n.y.mul(-0.16).add(0.84).sub(smoothstep(0.4, 1, n.y).mul(smoothstep(2.6, 4, p.y)).mul(0.62));
-      const total = this.lamps(p).mul(high).mul(facing).mul(2.3).toVar();
+      const total = this.lamps(p).mul(high).mul(facing).mul(3.4).toVar();
       // today a cloud full of town light, long ago the moon
-      const cloud = vec3(0.052, 0.046, 0.043).mul(n.y.mul(0.4).add(0.6)).mul(this.power.mul(0.75).add(0.25));
+      const cloud = vec3(0.08, 0.07, 0.066).mul(n.y.mul(0.4).add(0.6)).mul(this.power.mul(0.75).add(0.25));
       const moon = vec3(0.2, 0.28, 0.42).mul(max(dot(n, vec3(MOON.x, MOON.y, MOON.z)), 0)).mul(0.62).add(vec3(0.02, 0.029, 0.045).mul(n.y.mul(0.35).add(0.65)));
       total.addAssign(mix(cloud, moon, this.clear).mul(open));
       const desk = normalize(vec3(-0.45, 0.75, 0.4));
@@ -194,13 +194,13 @@ export class HoiAnSpace {
       const cloudy = noise(st.div(3.3).add(own.mul(7))).toVar();
       If(is(KIND.plaster), () => {
         // lime wash over older lime wash: rain runs, damp feet, patches that have come off
-        const runs = noise(vec2(st.x.div(0.55), st.y.div(7)).add(own.mul(3))).g;
+        const runs = noise(vec2(st.x.div(3.4), st.y.div(26)).add(own.mul(3))).g;
         const fine = noise(st.div(0.7).add(own)).toVar();
         const foot = smoothstep(1.5, 0.1, p.y.sub(1.15)).mul(fine.r.mul(1.2));
         const old = vec3(0.56, 0.5, 0.4).mul(c.g.mul(0.5).add(0.72));
         c.assign(mix(c, old, this.past.mul(0.8)));
-        c.mulAssign(cloudy.r.mul(0.7).add(0.62));
-        c.mulAssign(smoothstep(0.62, 0.36, runs).mul(0.35).add(0.65));
+        c.mulAssign(cloudy.r.mul(0.5).add(0.85));
+        c.mulAssign(smoothstep(0.66, 0.4, runs).mul(0.28).add(0.76));
         c.assign(mix(c, vec3(0.05, 0.05, 0.038), foot.mul(0.6)));
         c.assign(mix(c, vec3(0.42, 0.38, 0.31), smoothstep(0.62, 0.66, cloudy.g.mul(0.7).add(fine.g.mul(0.3))).mul(0.6)));
         rough.assign(float(0.9).sub(foot.mul(0.35)));
@@ -247,12 +247,15 @@ export class HoiAnSpace {
         // a deep warm room seen through an open front: shelves, bolts of cloth, a lamp somewhere inside
         const v = normalize(p.sub(cameraPosition));
         const deep = st.add(vec2(v.x.add(v.z).mul(0.5), v.y).mul(1.3)).toVar();
-        const lamp = exp(length(vec2(fract(st.x.div(3.1).add(own)).sub(0.5).mul(3.1), st.y.sub(2.1))).mul(-0.75));
-        const shelf = smoothstep(0.04, 0.09, abs(fract(deep.y.div(0.55)).sub(0.5))).mul(smoothstep(0.03, 0.06, abs(fract(deep.x.div(1.15)).sub(0.5)))).mul(0.6).add(0.4);
-        const goods = noise(vec2(floor(deep.x.div(0.16)).mul(0.173), floor(deep.y.div(0.55)).mul(0.37)).add(own)).toVar();
-        const cloth = mix(vec3(0.7, 0.42, 0.2), mix(vec3(0.75, 0.2, 0.12), vec3(0.3, 0.42, 0.36), step(0.6, goods.b)), step(0.45, goods.b).mul(0.7));
-        const warm = mix(vec3(1, 0.62, 0.28), vec3(1, 0.5, 0.17).mul(0.42), this.past);
-        plain.assign(cloth.mul(warm).mul(shelf).mul(lamp.mul(1.5).add(0.14)).mul(glow).mul(on).mul(this.power));
+        const lamp = exp(length(vec2(fract(deep.x.div(2.3).add(own)).sub(0.5).mul(2.3), deep.y.sub(2.0))).mul(-1.5));
+        const shelf = smoothstep(0.05, 0.08, abs(fract(deep.y.div(0.62)).sub(0.5)).oneMinus().sub(0.5)).mul(smoothstep(0.02, 0.035, abs(fract(deep.x.div(1.3)).sub(0.5)).oneMinus().sub(0.5)));
+        const goods = noise(vec2(floor(deep.x.div(0.13)).mul(0.0391), floor(deep.y.div(0.62)).mul(0.0586)).add(own)).level(0).toVar();
+        const tall = step(fract(deep.y.div(0.62)), goods.r.mul(0.9).add(0.15));
+        const cloth = mix(vec3(0.62, 0.3, 0.12), mix(vec3(0.7, 0.1, 0.05), mix(vec3(0.75, 0.55, 0.2), vec3(0.14, 0.32, 0.3), step(0.56, goods.g)), step(0.48, goods.b)), 0.8).mul(goods.g.mul(1.1).add(0.3));
+        const wall = vec3(0.6, 0.36, 0.15);
+        const inside = mix(vec3(0.07, 0.03, 0.012), mix(wall.mul(0.45), cloth, tall), shelf);
+        const warm = mix(vec3(1, 0.72, 0.4), vec3(1, 0.55, 0.22).mul(0.45), this.past);
+        plain.assign(inside.mul(lamp.mul(2.6).add(0.42)).add(vec3(1, 0.6, 0.24).mul(pow(lamp, 5).mul(1.6))).mul(warm).mul(glow).mul(on).mul(this.power));
       }).ElseIf(is(KIND.silk), () => {
         plain.mulAssign(noise(p.xy.mul(3)).r.mul(0.4).add(0.8));
       });
@@ -327,12 +330,12 @@ export class HoiAnSpace {
           const spot = fract(g).sub(0.5).sub(vec2(r.r.sub(0.5), r.g.sub(0.5)).mul(1.1));
           const big = step(most, r.b).mul(r.b.sub(most).div(1 - most).mul(1.6).add(0.35));
           const blink = sin(this.time.mul(r.r.mul(5).add(1)).add(r.g.mul(60))).mul(this.calm.oneMinus()).mul(0.22).add(0.85);
-          star.addAssign(mix(vec3(0.75, 0.85, 1), vec3(1, 0.86, 0.68), r.r).mul(exp(dot(spot, spot).mul(-190)).mul(big).mul(blink)));
+          star.addAssign(mix(vec3(0.75, 0.85, 1), vec3(1, 0.86, 0.68), r.r).mul(exp(dot(spot, spot).mul(-620)).mul(big).mul(blink)));
         }
         const veil = smoothstep(0.42, 0.66, cloud).toVar();
         const band = exp(pow(abs(d.x.mul(0.8).sub(d.z.mul(0.35)).add(0.05)).mul(3.2), 2).negate()).mul(noise(d.xz.mul(1.3)).r).mul(0.03);
         const moon = dot(d, vec3(MOON.x, MOON.y, MOON.z)).toVar();
-        then.addAssign(star.mul(1.5).add(vec3(0.6, 0.75, 1).mul(band)).mul(veil.oneMinus()).mul(smoothstep(0.02, 0.3, d.y)));
+        then.addAssign(star.mul(2.6).add(vec3(0.6, 0.75, 1).mul(band)).mul(veil.oneMinus()).mul(smoothstep(0.02, 0.3, d.y)));
         then.addAssign(vec3(0.03, 0.042, 0.062).mul(veil).mul(pow(max(moon, 0), 3).mul(1.6).add(0.35)));
         then.addAssign(vec3(1, 0.94, 0.8).mul(smoothstep(0.99985, 0.99992, moon).mul(2.4).add(pow(max(moon, 0), 600).mul(0.3)).add(pow(max(moon, 0), 40).mul(0.05))));
       });

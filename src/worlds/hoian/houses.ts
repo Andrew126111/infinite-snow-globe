@@ -210,21 +210,25 @@ export async function behind(s: Shape, breathe: () => Promise<void>, some: numbe
 }
 
 /** Trees, palms and low hills all around, so that no edge of the world is bare. */
-export function tree(s: Shape, x: number, z: number, high: number, wide: number, seed: number, ground = QUAY): void {
+export function tree(s: Shape, x: number, z: number, high: number, wide: number, seed: number, fine = true): void {
   const random = rng(seed);
-  s.at(x, ground, z, random() * 6);
+  s.at(x, QUAY, z, random() * 6);
   s.bar({ color: 0x3a3026, kind: KIND.timber }, [0, -0.1, 0], [(random() - 0.5) * 0.5, high * 0.55, 0], 0.22);
   const leaf: Paint = { color: [0x2c3d1a, 0x26361a, 0x354a20][Math.floor(random() * 3)]!, kind: KIND.leaf, gloss: 0.3 };
-  for (let i = 0; i < 26; i++) {
-    const a = random() * 6.283, r = Math.sqrt(random()) * wide * 0.5, y = high * (0.5 + random() * 0.5 * (1 - (r / wide) * 0.9));
+  // boughs, and round each of them a cloud of separate leaves
+  const boughs = fine ? 15 : 8, leaves = fine ? 34 : 11;
+  for (let i = 0; i < boughs; i++) {
+    const a = random() * 6.283, r = Math.sqrt(random()) * wide * 0.42, y = high * (0.56 + random() * 0.4 * (1 - (r / wide) * 0.9));
     const c: V3 = [Math.cos(a) * r, y, Math.sin(a) * r];
-    const size = wide * (0.13 + random() * 0.12);
-    // clumps of leaves: three crossed cards, cut ragged by their corners
-    for (let k = 0; k < 3; k++) {
-      const b = a + k * 1.05 + random();
-      const [u, v] = [Math.cos(b) * size, Math.sin(b) * size];
-      const t = (random() - 0.5) * size;
-      s.quad(leaf, [c[0] - u, c[1] - size * 0.5 + t, c[2] - v], [c[0] + v * 0.4, c[1] - size * 0.7, c[2] - u * 0.4], [c[0] + u, c[1] + size * 0.4, c[2] + v], [c[0] - v * 0.3, c[1] + size * 0.75 + t, c[2] + u * 0.3]);
+    if (fine) s.bar({ color: 0x3a3026, kind: KIND.timber }, [0, high * 0.45, 0], c, 0.06);
+    const round = wide * (0.13 + random() * 0.09);
+    for (let k = 0; k < leaves; k++) {
+      const [u, v, w] = [random() * 2 - 1, random() * 2 - 1, random() * 2 - 1];
+      const d = (round * (0.55 + random() * 0.6)) / Math.max(0.3, Math.hypot(u, v, w));
+      const o: V3 = [c[0] + u * d, c[1] + v * d * 0.75, c[2] + w * d];
+      const size = (fine ? 0.13 : 0.4) * (0.7 + random() * 0.6), b = random() * 6.283, t = (random() - 0.5) * size * 1.4;
+      const [x1, z1] = [Math.cos(b) * size, Math.sin(b) * size];
+      s.quad(leaf, [o[0] - x1 * 1.5, o[1] - t, o[2] - z1 * 1.5], [o[0] + z1 * 0.7, o[1] - size * 0.3, o[2] - x1 * 0.7], [o[0] + x1 * 1.5, o[1] + t - size * 0.5, o[2] + z1 * 1.5], [o[0] - z1 * 0.7, o[1] + size * 0.3, o[2] + x1 * 0.7]);
     }
   }
 }

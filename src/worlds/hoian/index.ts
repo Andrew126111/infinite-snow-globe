@@ -38,7 +38,7 @@ export class HoiAnWorld implements World {
   readonly id = 'hoian' as const;
   readonly scene = new THREE.Scene();
   readonly dome = DOME;
-  readonly look = { exposure: 1.3, aperture: 0.004, saturation: 1, tint: [1, 0.995, 0.985] as const };
+  readonly look = { exposure: 1.55, aperture: 0.004, saturation: 1, tint: [1, 0.995, 0.985] as const };
   readonly rail = new TurningRail();
   readonly gate = { kind: 'globe' as const, stand: BENCH, radius: GLASS, yaw: 0 };
   readonly probe = new THREE.Vector3(-78, 16, 60);
@@ -67,6 +67,7 @@ export class HoiAnWorld implements World {
   private shell!: Shell;
   private drift!: Drift;
   private signs: Signs | null = null;
+  private readonly parts: THREE.Mesh[] = [];
   private inside = false;
   private clock = -99;
 
@@ -84,15 +85,14 @@ export class HoiAnWorld implements World {
     const { lanterns, strings } = hang();
     await breathe();
     await space.layLamps(glows(lanterns), breathe);
-    // two meshes, so that what lies behind you need not be drawn
-    const parts: THREE.Mesh[] = [];
+    const { parts } = this;
     const material = space.town();
     const finish = async (s: Shape, name: string): Promise<void> => {
-      const g = await s.geometry(breathe);
-      const mesh = new THREE.Mesh(g, material);
-      mesh.frustumCulled = false;
-      mesh.name = name;
-      parts.push(mesh);
+      for (const g of await s.pieces(46, breathe)) {
+        const mesh = new THREE.Mesh(g, material);
+        mesh.name = name;
+        parts.push(mesh);
+      }
       await breathe();
     };
     let s = new Shape();
@@ -131,7 +131,7 @@ export class HoiAnWorld implements World {
     this.hand.add(this.giant.mesh);
     await breathe();
     near.add(this.old.mesh, this.drift.group);
-    scene.add(this.sky, ...parts, words, this.boats.mesh, this.lanterns.group, this.candles.mesh, this.shell.mesh, land, this.river.mesh, this.hand, space.cloud, near);
+    scene.add(this.sky, ...parts, words, this.boats.group, this.lanterns.group, this.candles.mesh, this.shell.mesh, land, this.river.mesh, this.hand, space.cloud, near);
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
     this.dry = [land, this.river.mesh, this.hand, this.drift.group, this.shell.mesh];
     await this.fill(ctx);
@@ -246,6 +246,8 @@ export class HoiAnWorld implements World {
     this.boats.update(f.simDt, s.still.value as number);
     this.candles.update(f.simDt, s.still.value as number);
     this.near.visible = full;
+    // while the town is a model its points are moved, so nothing may be left out by where it stands
+    for (const o of this.parts) o.frustumCulled = full;
     this.hand.visible = !full || t < 0.2;
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.04, 0.16, t));
     this.giant.mesh.position.copy(photo ? this.probe : f.pose.pos);
@@ -297,6 +299,8 @@ export class HoiAnWorld implements World {
   private show(which: Era, power: number, clear: number, inWater: boolean, t: number): void {
     this.space.era(which, power, clear, inWater);
     this.old.mesh.visible = which === 'then' && this.clock > FIRST_LAMP - 2;
+    for (const o of this.parts) o.visible = o.geometry.userData.era === 0 || (o.geometry.userData.era === 2) === (which === 'then');
+    this.boats.show(which);
     for (const o of this.crowds) o.crowd.group.visible = which === 'now' && t >= o.from && t <= (inWater ? o.below : o.to);
   }
 

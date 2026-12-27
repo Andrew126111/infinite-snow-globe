@@ -120,6 +120,39 @@ export class Shape {
     return this.add(p, new THREE.LatheGeometry(points.map(([a, b]) => new THREE.Vector2(a, b)), sides), x, y, z, turn, size);
   }
 
+  /**
+   * The same in pieces of about `cell` metres that share their points, so that what lies outside the picture
+   * need not be drawn. `split` parts the things of one time from the rest.
+   */
+  async pieces(cell: number, breathe: () => Promise<void> = async () => {}): Promise<THREE.BufferGeometry[]> {
+    const whole = await this.geometry(breathe);
+    const lists = new Map<string, number[]>();
+    const { index, pos, more } = this;
+    for (let i = 0; i < index.length; i += 3) {
+      const a = index[i]!, b = index[i + 1]!, c = index[i + 2]!;
+      const era = Math.min(2, more[a * 4 + 1]!);
+      const key = `${Math.floor(pos[a * 3]! / cell)} ${Math.floor(pos[a * 3 + 2]! / cell)} ${era}`;
+      let l = lists.get(key);
+      if (!l) lists.set(key, (l = []));
+      l.push(a, b, c);
+      if (i % 45000 === 0) await breathe();
+    }
+    const out: THREE.BufferGeometry[] = [];
+    for (const [key, l] of lists) {
+      const g = new THREE.BufferGeometry();
+      for (const name of Object.keys(whole.attributes)) g.setAttribute(name, whole.attributes[name]!);
+      g.setIndex(new THREE.BufferAttribute(new Uint32Array(l), 1));
+      const box = new THREE.Box3();
+      const v = new THREE.Vector3();
+      for (const i of l) box.expandByPoint(v.set(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!));
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      g.userData.era = Number(key.split(' ')[2]);
+      out.push(g);
+      await breathe();
+    }
+    return out;
+  }
+
   async geometry(breathe: () => Promise<void> = async () => {}): Promise<THREE.BufferGeometry> {
     const g = new THREE.BufferGeometry();
     for (const [name, list, n] of [['position', this.pos, 3], ['normal', this.nor, 3], ['uv', this.st, 2], ['tag', this.tag, 4], ['more', this.more, 4]] as const) {

@@ -54,7 +54,7 @@ function silk(s: Shape, x: number, y: number, z: number, color: number, size: nu
 
 /** All boats in one mesh, each moved by its own row of numbers. */
 export class Boats {
-  readonly mesh: THREE.Mesh;
+  readonly group = new THREE.Group();
   private readonly spots = uniformArray(BOATS.map((o) => new THREE.Vector4(o.x, 0, o.z, o.yaw)));
   private flow = 0;
 
@@ -108,12 +108,14 @@ export class Boats {
       while (who.length < s.points) who.push(i);
       await breathe();
     }
-    const g = await s.geometry(breathe);
-    g.setAttribute('who', new THREE.BufferAttribute(new Float32Array(who), 1));
-    return new Boats(space, g);
+    // all in one place, so the pieces are the two times
+    const all = await s.pieces(1000, breathe);
+    const at = new THREE.BufferAttribute(new Float32Array(who), 1);
+    for (const g of all) g.setAttribute('who', at);
+    return new Boats(space, all);
   }
 
-  private constructor(space: HoiAnSpace, g: THREE.BufferGeometry) {
+  private constructor(space: HoiAnSpace, all: THREE.BufferGeometry[]) {
     const place = (geometry: N): N => Fn(() => {
       const who = attribute('who', 'float').add(0.5).toInt();
       const at = this.spots.element(who).toVar();
@@ -124,9 +126,16 @@ export class Boats {
       normalLocal.assign(vec3(normalLocal.x.mul(c).add(normalLocal.z.mul(s)), normalLocal.y, normalLocal.z.mul(c).sub(normalLocal.x.mul(s))));
       return vec3(q.x.mul(c).add(q.z.mul(s)).add(at.x), q.y, q.z.mul(c).sub(q.x.mul(s)).add(at.z));
     })();
-    this.mesh = new THREE.Mesh(g, space.town({ place }));
-    this.mesh.frustumCulled = false;
-    this.mesh.name = 'boats';
+    const material = space.town({ place });
+    for (const g of all) {
+      const mesh = new THREE.Mesh(g, material);
+      mesh.frustumCulled = false;
+      mesh.name = 'boats';
+      this.group.add(mesh);
+    }
+  }
+  show(which: 'now' | 'then'): void {
+    for (const o of this.group.children) o.visible = ((o as THREE.Mesh).geometry.userData.era === 2) === (which === 'then');
   }
 
   update(dt: number, still: number): void {

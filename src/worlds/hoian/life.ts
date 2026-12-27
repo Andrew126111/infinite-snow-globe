@@ -13,9 +13,14 @@ import type { HoiAnSpace } from './space';
 const WOOD: Paint = { color: 0x4a3020, kind: KIND.timber, gloss: 0.3 };
 const BAMBOO: Paint = { color: 0x8a6e3e, kind: KIND.timber, gloss: 0.4 };
 
+/** The same outline with a point more between every two, bulging like silk over bent ribs. */
+const smooth = (p: readonly (readonly [number, number])[]): (readonly [number, number])[] => p.flatMap((q, i) => {
+  const n = p[i + 1];
+  return n ? [q, [((q[0] + n[0]) / 2) * 1.06, (q[1] + n[1]) / 2] as const] : [q];
+});
 function bulb(s: Shape, x: number, y: number, z: number, color: number, size: number, era: number, long = false): void {
   const p = long ? [[0.05, -0.55], [0.13, -0.48], [0.14, -0.16], [0.06, -0.08]] as const : [[0.05, -0.4], [0.17, -0.34], [0.22, -0.24], [0.17, -0.12], [0.06, -0.05]] as const;
-  s.turned({ color, kind: KIND.silk, glow: 1.3, era }, p, x, y, z, 12, [0, 0, 0], [size, size, size]);
+  s.turned({ color, kind: KIND.silk, glow: 1.3, era }, smooth(p), x, y, z, era === 1 ? 10 : 24, [0, 0, 0], [size, size, size]);
   s.bar({ color, kind: KIND.cloth, era }, [x, y + p[0][1] * size, z], [x, y + (p[0][1] - 0.18) * size, z], 0.03 * size);
 }
 
@@ -230,7 +235,7 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
     const [x, z] = [-62 + Math.cos(a) * r, 52 + Math.sin(a) * r];
     if (!onLand(x, z) || !onLand(x + 4, z + 4) || !onLand(x - 4, z - 4)) continue;
     if (random() < 0.35) palm(s, x, z, 9 + random() * 5, i + 50);
-    else tree(s, x, z, 8 + random() * 5, 7 + random() * 4, i + 200);
+    else tree(s, x, z, 8 + random() * 5, 7 + random() * 4, i + 200, false);
     await breathe();
   }
 }
