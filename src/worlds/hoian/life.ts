@@ -247,7 +247,7 @@ export async function things(s: Shape, strings: readonly (readonly [THREE.Vector
   // landings, with somebody who sets a candle on the water
   for (const [x, z, turn] of [[-46, 57.9, 0.48], [-81, 39.7, 0.48], [-26, 67.1, 0.42]] as const) {
     steps(s, x, z, turn, 2.6);
-    s.at(x + Math.sin(turn) * 1.2 + 0.5, 0.35, z + Math.cos(turn) * 1.2, turn);
+    s.at(x + Math.sin(turn) * 1.2 + 0.5, 0.53, z + Math.cos(turn) * 1.2, turn);
     person(s, 'guest', 520 + Math.round(-x), true, 1);
     await breathe();
   }

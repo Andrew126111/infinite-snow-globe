@@ -173,12 +173,12 @@ export class HoiAnWorld implements World {
     const river = [-104, 60] as const;
     const list: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths' | 'areas'>; from: number; to: number; below: number }[] = [
       // the quay as you come along it, and the bridge
-      { from: 0.03, to: 0.365, below: 0.24, o: { seed: 71, count: 300, phones: 0.3, areas: [
+      { from: 0.03, to: 0.365, below: 0.24, o: { seed: 71, count: 270, phones: 0.3, areas: [
         strip([22.5, 77], [-26, 55.6], 2.4, 1.8, 2, [-20, 90]), strip([-35.5, 51.4], [-50.5, 43.6], 2.5, 1.5, 2.2, river), strip([100, 87.4], [23.6, 77.4], 4, 4, 0.5, [20, 110]),
         { centre: [-59.6, 77], size: [3.8, 34], turn: 0.153, facing: river, weight: 2.4 },
       ] } },
       // towards the canal and beyond it
-      { from: 0.09, to: SWAP, below: 0.945, o: { seed: 72, count: 320, phones: 0.34, areas: [
+      { from: 0.09, to: SWAP, below: 0.945, o: { seed: 72, count: 270, phones: 0.34, areas: [
         strip([-60.4, 38.4], [-88.8, 23.8], 2.7, 2, 2.6, river), strip([-124, 20.4], [-184, 3.4], 4.4, 5, 1.1, river), strip([-118.2, -8], [-120, 19.4], 3.6, 3.6, 1.5, [-104, 30]),
         strip([-91.4, 19], [-90.6, -8], 1.6, 1.6, 1.2, [-104, 30]), { centre: [-105, -12], size: [14, 2], facing: [-104, 30], weight: 1.6 }, { centre: [-119, 24.6], size: [9, 5], facing: river, weight: 2 },
       ] } },
