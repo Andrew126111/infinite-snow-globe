@@ -280,15 +280,15 @@ export class HoiAnWorld implements World {
     this.shell.open(photo ? 1 : smoothstep(0.895, 0.955, t));
     this.holdGlobe(photo || t > 0.88);
     if (full) {
-      this.old.update(f.simDt, c, f.pose.pos);
-      if (t < 0.6) this.strollers.update(f.simDt, f.time, f.pose.pos);
+      if (c > 0) this.old.update(f.simDt, c, f.pose.pos);
+      if (t > 0.08 && t < 0.6) this.strollers.update(f.simDt, f.time, f.pose.pos);
       if (this.signs) {
         const g = this.signs.group;
         g.visible = t < 0.3;
         this.signs.update(f.simDt, t > 0.02 ? g.worldToLocal(f.pose.pos.clone()) : null);
       }
       for (const o of this.crowds) {
-        if (photo || t < Math.min(o.from, o.wet) || (t > o.to && t > o.below)) continue;
+        if (photo || !((t >= o.from && t <= o.to) || (t >= o.wet && t <= o.below)) || !this.sees(o.sphere)) continue;
         o.crowd.calm = f.calm;
         o.crowd.cheerFrom.set(-60, 0, 60);
         // they count, they shout, and then they see the water and fall silent

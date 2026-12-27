@@ -230,10 +230,12 @@ export class Lanterns {
   /** The damp air around every lamp glows a little. */
   private glowing(): THREE.Mesh {
     const { space } = this;
-    const n = this.all.length;
+    // every other lamp is enough for the glow of them all
+    const some = this.all.filter((_, i) => i % 2 === 0);
+    const n = some.length;
     const at = new Float32Array(n * 4), hue = new Float32Array(n * 4);
     const c = new THREE.Color();
-    this.all.forEach((l, i) => {
+    some.forEach((l, i) => {
       at.set([l.x, l.y - 0.36 * l.size, l.z, l.size], i * 4);
       c.setHex(l.color);
       hue.set([c.r, c.g, c.b, l.era + l.seed * 0.98], i * 4);
@@ -253,7 +255,7 @@ export class Lanterns {
     m.colorNode = Fn(() => {
       const r = length(uv().sub(0.5)).mul(2);
       const away = length(spot.sub(cameraPosition));
-      return vec4(mix(color, vec3(1, 0.62, 0.3), 0.35).mul(pow(max(r.oneMinus(), 0), 2.6)).mul(0.085).mul(space.lit(spot, own)).mul(space.power).mul(exp(away.mul(-0.006))).mul(smoothstep(0.4, 2.5, away)), 1);
+      return vec4(mix(color, vec3(1, 0.62, 0.3), 0.35).mul(pow(max(r.oneMinus(), 0), 2.6)).mul(0.13).mul(space.lit(spot, own)).mul(space.power).mul(exp(away.mul(-0.006))).mul(smoothstep(0.4, 2.5, away)), 1);
     })();
     const mesh = new THREE.Mesh(g, m);
     (mesh as unknown as { count: number }).count = n;
