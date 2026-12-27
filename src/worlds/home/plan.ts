@@ -156,3 +156,9 @@ export function eyeAt(t: number, you: { yaw: number; pitch: number }): EyeState 
   const pupil = lerp(light, 3.3, smoothstep(BEATS.found + 0.25, BEATS.found + 1.8, t)) + 0.09 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 4.1) - 0.35 * bump(t, BEATS.blink + 0.9, 0.3, 1.2);
   return { near: smoothstep(BEATS.arrive, BEATS.there, t), yaw, pitch, blink, smile, pupil };
 }
+/** The snow outside, turned round all at once: how far, radians, and how far flakes are thrown up, metres. */
+export function whirlAt(t: number, calm: boolean): [number, number] {
+  if (t < BEATS.whirl) return [0, 0];
+  const c = t - BEATS.whirl, k = calm ? 0.25 : 1;
+  return [k * 6.5 * (1 - Math.exp(-c / 3.4)) + 0.02 * c, k * 1.6 * smoothstep(0, 1.2, c) * (1 - 0.8 * smoothstep(5, 13, c))];
+}

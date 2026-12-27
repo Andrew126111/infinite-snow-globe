@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { type N, Fn, abs, float, lights, mix, positionLocal, smoothstep, uv, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Fn, abs, float, lights, mix, positionLocal, smoothstep, uniform, uv, vec2, vec3, vec4 } from '../../core/tsl';
 import type { AssetScope } from '../../materials/assets';
 import { noise } from '../../materials/noise';
 import { Maker, type Paint } from './maker';
@@ -88,7 +88,7 @@ export function around(a0: number, a1: number, y0: number, y1: number, holes: re
 }
 const hole = (w: { z: number; y: number; w: number; h: number }): Hole => [w.z - w.w / 2, w.z + w.w / 2, w.y - w.h / 2, w.y + w.h / 2];
 
-export interface HouseParts { shell: THREE.Group; inside: THREE.Group; blinds: THREE.Mesh; door: THREE.Group }
+export interface HouseParts { shell: THREE.Group; inside: THREE.Group; blinds: THREE.Mesh; /** how much of the blinds is there */ blindness: N; door: THREE.Group }
 
 export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, glow: Lights, breathe: () => Promise<void>): Promise<HouseParts> {
   const shell = new THREE.Group(), inside = new THREE.Group();
@@ -144,6 +144,10 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   for (const w of [LIVING_WINDOW, WINDOW, LANDING_WINDOW]) flat.add(m, -w.z, w.y, 0, w.w, w.h, 4 + Math.round(w.y * 10), 1);
   const blinds = flat.build(space);
   blinds.name = 'blinds';
+  const blindness = uniform(1);
+  const veil = blinds.material as THREE.MeshBasicNodeMaterial;
+  veil.transparent = true;
+  veil.opacityNode = blindness;
   shell.add(blinds, windowGlass(space));
 
   // ---------------------------------------------------------------- inside: floors, walls, ceilings
@@ -285,7 +289,7 @@ export async function house(space: HomeSpace, scope: AssetScope, rooms: Rooms, g
   shell.add(door);
 
   for (const key of ['hall', 'living', 'kitchen', 'bedroom'] as const) await done(frames[key], space.painted(rooms[key]), key + ' woodwork');
-  return { shell, inside, blinds, door };
+  return { shell, inside, blinds, blindness, door };
 }
 
 /** Old cement tiles, cream and grey-blue, laid by hand. */
