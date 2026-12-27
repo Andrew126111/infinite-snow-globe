@@ -24,7 +24,7 @@ Marks: **S** a published standard or measurement, **C** common practice, not loo
 | Road | 6.6 m between the kerbs, lamps 5 m high | **E** |
 | Table, chairs, sofa, bed | table 76 cm high, seats 47 cm, sofa 2.1 m, bed 0.95 x 1.9 m | **C** |
 | Desk | 74 cm high, 1.7 x 0.68 m | **C** |
-| The eye | drawn in millimetres: ball 24 mm across, opening about 26 x 9 mm at rest, pupil 3 to 7 mm across | **S** [eyeball](https://pubmed.ncbi.nlm.nih.gov/25431659/), [pupil 2 to 8 mm](https://en.wikipedia.org/wiki/Human_eye); iris 12 mm **C** |
+| The eye | drawn in millimetres: ball 24 mm across, opening about 26 x 9 mm at rest, pupil 3 to 8 mm across | **S** [eyeball](https://pubmed.ncbi.nlm.nih.gov/25431659/), [pupil 2 to 8 mm](https://en.wikipedia.org/wiki/Human_eye); iris 12 mm **C** |
 
 ## What is made up
 

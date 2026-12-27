@@ -1,6 +1,7 @@
-import { Vector3 } from 'three/webgpu';
+import type { Vector3 } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { Pose, Rail } from '../src/core/math';
+import type { Rail } from '../src/core/math';
+import { Pose } from '../src/core/math';
 import { SHARE_WORLDS } from '../src/share/link';
 import { HomeWorld } from '../src/worlds/home';
 import { BEATS, DESK, DOME, DOOR, eyeAt, groundAt, HALL, HOUSE, HOUSES, MID, POSTCARD, STAIRS, stairAt, STAND, TREMBLE, whirlAt, WINDOW } from '../src/worlds/home/plan';
