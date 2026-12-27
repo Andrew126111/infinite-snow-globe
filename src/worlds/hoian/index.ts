@@ -231,7 +231,7 @@ export class HoiAnWorld implements World {
     s.storm.value = f.storm;
     s.calm.value = f.calm ? 1 : 0;
     s.deskLight.value = 0.3 * (1 - smoothstep(0.15, 0.95, p));
-    s.fogStart.value = p < 1 ? Math.max(0, f.pose.pos.distanceTo(DOME.centre) - 260) : 0;
+    s.fogStart.value = p < 1 ? Math.max(130, f.pose.pos.distanceTo(DOME.centre) - 260) : 130 * (1 - smoothstep(0.03, 0.12, t));
     this.look.aperture = 0.004 + 0.12 * smoothstep(0.94, 0.995, t);
     this.midnight(f, full && !photo);
     const c = this.clock;
@@ -423,7 +423,7 @@ export class HoiAnWorld implements World {
 
 /** Lamps nobody sees, in the lanes behind the first houses: only their light on the walls shows from above. */
 async function laneLamps(breathe: () => Promise<void>): Promise<Glow[]> {
-  return (await backRows(breathe)).map(([x, z, turn, , deep], i) => ({ x: x + Math.sin(turn) * (deep / 2 + 1.6), y: QUAY + 3, z: z + Math.cos(turn) * (deep / 2 + 1.6), color: [0xffb765, 0xffa24e, 0xffc98a][i % 3]!, power: 1.5, now: true, old: false }));
+  return (await backRows(breathe)).map(([x, z, turn, , deep], i) => ({ x: x + Math.sin(turn) * (deep / 2 + 1.6), y: QUAY + 3, z: z + Math.cos(turn) * (deep / 2 + 1.6), color: [0xffb765, 0xffa24e, 0xffc98a][i % 3]!, power: 2.6, now: true, old: false }));
 }
 function under(o: THREE.Object3D, top: THREE.Object3D): boolean {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === top) return true;

@@ -101,11 +101,12 @@ export function walks(count: number): Walk[] {
   const mouth: readonly (readonly [number, number])[] = [[-96.4, 24.4], [-105.6, 24.7], [-114.8, 25.2]];
   const out: Walk[] = [];
   for (let guard = 0; out.length < count && guard < 900; guard++) {
-    const k = [0, 0, 2, 2, 3, 1, 4, 0, 3, 2][out.length % 10]!;
+    const k = [0, 3, 2, 0, 3, 1, 0, 2, 3, 4][out.length % 10]!;
     const pool = pools[k]!;
     const a = pool[Math.floor(random() * pool.length)]!, b = pool[Math.floor(random() * pool.length)]!;
     if (a === b) continue;
-    const lane = 2.4 + random() * (k === 1 ? 1.2 : 3.6);
+    // near the edge of the quay, where the water shows them whole
+    const lane = k === 1 ? 2.4 + random() * 1.2 : k === 2 ? 4 + random() * 3 : 5.4 + random() * 2.6;
     let points = [door(a, -1.6), door(a, lane), door(b, lane), door(b, -1.6)];
     // every third one crosses the small bridge over the mouth of the canal
     if ((k === 0 || k === 3) && random() < 0.75) {
@@ -124,7 +125,7 @@ export function walks(count: number): Walk[] {
     }
     if (!dry) continue;
     const r = random();
-    out.push({ points, length, speed: 0.72 + random() * 0.4, from: 5.4 + out.length * 0.36 + random() * 1.5, rest: 3 + random() * 7, dress: r < 0.42 ? 'woman' : r < 0.78 ? 'man' : 'porter' });
+    out.push({ points, length, speed: 0.72 + random() * 0.4, from: 6.8 + out.length * 0.14 + random() * 1.5, rest: 3 + random() * 7, dress: r < 0.42 ? 'woman' : r < 0.78 ? 'man' : 'porter' });
   }
   return out;
 }

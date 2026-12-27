@@ -87,7 +87,7 @@ export const OLD_POLES: readonly (readonly [number, number])[] = [[-100.2, 17], 
 /** Through the silk comes mostly the bulb's own warm light. */
 const warm = (color: number): number => new THREE.Color(color).lerp(new THREE.Color(0xffc27a), 0.62).getHex();
 /** What all these lamps throw on the street. */
-export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.75 * o.size * (o.era === 1 ? 1 : 1.7), now: o.era !== 2, old: o.era !== 1 }));
+export const glows = (l: readonly Lantern[]): Glow[] => l.map((o) => ({ x: o.x, y: o.y - 0.5, z: o.z, color: warm(o.color), power: 0.75 * o.size * (o.era === 1 ? 1 : 2.7), now: o.era !== 2, old: o.era !== 1 }));
 
 function body(shape: number): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], st: number[] = [], bit: number[] = [], index: number[] = [];
