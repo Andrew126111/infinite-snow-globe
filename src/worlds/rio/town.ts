@@ -209,7 +209,7 @@ function hills(space: RioSpace): THREE.Mesh {
   const p = at;
   const c = varying(attribute('tag', 'vec4')).rgb;
   // woods on the round hills; long streaks down the bare rock
-  const forest = mix(noise(p.xz.div(210).add(p.y.div(330))).r.mul(0.9).add(0.45), noise(vec2(p.z.div(75), p.y.div(420))).r.mul(1.1).add(0.35), step(3000, p.x));
+  const forest = mix(noise(p.xz.div(210).add(p.y.div(330))).r.mul(0.9).add(0.45), noise(vec2(p.z.div(75), p.y.div(420))).r.mul(0.75).add(0.55), step(3000, p.x));
   mat.positionNode = Fn(() => {
     const q = positionGeometry;
     at.assign(q);
