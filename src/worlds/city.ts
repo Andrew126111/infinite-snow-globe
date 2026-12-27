@@ -21,7 +21,7 @@ import { SquareTouch } from './newyork/touch';
 import { buildTower, TowerLights } from './newyork/tower';
 import { furniture, STACKS } from './newyork/traffic';
 import { AirParticles, blizzard, skyDome, steamVents } from './street/props';
-import { Signs } from './street/sign';
+import { breakLines, Signs } from './street/sign';
 import { DISC } from './street/space';
 import { Buried } from './street/stretches';
 import { alarmLights } from './street/touch';
@@ -154,7 +154,9 @@ export class CityWorld implements World {
     await ctx.breathe();
 
     if (ctx.card?.world === this.id) {
-      this.signs = await Signs.create(space, ctx.card.message || ctx.card.name, 7.2);
+      // you come from above: every line hangs lower than the one before, so none covers the next
+      const words = ctx.card.message || ctx.card.name;
+      this.signs = await Signs.create(space, words, 12, Math.min(2.6, 9 / Math.max(1, breakLines(words).length - 1)), 1.5);
       this.signs.onCrumble = (at) => this.cue?.('letters', at, 1);
       scene.add(this.signs.group);
     }
