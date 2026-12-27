@@ -41,6 +41,8 @@ const MAP_H = 28;
  * pavement even when both hang upside down above you, and nothing has to be recomputed on the CPU.
  */
 export class StreetSpace {
+  /** half the width that is open to the sky, for snow in the air */
+  readonly open: number = STREET.front;
   /** fold curvature, 1/metres. 0 = flat street */
   readonly curl = uniform(0);
   /** z where the fold begins */
@@ -124,10 +126,10 @@ export class StreetSpace {
   // ------------------------------------------------------------------ fold
 
   /** fold angle at a street position */
-  private turn(z: N): N {
+  protected turn(z: N): N {
     return min(max(this.curlStart.sub(z), 0).mul(this.curl), 4.1);
   }
-  private tilt(p: N): N {
+  protected tilt(p: N): N {
     const d = max(this.curlStart.sub(p.z), 0);
     // the house and whatever hangs on it above the lamps: fire escapes, the people on them, signs
     const ax = abs(p.x);
@@ -183,7 +185,7 @@ export class StreetSpace {
   }
 
   /** How far the ground reaches: a plate in the globe, endless once you are inside. */
-  private edge(): N {
+  protected edge(): N {
     return float(DISC).div(this.presence.oneMinus().max(0.0005));
   }
   /** 0 = still under the snow, 1 = fully risen, for something this far from the globe's middle */
@@ -194,7 +196,7 @@ export class StreetSpace {
    * The part of the street that does not fit in the globe waits under the snow. As the glass breaks
    * it rises house by house, outwards, just behind the growing edge of the ground.
    */
-  private rise(p: N, home: N): N {
+  protected rise(p: N, home: N): N {
     return vec3(p.x, max(p.y.sub(this.grown(home).oneMinus().mul(55)), min(p.y, -0.4)), p.z);
   }
 
@@ -256,7 +258,7 @@ export class StreetSpace {
   lamps(albedo: N, rough: N, reflectivity: N = float(0.04)): N {
     return Fn(() => this.lampSum(albedo, rough, reflectivity))();
   }
-  private lampSum(colour: N, roughness: N, mirroring: N): N {
+  protected lampSum(colour: N, roughness: N, mirroring: N): N {
     // Lights that are off are skipped, not multiplied by zero. What the branches share is worked out before them.
     const albedo = vec3(colour).toVar();
     const rough = float(roughness).toVar();
@@ -338,7 +340,7 @@ export class StreetSpace {
   }
 
   /** Headlight beam ahead of the tram and window light spilling out of its sides. */
-  private tramLight(p: N, n: N | null): N {
+  protected tramLight(p: N, n: N | null): N {
     const to = this.tram.xyz.sub(p).toVar();
     const ahead = to.z.negate().toVar(); // the tram drives towards +z
     const wide = abs(to.x).div(ahead.max(0.1));
@@ -371,7 +373,7 @@ export class StreetSpace {
   air(p: N): N {
     return Fn(() => this.airSum(p))();
   }
-  private airSum(p: N): N {
+  protected airSum(p: N): N {
     const gap = STREET.lampGap;
     const total = vec3(0).toVar();
     for (const side of [-1, 1]) {

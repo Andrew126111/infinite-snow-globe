@@ -454,7 +454,7 @@ export class AirParticles {
       const keep = step(hash(i.add(555)), this.amount);
       const away = length(p.sub(this.centre)).toVar();
       const fadeEdge = smoothstep(17, 12, away).mul(smoothstep(0.12, 0.6, away));
-      const outside = step(abs(p.x), STREET.front - 0.05).max(step(24, p.y));
+      const outside = step(abs(p.x), space.open - 0.05).max(step(24, p.y));
       const above = step(0.02, p.y);
       return vec4(light(p), smoothstep(1, 0.25, d).mul(keep).mul(fadeEdge).mul(outside).mul(above).mul(space.presence).mul(drowned ? 0.55 : 0.92));
     })();
@@ -503,7 +503,7 @@ export function blizzard(space: StreetSpace, light: (p: N) => N): THREE.Mesh {
     const strength = smoothstep(0.35, 1.3, space.storm).mul(space.presence);
     const veil = gust.mul(0.2).add(flakes.mul(gust.mul(0.7).add(0.3)).mul(0.75));
     const ends = smoothstep(0, 0.2, st.y).mul(smoothstep(1, 0.8, st.y));
-    const inStreet = step(abs(at.x), STREET.front);
+    const inStreet = step(abs(at.x), space.open);
     return vec4(light(at), veil.mul(strength).mul(ends).mul(max(inStreet, step(24, at.y))).min(0.95));
   })();
   const mesh = new THREE.Mesh(geo, m);
