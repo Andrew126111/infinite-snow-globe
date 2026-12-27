@@ -178,7 +178,7 @@ const KEYS: readonly PoseKey[] = [
   { t: 0.88, pos: [-95.6, Y, 11], look: [-101.6, 3, -12], fov: 55 },
   { t: 0.94, pos: [-96, Y - 0.08, 0.6], look: [-98.8, 2.3, -8], fov: 52 },
   { t: 0.975, pos: [-96.9, BENCH.y + 0.42, -2.5], look: [-97.4, BENCH.y + 0.2, -4.4], fov: 46 },
-  { t: 1, pos: [BENCH.x + 0.12, BENCH.y + 0.215, BENCH.z + 0.78], look: [BENCH.x + 0.03, BENCH.y + 0.145, BENCH.z], fov: 38 },
+  { t: 1, pos: [BENCH.x + 0.12, BENCH.y + 0.215, BENCH.z + 0.78], look: [BENCH.x + 0.065, BENCH.y + 0.145, BENCH.z], fov: 38 },
 ];
 
 /**

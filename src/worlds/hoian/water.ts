@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { type Gpu, prepareCamera } from '../../core/gpu';
 import { clamp, type Pose } from '../../core/math';
-import { type N, Discard, Fn, cameraPosition, clamp as limit, dot, exp, float, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, uniformArray, vec2, vec3, vec4 } from '../../core/tsl';
+import { type N, Discard, Fn, If, cameraPosition, clamp as limit, dot, exp, float, length, max, mix, normalize, positionGeometry, positionWorld, pow, sin, smoothstep, uniformArray, vec2, vec3, vec4 } from '../../core/tsl';
 import { noise } from '../../materials/noise';
 import { DOME } from './plan';
 import type { HoiAnSpace } from './space';
@@ -22,6 +22,10 @@ export class River {
   private readonly camera = new THREE.PerspectiveCamera(50, 1, 0.05, 1500);
   /** xz place, when it began, how strong */
   private readonly rings = uniformArray(Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)));
+  /** size of the picture against the screen; waves need less */
+  sharp = 0.5;
+  /** how far it sees, metres */
+  far = 1500;
   private next = 0;
   private readonly size = new THREE.Vector2();
   private readonly m = new THREE.Matrix4();
@@ -74,8 +78,10 @@ export class River {
         const d = length(to).max(0.01).toVar();
         const age = t.sub(ring.z).toVar();
         const front = age.mul(1.05);
-        const envelope = exp(d.sub(front.mul(0.72)).mul(d.sub(front.mul(0.72))).mul(-2.2).div(age.mul(0.35).add(0.12))).mul(exp(age.mul(-0.42))).mul(smoothstep(0, 0.15, age)).mul(ring.w);
-        slope.addAssign(to.div(d).mul(sin(d.mul(11).sub(age.mul(11.5)))).mul(envelope).mul(0.075));
+        If(age.lessThan(11), () => {
+          const envelope = exp(d.sub(front.mul(0.72)).mul(d.sub(front.mul(0.72))).mul(-2.2).div(age.mul(0.35).add(0.12))).mul(exp(age.mul(-0.42))).mul(smoothstep(0, 0.15, age)).mul(ring.w);
+          slope.addAssign(to.div(d).mul(sin(d.mul(11).sub(age.mul(11.5)))).mul(envelope).mul(0.075));
+        });
       }
       const n = normalize(vec3(slope.x.negate(), 1, slope.y.negate())).toVar();
       const see = max(dot(n, v), 0.0);
@@ -88,9 +94,17 @@ export class River {
       const off = vec2(across.mul(v.y.mul(1.4).add(0.12)), along.mul(1.9)).toVar();
       const seen = vec3(0).toVar();
       // the slopes too small to see draw every light out into a long streak
-      const spread = rough.mul(0.12).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
+      const spread = rough.mul(0.17).mul(smoothstep(4, 40, far).mul(0.8).add(0.2)).toVar();
       const jitter = noise(p.xz.div(1.7).add(vec2(t.mul(0.05), t.mul(-0.04)))).g.sub(0.5).toVar();
-      for (const [k, w] of [[-1.3, 0.13], [-0.5, 0.23], [0.1, 0.28], [0.8, 0.22], [1.9, 0.14]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+If(rough.lessThan(0.02), () => {
+        // a true mirror needs one look only
+        seen.assign(space.reflection(off));
+      }).Else(() => {
+        for (const [k, w] of [[-1.6, 0.14], [-0.6, 0.23], [0.1, 0.26], [0.9, 0.22], [2.1, 0.15]] as const) seen.addAssign(space.reflection(off.add(vec2(jitter.mul(spread).mul(0.12), spread.mul(jitter.mul(1.4).add(k)))), rough.mul(2.4)).mul(w));
+      });
+      // drawn out in the waves, a lamp keeps its colour and its strength
+      const grey = dot(seen, vec3(0.3, 0.5, 0.2)).toVar();
+      seen.assign(mix(seen, max(mix(vec3(grey), seen, 1.45), 0).mul(max(grey.sub(0.05), 0).mul(5).min(1.6).add(1)), rough));
       // without a mirror picture: a dark sky and the lamps of the quay
       const r = vec3(v.x.negate(), v.y, v.z.negate());
       const plain = space.haze(r).mul(1.2).add(space.lamps(vec3(p.x.add(r.x.mul(5)), 2, p.z.add(r.z.mul(5)))).mul(0.32));
@@ -108,7 +122,7 @@ export class River {
     const { renderer } = this.gpu;
     renderer.getDrawingBufferSize(this.size);
     const aspect = this.size.x / this.size.y;
-    const [w, h] = [Math.max(8, Math.round(this.size.x * 0.5)), Math.max(8, Math.round(this.size.y * 0.5))];
+    const [w, h] = [Math.max(8, Math.round(this.size.x * this.sharp)), Math.max(8, Math.round(this.size.y * this.sharp))];
     if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
     const x = new THREE.Vector3(1, 0, 0).applyQuaternion(p.quat), y = new THREE.Vector3(0, 1, 0).applyQuaternion(p.quat), z = new THREE.Vector3(0, 0, 1).applyQuaternion(p.quat);
     for (const a of [x, y, z]) a.y *= -1;
@@ -119,6 +133,7 @@ export class River {
     const widen = clamp(1.12 / aspect, 1, 1.75);
     camera.fov = (2 * Math.atan(Math.tan((p.fov * Math.PI) / 360) * widen) * 180) / Math.PI;
     camera.aspect = aspect;
+    camera.far = this.far;
     prepareCamera(camera, renderer);
   }
   draw(scene: THREE.Scene, p: Pose): void {
