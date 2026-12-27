@@ -130,6 +130,7 @@ export async function terrace(ctx: WorldContext, scope: AssetScope, space: Squar
     chair.rotation.y = r;
     g.add(chair);
   }
+  await ctx.breathe();
   // a frame of steel over the table with strings of bulbs
   const [L, F, B] = [GLOBE.x - 5.4, -148.2, -166.6];
   for (const [x, z] of [[L, F], [L, B], [edge(B) - 0.3, B], [L, (F + B) / 2]] as const) bar(steel, new THREE.Vector3(x, Y, z), new THREE.Vector3(x, Y + 3.1, z), 0.045);

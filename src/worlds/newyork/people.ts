@@ -58,19 +58,20 @@ export class People {
       { crowd: await make(30, 110, { areas: [-1, 1].map((s) => ({ centre: [s * stairs, (STEPS.top + STEPS.bottom) / 2], size: [STEPS.half - STEPS.aisle - 0.8, STEPS.top - STEPS.bottom - 0.6], facing })), phones: 0.3 }), from: 99, to: -14, inGlobe: true },
       { crowd: await make(31, 120, { areas: rows(12, -14) }), from: 99, to: -22, inGlobe: true },
       { crowd: await make(32, 210, { areas: rows(-29, -73), paths: stroll(-30, -72) }), from: 6, to: -82, inGlobe: false },
-      { crowd: await make(33, 200, { areas: rows(-87, -131), paths: stroll(-88, -130) }), from: -40, to: -139, inGlobe: false },
-      { crowd: await make(34, 220, { areas: [...rows(-145, -188), { centre: [0, CLOSED.from - 3.2], size: [LANE * 2 - 0.8, 5.4], facing, weight: 40 }], phones: 0.26, sparklers: 0.14 }), from: -78, to: -999, inGlobe: false },
+      { crowd: await make(33, 150, { areas: rows(-87, -131), paths: stroll(-88, -130) }), from: -40, to: -124.5, inGlobe: false },
+      { crowd: await make(34, 165, { areas: [...rows(-145, -188), { centre: [0, CLOSED.from - 3.2], size: [LANE * 2 - 0.8, 5.4], facing, weight: 40 }], phones: 0.26, sparklers: 0.14 }), from: -78, to: -999, inGlobe: false },
       { crowd: await make(35, 24, { areas: [guard(-1, -16), guard(1, -25), guard(-1, -51.5), guard(1, -52), guard(-1, -83), guard(1, -109), guard(-1, -132.5), guard(1, -134), guard(-1, -166.5), { centre: [0, STAGE.z], size: [6, 2.4], weight: 0.3 }], colours: uniform, phones: 0, sparklers: 0, hoods: 0 }), from: 99, to: -999, inGlobe: false },
       // guests of the bar, at the railing, looking at the ball
       { crowd: await make(36, 9, { areas: [{ centre: [ROOF.side * (frontAt(-165) + 5.5), -165.4], size: [8, 2.6], facing }], ground: () => ROOF.y, sparklers: 0.3 }), from: -60, to: -999, inGlobe: false },
     ];
-    const throng = await Throng.create(space, { low: 0.45, medium: 1, high: 1.3 }[level]);
+    const throng = await Throng.create(space, { low: 0.45, medium: 0.9, high: 1.3 }[level]);
     scene.add(throng.group);
     for (const b of blocks) scene.add(b.crowd.group);
     return new People(blocks, throng);
   }
 
   update(dt: number, time: number, eye: THREE.Vector3, presence: number, cheer: number, calm: boolean): void {
+    this.throng.group.visible = true;
     this.throng.update(eye.z, presence, cheer);
     for (const { crowd, from, to, inGlobe } of this.blocks) {
       const seen = presence < 1 ? inGlobe : eye.z < from && eye.z > to;
@@ -87,6 +88,7 @@ export class People {
   }
   /** at the table nobody sees the street under the roof's edge */
   hide(): void {
+    this.throng.group.visible = false;
     for (const { crowd } of this.blocks.slice(0, -1)) crowd.group.visible = false;
   }
   tap(t: Tap, cue?: SoundCue): boolean {

@@ -162,10 +162,11 @@ export async function furniture(space: SquareSpace): Promise<{ core: THREE.Group
     steam.push(new THREE.Vector3(x + side * 0.26, 1.32, z - side * 0.6));
     await breathe();
   }
-  for (const [i, pen] of PENS.entries()) {
+  for (const pen of PENS) {
     const n = Math.round((pen.from - pen.to) / 2.4);
     for (let k = 0; k < n; k++) {
       const z = pen.from - ((k + 0.5) * (pen.from - pen.to)) / n;
+      if (k % 4 === 0) await breathe();
       fence(place(pen.side * (penFrom(z) + (random() - 0.5) * 0.08), z, (-pen.side * Math.PI) / 2 + (random() - 0.5) * 0.05), k % 4 === 1);
     }
     for (const z of [pen.from, pen.to]) {
@@ -173,12 +174,12 @@ export async function furniture(space: SquareSpace): Promise<{ core: THREE.Group
       const m = Math.max(1, Math.round(wide / 2.4));
       for (let k = 0; k < m; k++) fence(place(pen.side * (penFrom(z) + ((k + 0.5) * wide) / m), z, z === pen.from ? 0 : Math.PI), k === 0);
     }
-    if (i % 2) await breathe();
   }
   for (let k = 0; k < 4; k++) fence(place(-3.8 + k * 2.5, CLOSED.from + 0.6, 0), k % 2 === 0);
   // tall white street lights and traffic lights at the corners
   const steel: Paint = { color: 0x24272a, rough: 0.5, snow: 0.7 };
   for (const [i, z] of [STREETS.s46, STREETS.s45, STREETS.s44].entries()) for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    await breathe();
     const kit = place(side * (frontAt(z) - 3.6), z + end * 7.2, 0);
     kit.bar(steel, [0, 0, 0], [0, 8.6, 0], 0.085).bar(steel, [0, 8.4, 0], [-side * 2.2, 8.9, 0], 0.05);
     kit.box({ color: 0xffffff, glow: 0xe9f2ff, power: 6 }, 0.7, 0.06, 0.26, -side * 2.3, 8.86, 0);

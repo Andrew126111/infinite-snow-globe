@@ -164,7 +164,7 @@ export class Throng {
     this.cheer.value = cheer;
     for (const p of this.pens) {
       p.mesh.visible = presence >= 1 ? p.z0 < eye + 4 : p.core || presence > 0.35;
-      p.mesh.geometry = presence >= 1 && p.z1 > eye - 12 ? p.fine : p.coarse;
+      p.mesh.geometry = presence >= 1 && p.z1 > eye - 3 ? p.fine : p.coarse;
     }
   }
   /** both shapes, also the one that is not in use */

@@ -54,7 +54,11 @@ export class Billboards {
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const g = c.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(sheet, 0, 0, size, size);
+    // made small by the browser in its own time; reading the big sheet back would hold up a frame
+    const small = await createImageBitmap(sheet, { resizeWidth: size, resizeHeight: size });
+    await breathe();
+    g.drawImage(small, 0, 0);
+    small.close();
     const px = g.getImageData(0, 0, size, size).data;
     await breathe();
     const linear = (v: number): number => (v / 255) ** 2.2;

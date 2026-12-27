@@ -59,7 +59,7 @@ export class Confetti {
       const fibre = uv().x.mul(0.1).add(0.95);
       return vec4(paper.mul(l).mul(soft).mul(fibre).add(vec3(1, 0.8, 0.5).mul(l).mul(flash).mul(1.5)), near);
     })();
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 6), m);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 4), m);
     (this.mesh as unknown as { count: number }).count = count;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 8;

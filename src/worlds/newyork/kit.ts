@@ -9,6 +9,25 @@ import { GLYPH, lampWidth, writeLamps } from './font';
 
 export interface Paint { color: number; rough?: number; glow?: number; power?: number; snow?: number }
 
+/** Melts thousands of indexed parts into one without holding up a frame. */
+async function melt(parts: readonly THREE.BufferGeometry[]): Promise<THREE.BufferGeometry> {
+  const sum = (f: (g: THREE.BufferGeometry) => number): number => parts.reduce((n, g) => n + f(g), 0);
+  const points = sum((g) => g.attributes.position!.count);
+  const all = Object.entries({ position: 3, normal: 3, tint: 4, shine: 4 }).map(([name, size]) => ({ name, size, to: new Float32Array(points * size) }));
+  const index = new Uint32Array(sum((g) => g.index!.count));
+  let [at, i] = [0, 0];
+  for (const [k, g] of parts.entries()) {
+    if (k % 48 === 0) await breathe();
+    for (const { name, size, to } of all) to.set(g.attributes[name]!.array, at * size);
+    const from = g.index!.array;
+    for (let n = 0; n < from.length; n++) index[i++] = from[n]! + at;
+    at += g.attributes.position!.count;
+  }
+  const out = new THREE.BufferGeometry();
+  for (const { name, size, to } of all) out.setAttribute(name, new THREE.BufferAttribute(to, size));
+  return out.setIndex(new THREE.BufferAttribute(index, 1));
+}
+
 /** Builds small painted things out of simple solids and melts them all into one mesh. */
 export class Kit {
   private readonly parts: THREE.BufferGeometry[] = [];
@@ -90,7 +109,7 @@ export class Kit {
         albedo: mix(tint.rgb, vec3(0.76, 0.82, 0.9), cover), rough: mix(tint.w, 0.8, cover), extra: shine.rgb, far, move,
         reflectivity: smoothstep(0.35, 0.1, tint.w).mul(0.07).add(0.04),
       });
-      const mesh = new THREE.Mesh(mergeGeometries(this.parts), m);
+      const mesh = new THREE.Mesh(await melt(this.parts), m);
       mesh.castShadow = mesh.receiveShadow = true;
       group.add(...(far && !shift ? await stretches(mesh, 40) : [mesh]));
       await breathe();
