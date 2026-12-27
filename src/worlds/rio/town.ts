@@ -180,7 +180,7 @@ function stage(space: RioSpace): THREE.Mesh {
 
 /** Peaks from the map: name for us, x, z, height, foot radius, steepness (1 = tent, 4 = sugarloaf). */
 const PEAKS = [
-  ['Sugarloaf', 3433, -266, 392, 215, 2.2], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
+  ['Sugarloaf', 3433, -266, 392, 165, 3], ['Urca', 2699, -624, 220, 420, 2.1], ['Babilonia', 1785, -431, 238, 330, 1.5], ['Leme', 2114, 640, 150, 330, 1.9], ['Urubus', 2264, 290, 126, 300, 1.5],
   ['Sao Joao', 288, -926, 242, 520, 1.6], ['Inhanga', -12, -715, 164, 300, 1.7], ['Cabritos', -1250, -1039, 372, 760, 1.6], ['Cantagalo', -1724, 2, 200, 460, 1.5], ['Pavao', -2125, 108, 160, 520, 1.4], ['Dona Marta', 403, -3111, 364, 900, 1.5], ['Corcovado', -2900, -3300, 710, 1500, 1.4],
 ] as const;
 
@@ -193,12 +193,13 @@ function hills(space: RioSpace): THREE.Mesh {
     const P = g.attributes.position!;
     for (let i = 0; i < P.count; i++) {
       const k = P.getY(i) + 0.5, a = Math.atan2(P.getZ(i), P.getX(i));
-      let r = foot * Math.pow(1 - k ** steep, name === 'Sugarloaf' ? 0.56 : 1 / Math.max(1.2, steep * 0.62));
+      let r = foot * Math.pow(1 - k ** steep, name === 'Sugarloaf' ? 0.5 : 1 / Math.max(1.2, steep * 0.62));
       const rough = noiseAt(a / 6.28 + x * 0.001, k * 0.5 + z * 0.001)[0] - 0.5;
       r *= 1 + rough * (bare ? 0.22 : 0.6);
-      // the famous one is steeper on the side of the sea and leans a little inland
-      const lean = name === 'Sugarloaf' ? Math.cos(a) * 0.16 * (1 - k) : 0;
-      P.setXYZ(i, Math.cos(a) * r * (1 + lean) * (name === 'Sugarloaf' ? 0.72 : 1), k * h, Math.sin(a) * r);
+      // the famous one: a thumb of bare rock, nearly upright on the side of the sea, with a shoulder inland
+      const thumb = name === 'Sugarloaf', side = Math.sin(a);
+      if (thumb) r += side < 0 ? -side * 105 * (1 - k) ** 1.6 : 0;
+      P.setXYZ(i, Math.cos(a) * r * (thumb ? 0.8 : 1), k * h, side * r - (thumb ? 26 * k * k : 0));
     }
     g.computeVertexNormals();
     m.add({ color: bare ? 0x6b625a : 0x2c3a2a }, g, x, -4, z);
@@ -207,7 +208,8 @@ function hills(space: RioSpace): THREE.Mesh {
   const at = varyingProperty('vec3', 'vHill');
   const p = at;
   const c = varying(attribute('tag', 'vec4')).rgb;
-  const forest = noise(p.xz.div(210).add(p.y.div(330))).r.mul(0.9).add(0.45);
+  // woods on the round hills; long streaks down the bare rock
+  const forest = mix(noise(p.xz.div(210).add(p.y.div(330))).r.mul(0.9).add(0.45), noise(vec2(p.z.div(75), p.y.div(420))).r.mul(1.1).add(0.35), step(3000, p.x));
   mat.positionNode = Fn(() => {
     const q = positionGeometry;
     at.assign(q);
@@ -217,7 +219,7 @@ function hills(space: RioSpace): THREE.Mesh {
     const town = exp(p.y.div(-90)).mul(0.22).add(0.055);
     // the Sugarloaf is lit from the ground on this night
     const show = smoothstep(3000, 3150, p.x).mul(smoothstep(-300, -40, normalWorld.x.mul(-300)).mul(0.6).add(0.35));
-    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(0.95)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
+    return vec4(c.mul(forest).mul(vec3(0.75, 0.78, 0.9).mul(town).add(vec3(1, 0.86, 0.66).mul(show).mul(1.25)).add(space.bursts(p, normalWorld, 0.3).mul(0.4))), 1);
   })();
   const mesh = new THREE.Mesh(m.geometry(), mat);
   mesh.frustumCulled = false;
@@ -334,6 +336,8 @@ export async function town(space: RioSpace, breathe: () => Promise<void>): Promi
     dots(cx + Math.cos(a) * r * k, 8 + h * (1 - k) * 0.9 + random() * 14, cz + Math.sin(a) * r * k + 60, 0.9 + random(), [1, 0.62 + random() * 0.3, 0.3 + random() * 0.4]);
   }
   for (const [x, y, z] of [[3433, 398, -266], [3410, 394, -250], [2699, 226, -624], [2114, 154, 640]] as const) dots(x, y, z, 7, [1.2, 0.95, 0.7]);
+  // the lamps of the cable car, from the summit down to its lower hill
+  for (let q = 1; q < 9; q++) dots(lerp(3420, 2699, q / 9), lerp(392, 224, q / 9) - Math.sin((q / 9) * 3.14) * 26, lerp(-290, -624, q / 9), 2.6, [0.8, 0.62, 0.42]);
   await breathe();
   group.add(houses(space));
   await breathe();

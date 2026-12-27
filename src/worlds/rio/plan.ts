@@ -112,7 +112,7 @@ export const HOLLOWS: readonly (readonly [number, number])[] = [[-19, 59.6], [-3
 /** Smaller circles of candles and flowers along the lane, on both sides in turn. */
 export const CIRCLES: readonly (readonly [number, number])[] = [
   [-13, 63.6], [-10.5, 59.2], [-6.5, 59.6], [1.5, 59.3], [4.5, 63.5], [8, 63.8], [17.5, 63.6], [19.5, 59.4], [23.5, 59.7], [33.5, 59.7], [35.5, 64.1], [40, 58.6], [44.8, 61.9], [50.2, 55.2],
-  [49.6, 47.8], [54.8, 46.2], [52, 39.6], [56.9, 38], [53.8, 32], [58, 33.2], [55.4, 23.6], [59.6, 19], [56.8, 15.2],
+  [49.6, 47.8], [54.8, 46.2], [52, 39.6], [56.9, 38], [53.8, 32], [58, 33.2], [55.4, 23.6], [59.6, 19], [56.8, 15.2], [52.6, 43.4], [57.6, 12.7], [61.7, 12.6], [58.3, 9.2],
 ];
 /** Sunshades with chairs beside the lane, and the carts of people who sell drinks, corn and flowers. */
 export const SHADES: readonly (readonly [number, number])[] = [[47.4, 43.5], [57.6, 44], [49.6, 34], [61.6, 37], [51.2, 25.5], [63.2, 28.5], [52.4, 17], [64.8, 16.5], [54.6, 11.4], [45, 24], [68.5, 34], [41.5, 37]];

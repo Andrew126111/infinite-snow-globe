@@ -335,7 +335,7 @@ function kneeler(m: Mass, x: number, z: number, turn: number, k: number): void {
   limb(cloth, at(-0.13, 0.75, 0.13), at(0.13, 0.75, 0.13), 0.075);
   limb(skin, at(0, 0.78, 0.14), at(0, 0.9, 0.24), 0.052);
   // the head is bent over the candle
-  const ball = (p: Paint, r: number, u: number, h: number, v: number, stretch: V3): void => void m.add(p, new THREE.SphereGeometry(r * size, 12, 9), ...at(u, h, v), [0, turn, 0], stretch);
+  const ball = (p: Paint, r: number, u: number, h: number, v: number, stretch: V3): void => void m.add(p, new THREE.SphereGeometry(r * size, 9, 7), ...at(u, h, v), [0, turn, 0], stretch);
   ball(skin, 0.1, 0, 0.96, 0.31, [0.86, 1.08, 1]);
   ball(skin, 0.018, 0, 0.93, 0.412, [0.8, 1.2, 1]);
   for (const q of [-0.036, 0.036]) ball(hair, 0.011, q, 0.963, 0.399, [1.3, 0.6, 0.6]);
@@ -464,7 +464,8 @@ export class Small {
     // people on their knees beside the circles, on the side away from your lane
     let k = 0;
     for (const [i, [cx, cz]] of [...HOLLOWS, ...CIRCLES].entries()) {
-      if (i > HOLLOWS.length && i % 2) continue;
+      // nobody between you and the wave where it stands up
+      if ((i > HOLLOWS.length && i % 2) || (cz > 62 && cx > -8 && cx < 14)) continue;
       await breathe();
       const side = cz > 57 ? Math.sign(cz - 61.5) : 0, out = side ? [0.25 - (i % 3) * 0.25, side] : [Math.sign(cx - (63.2 - cz * 0.21)), 0.2];
       const r = (i < HOLLOWS.length ? 1.05 : 0.72) + 0.38, L = Math.hypot(out[0]!, out[1]!);

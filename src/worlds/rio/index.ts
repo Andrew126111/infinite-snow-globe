@@ -47,12 +47,12 @@ export const PARTY: { o: Pick<CrowdOptions, 'seed' | 'count' | 'phones' | 'paths
   ] } },
   // up the beach, on both sides of the lane they leave you
   { from: 0.44, to: 0.9, jumps: true, o: { seed: 53, count: 150, phones: 0.18, areas: [{ centre: [48.6, 30], size: [7.4, 40], turn: lane, facing: sea, weight: 1.6 }, { centre: [39, 32], size: [11, 32], turn: lane, facing: sea, weight: 0.7 }] } },
-  { from: 0.44, to: 1, jumps: true, o: { seed: 55, count: 150, phones: 0.18, areas: [{ centre: [63.2, 31.5], size: [7.4, 38], turn: lane, facing: sea, weight: 1.6 }, { centre: [73, 31], size: [11, 34], turn: lane, facing: sea, weight: 0.7 }] } },
+  { from: 0.44, to: 1, jumps: true, o: { seed: 55, count: 130, phones: 0.18, areas: [{ centre: [63.2, 31.5], size: [7.4, 38], turn: lane, facing: sea, weight: 1.6 }, { centre: [73, 31], size: [11, 34], turn: lane, facing: sea, weight: 0.7 }] } },
   // the promenade: a circle of dancers, the queue at the counter, the stream along the kerb
   { from: 0.62, to: 1, jumps: false, o: { seed: 54, count: 140, phones: 0.14, areas: [
     { centre: [47.4, 2.2], size: [17, 12], facing: [48, 2], weight: 1.2 }, { centre: [61, -6.6], size: [22, 3.4], facing: [61, 10], weight: 1.3 }, { centre: [32, 1], size: [12, 12], facing: sea, weight: 0.6 },
   ] } },
-  { from: 0.62, to: 1, jumps: false, o: { seed: 59, count: 160, phones: 0.14, paths: [{ points: [[-20, -11], [140, -11], [140, -14.4], [-20, -14.4]], width: 2.2, closed: true, weight: 0.8 }], areas: [
+  { from: 0.62, to: 1, jumps: false, o: { seed: 59, count: 135, phones: 0.14, paths: [{ points: [[-20, -11], [140, -11], [140, -14.4], [-20, -14.4]], width: 2.2, closed: true, weight: 0.8 }], areas: [
     { centre: [67, 9.6], size: [9, 3.6], facing: bar, weight: 2.4 }, { centre: [73.6, 3.4], size: [5, 11], facing: bar, weight: 2 }, { centre: [86, 1.5], size: [18, 12], facing: sea },
   ] } },
 ];
@@ -114,6 +114,7 @@ export class RioWorld implements World {
   private plate!: THREE.Mesh;
   private signs: Signs | null = null;
   private readonly crowds: { crowd: Crowd; from: number; to: number; jumps: boolean; feet: Float32Array; middle: THREE.Vector3; size: number }[] = [];
+  private behind: THREE.Object3D[] = [];
   private readonly ahead = new THREE.Vector3();
   private clock = -99;
   private rest = -1;
@@ -141,7 +142,7 @@ export class RioWorld implements World {
     await ctx.breathe();
     const things = await standing(space, ctx.breathe);
     await ctx.breathe();
-    this.throng = await new Throng().build(space, low ? 1000 : 1900, low ? 2600 : level === 'medium' ? 5600 : 11000, ctx.breathe);
+    this.throng = await new Throng().build(space, low ? 1000 : 1550, low ? 2600 : level === 'medium' ? 5600 : 11000, ctx.breathe);
     await ctx.breathe();
     this.sea = new Sea(space, low);
     await ctx.breathe();
@@ -159,6 +160,7 @@ export class RioWorld implements World {
     umbrella.rotation.y = 0.5;
     near.add(this.small.group, nut, this.sea.close, this.drift.group, umbrella);
     scene.add(this.sky, place.group, this.fleet, place.lamps, floor, ...things, this.throng.mesh, this.sea.group, this.plate, this.giant.mesh, this.fireworks.group, space.night, near);
+    this.behind = [place.group, ...things.filter((o) => o.name === 'palms')];
     if (ctx.card?.world === this.id) this.hangWords(ctx.card.message || ctx.card.name);
     await ctx.breathe();
     await this.photograph(renderer, ctx.breathe, [place.group, place.lamps]);
@@ -280,6 +282,10 @@ export class RioWorld implements World {
     this.sky.scale.setScalar(1440);
     this.plate.visible = p < 0.9;
     this.near.visible = inside;
+    // at the counter you look out to sea, and the whole town is behind your back
+    const back = inside && !photo && f.t > 0.9 && forward.set(0, 0, -1).applyQuaternion(f.pose.quat).z > 0.85;
+    for (const o of this.behind) o.visible = !back;
+    this.sea.offeringsNear(f.t < 0.7);
     this.throng.show(p < 0.5 ? 0.45 : 1);
     for (const o of this.throng.parts) o.mesh.visible = !inside || photo || this.inSight(f, o.middle, o.size);
     this.giant.outside.value = 0.6 * (1 - smoothstep(0.03, 0.13, f.t));

@@ -339,6 +339,11 @@ export class Sea {
     return mesh;
   }
 
+  /** From the town only the lights of the little boats can be seen, not the boats. */
+  offeringsNear(on: boolean): void {
+    this.boatMesh.visible = on;
+  }
+
   /** A push of the hand: it drifts on and its candle burns brighter. */
   touch(i: number): void {
     const b = this.plan[i]!;
