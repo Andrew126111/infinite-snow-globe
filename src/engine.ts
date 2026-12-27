@@ -431,6 +431,9 @@ export class Engine {
     this.focus = 0;
   }
 
+  /** on the way to another place, in the dark */
+  jumping = false;
+
   /** Fades out, travels on to the next time this place comes by, and fades in again. */
   async jump(id: WorldId): Promise<void> {
     if (this.jumping) return;
@@ -457,7 +460,6 @@ export class Engine {
       this.jumping = false;
     }
   }
-  private jumping = false;
 
   // ---------------------------------------------------------------- input
 

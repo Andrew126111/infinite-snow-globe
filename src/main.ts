@@ -68,7 +68,10 @@ async function boot(): Promise<void> {
     restart: () => location.reload(),
   });
   const journey = new JourneyUi(root, worlds.map((w) => w.id), {
-    jump: (id) => void engine.jump(id),
+    jump: (id) => {
+      ui.say(`On the way to ${PLACES[id]?.name ?? 'your desk'}`, 30);
+      void engine.jump(id).finally(() => ui.hush());
+    },
     send: (id, words) => ui.make(id, words),
   });
   engine.onPostcard = (id) => journey.read(id);

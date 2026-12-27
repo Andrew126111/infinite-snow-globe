@@ -31,11 +31,13 @@ export class Guide {
   /** Name of the place on arrival, the count with the crowd, and the wish at midnight. */
   private newYear(id: WorldId, phase: string, t: number, step: number): void {
     const { engine, journey } = this;
+    if (engine.jumping) return;
     const inside = phase === 'world';
     if (inside && step !== this.arrived) {
       this.arrived = step;
       this.wished = -1;
-      journey.arrive(id);
+      if (t < 0.5) journey.arrive(id);
+      else journey.at(id);
     }
     const info = PLACES[id];
     if (!info || !inside) return void journey.counting(null);
