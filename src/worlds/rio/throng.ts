@@ -18,11 +18,12 @@ export class Throng {
   readonly jumpLate = uniform(0);
   private readonly parts: { mesh: THREE.Mesh; all: number }[] = [];
 
-  constructor(space: RioSpace, close: number, beyond: number) {
+  async build(space: RioSpace, close: number, beyond: number, breathe: () => Promise<void>): Promise<this> {
     this.mesh.name = 'throng';
     this.add(space, close, true);
+    await breathe();
     this.add(space, beyond, false);
-    this.show(1);
+    return this;
   }
   private add(space: RioSpace, count: number, full: boolean): void {
     const m = new Mass();

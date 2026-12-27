@@ -327,9 +327,12 @@ export async function town(space: RioSpace, breathe: () => Promise<void>): Promi
     dots(cx + Math.cos(a) * r * k, 8 + h * (1 - k) * 0.9 + random() * 14, cz + Math.sin(a) * r * k + 60, 0.9 + random(), [1, 0.62 + random() * 0.3, 0.3 + random() * 0.4]);
   }
   for (const [x, y, z] of [[3433, 398, -266], [3410, 394, -250], [2699, 226, -624], [2114, 154, 640]] as const) dots(x, y, z, 7, [1.2, 0.95, 0.7]);
+  await breathe();
   group.add(houses(space));
   await breathe();
-  group.add(palace(space), stage(space));
+  group.add(palace(space));
+  await breathe();
+  group.add(stage(space));
   await breathe();
   group.add(hills(space));
   await breathe();

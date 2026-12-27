@@ -108,13 +108,13 @@ export class RioWorld implements World {
     await ctx.breathe();
     const floor = await ground(space, scope, ctx.breathe);
     await ctx.breathe();
-    const things = standing(space);
+    const things = await standing(space, ctx.breathe);
     await ctx.breathe();
-    this.throng = new Throng(space, low ? 800 : 2300, low ? 2600 : level === 'medium' ? 5800 : 11000);
+    this.throng = await new Throng().build(space, low ? 1100 : 2300, low ? 2600 : level === 'medium' ? 5800 : 11000, ctx.breathe);
     await ctx.breathe();
     this.sea = new Sea(space, low);
     await ctx.breathe();
-    this.small = new Small(space);
+    this.small = await new Small(space).build(ctx.breathe);
     await ctx.breathe();
     this.drift = new Drift(space, low ? 420 : 1700, Math.round(quality.airParticles * 0.06));
     this.giant = new Giant(low ? 22 : 36, [0.12, 0.12, 0.11], (d, colour) => space.sky(d).add(colour.mul(0.05).mul(sstep(0.2, 0.7, d.y))));
@@ -310,16 +310,18 @@ export class RioWorld implements World {
         this.rest = 0;
         if (f.t < REST.to) this.cue?.('settles');
       }
-      if (this.rest >= 0) this.rest = f.t < REST.from - 0.02 ? -1 : Math.max(this.rest + f.simDt, smoothstep(REST.from, REST.to + 0.04, f.t) * SETTLE);
+      if (this.rest >= 0) this.rest = f.t < REST.from - 0.02 ? -1 : Math.max(this.rest + f.simDt, smoothstep(REST.from, REST.to + 0.04, f.t) * (SETTLE + 3));
     }
     const down = this.rest < 0 ? 0 : smoothstep(0, SETTLE, this.rest);
     const k = risen(this.clock) * (1 - down);
     s.clock.value = this.clock;
     s.rise.value = k;
+    // the sea draws back before it rises. Later it first sinks back into its bed; only then a thin sheet of foam runs up
+    const run = this.rest < 0 ? 0 : smoothstep(SETTLE * 0.72, SETTLE + 4.5, this.rest);
     const lap = Math.sin(f.time * 0.52) * 1.1 + Math.sin(f.time * 0.31 + 1) * 0.6;
-    const edge = WATERLINE - 1 + lap + 15 * k - 17 * smoothstep(0.35, 1, down) * (1 - 0.35 * smoothstep(SETTLE + 2, SETTLE + 14, this.rest));
+    const edge = WATERLINE - 1 + lap + 15 * (1 - run) * (this.rest < 0 ? smoothstep(0, 0.1, k) : 1) - 17 * run * (1 - 0.35 * smoothstep(SETTLE + 7, SETTLE + 20, this.rest));
     s.edge.value = edge;
-    s.foam.value = smoothstep(0.3, 0.9, down) * (1 - 0.6 * smoothstep(SETTLE + 4, SETTLE + 20, this.rest));
+    s.foam.value = smoothstep(0.1, 0.8, run) * (1 - 0.6 * smoothstep(SETTLE + 10, SETTLE + 26, this.rest));
 
     // look where it happens: out to sea at the strokes, up along the wall, then round to the town
     const { attention } = this;

@@ -350,11 +350,13 @@ export class Small {
   private readonly bulbMesh: THREE.InstancedMesh;
   private readonly rest: THREE.Vector3[] = [];
 
-  constructor(private readonly space: RioSpace) {
+  constructor(private readonly space: RioSpace) {}
+  async build(breathe: () => Promise<void>): Promise<this> {
     const random = rng(99);
     const m = new Mass();
     const flames: number[] = [];
-    HOLLOWS.forEach(([hx, hz], h) => {
+    for (const [h, [hx, hz]] of HOLLOWS.entries()) {
+      await breathe();
       const boat = offering();
       m.add({ color: 0xe8ecec, gloss: 0.2 }, boat, hx, groundAt(hx, hz) + 0.02, hz, [0, 0.4 + h, 0]);
       for (let i = 0; i < 15; i++) {
@@ -365,9 +367,10 @@ export class Small {
       }
       bouquet(m, hx + 0.9, groundAt(hx, hz) + 0.03, hz - 0.75, 0.34, 0.16, 16, 20 + h);
       bouquet(m, hx - 0.85, groundAt(hx, hz) + 0.03, hz + 0.7, 0.3, 0.14, 12, 40 + h);
-    });
+    }
     // long stemmed gladioli and roses stuck in the sand or left by the last wave
     for (let i = 0; i < 90; i++) {
+      if (i % 15 === 0) await breathe();
       const x = -36 + random() * 90, z = 55 + random() * 11;
       const d = awayFromWay(x, z);
       if (d < 0.9) continue;
@@ -378,6 +381,7 @@ export class Small {
     }
     // what a party leaves beside its lane: towels, sandals, cool boxes, chairs, buckets with bottles, drums
     for (let i = 0; i < 150; i++) {
+      if (i % 25 === 0) await breathe();
       const x = 24 + random() * 58, z = 9 + random() * 46, d = awayFromWay(x, z);
       if (d < 1.5 || d > 9 || Math.hypot(x - 56.2, z - 26.5) < 1.9 || Math.hypot(x - 44, z - 50.5) < 1.9) continue;
       const y = groundAt(x, z), a = random() * 6.28, c = Math.cos(a), s = Math.sin(a), kind = random();
@@ -400,11 +404,15 @@ export class Small {
         m.bar({ color: col }, at(0.22, 0, 0.4), at(-0.1, 0, 0.36), 0.46, 0.012).bar({ color: col }, at(-0.1, 0, 0.36), at(-0.28, 0, 0.93), 0.46, 0.012);
       }
     }
-    const things = new THREE.Mesh(m.geometry(), space.painted({ small: true }));
+    await breathe();
+    const things = new THREE.Mesh(m.geometry(), this.space.painted({ small: true }));
+    await breathe();
     things.name = 'candles and flowers';
     this.group.add(things, this.flames(flames), this.words());
+    await breathe();
     this.bulbMesh = this.string();
     this.group.add(this.bulbMesh);
+    return this;
   }
 
   private flames(list: number[]): THREE.Mesh {
@@ -524,6 +532,8 @@ export class Small {
   }
 }
 
-export function standing(space: RioSpace): THREE.Mesh[] {
-  return [palms(space), furniture(space)];
+export async function standing(space: RioSpace, breathe: () => Promise<void>): Promise<THREE.Mesh[]> {
+  const trees = palms(space);
+  await breathe();
+  return [trees, furniture(space)];
 }
