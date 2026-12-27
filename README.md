@@ -23,6 +23,8 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 
 **Kingston.** The clock strikes twelve and time stops, with the fireworks still in the air.
 
+**Rio.** On the beach of Copacabana everyone jumps seven waves, and the seventh stays standing over them.
+
 ![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg)
 
 **Chongqing.** At midnight the river leaves its bed and flows over the roofs.
@@ -93,6 +95,8 @@ The drowned city is the same generator with water, silt, kelp and light from abo
 Tokyo ([`tokyo/`](src/worlds/tokyo)) follows the real way from Kaminarimon along Nakamise to Sensō-ji. Its [REFERENCE.md](src/worlds/tokyo/REFERENCE.md) says what is measured, estimated and invented. The dragon unfolds crease by crease and leaves a dragon-shaped blank on the poster.
 
 Kingston ([`kingston/`](src/worlds/kingston)) is University Avenue at Queen's University, from Stauffer Library to Grant Hall. Its [REFERENCE.md](src/worlds/kingston/REFERENCE.md) says what is measured, estimated and invented. One clock drives the snow, the crowd, the banners and the fireworks, so all of them can stop on the same stroke.
+
+Rio ([`rio/`](src/worlds/rio)) is Copacabana beach near lifeguard post 3. The buildings and the curve of the bay come from OpenStreetMap; its [REFERENCE.md](src/worlds/rio/REFERENCE.md) says what is measured, shortened and invented, and where the customs come from.
 
 Chongqing ([`chongqing/`](src/worlds/chongqing)) is the stilt houses of Hongyadong and the river below them. Its [REFERENCE.md](src/worlds/chongqing/REFERENCE.md) says what is measured, estimated and invented. The river has one shape that travels from its bed to the sky, so its boats and lanterns go with it.
 

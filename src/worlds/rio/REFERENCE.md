@@ -14,6 +14,7 @@ lifeguard post 3, about 22.9697 S, 43.1815 W. Heights from mean sea level. Photo
 | Width of the dry sand near post 3 | 58 m; the map gives about 130 m | **shortened** on purpose, so that you can walk from the sea to the avenue |
 | Barges | 9, about 430 m out, 118 m apart. Reports: 10 barges, 450 or 500 m out, 275 m apart (2024/25); 19 barges (2025/26) | **pulled together**, so that the row fits in one view |
 | Cruise ships off the beach | 6; ten were announced for one of the years | number invented, custom documented |
+| People | about 9000 drawn, the thickest of them round your way | real nights: 2 to 2.5 million; a lane is kept open for you |
 | Mosaic | waves of white limestone and black basalt along the shore; wave length 8.4 m, band 3.5 m | motif documented, sizes estimated |
 | Kiosk | round slatted white counter, thin flat roof, open to the sea | after a photo; "Mare Alta" is an invented name |
 | Copacabana Palace | pale front, taller middle, heavy cornice, 1923, architect Joseph Gire. Floors: sources say 6 or 8 | simplified; its place is estimated from the neighbourhood, not measured |
