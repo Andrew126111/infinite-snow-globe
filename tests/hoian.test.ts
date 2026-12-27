@@ -75,8 +75,8 @@ test('you walk on stone or glide over water, never through a house', () => {
 });
 
 test('the people of long ago come out of doors and never walk on water', () => {
-  const all = walks(48);
-  expect(all.length).toBe(48);
+  const all = walks(72);
+  expect(all.length).toBe(72);
   for (const w of all) {
     for (let c = w.from; c < 90; c += 0.5) {
       const { x, z } = whereabouts(w, c);

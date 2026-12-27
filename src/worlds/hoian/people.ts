@@ -125,7 +125,7 @@ export function walks(count: number): Walk[] {
     }
     if (!dry) continue;
     const r = random();
-    out.push({ points, length, speed: 0.72 + random() * 0.4, from: 6.8 + out.length * 0.14 + random() * 1.5, rest: 3 + random() * 7, dress: r < 0.42 ? 'woman' : r < 0.78 ? 'man' : 'porter' });
+    out.push({ points, length, speed: 0.72 + random() * 0.4, from: 6.8 + out.length * 0.1 + random() * 1.5, rest: 3 + random() * 7, dress: r < 0.42 ? 'woman' : r < 0.78 ? 'man' : 'porter' });
   }
   return out;
 }

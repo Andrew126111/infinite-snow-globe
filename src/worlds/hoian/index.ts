@@ -116,7 +116,7 @@ export class HoiAnWorld implements World {
     await finish(s, 'quay');
     this.boats = await Boats.create(space, breathe);
     await breathe();
-    this.old = await OldPeople.create(space, low ? 26 : 48, breathe);
+    this.old = await OldPeople.create(space, low ? 30 : 72, breathe);
     await breathe();
     this.lanterns = new Lanterns(space, lanterns);
     await breathe();
