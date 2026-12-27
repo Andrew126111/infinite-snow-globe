@@ -39,6 +39,7 @@ export class Guide {
       if (t < 0.5) journey.arrive(id);
       else journey.at(id);
     }
+    journey.offer(inside && t > 0.9 ? engine.next : null);
     const info = PLACES[id];
     if (!info || !inside) return void journey.counting(null);
     const world = engine.world;

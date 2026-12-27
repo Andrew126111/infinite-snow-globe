@@ -176,13 +176,18 @@ if (part('year')) {
       opened = await p3.waitForSelector('dialog.postcard[open]', { timeout: 3000 }).then(() => true, () => false);
       if (opened) await p3.keyboard.press('Escape');
     }
+    if (!opened && (await p3.locator('.offered.on').count())) {
+      await p3.click('.offered'); // out of sight on a narrow screen: the small picture in the corner
+      opened = await p3.waitForSelector('dialog.postcard[open]', { timeout: 3000 }).then(() => true, () => false);
+      await p3.keyboard.press('Escape');
+    }
     check(`the postcard beside the globe in ${id} can be picked up`, opened || trip[(trip.indexOf(id) + 1) % trip.length] === 'desk', `${spot.n} spots`);
   }
   // --- the list of places: jump to one, see the cards that were picked up, send one
   await ask(() => (window.__globe.engine.frozen = false));
   await p3.mouse.move(width / 2, height / 3);
   await p3.click('.here');
-  check('picked up postcards are kept in the list', (await p3.locator('.places .mini').count()) === trip.length - 1);
+  check('picked up postcards are kept in the list', (await p3.locator('.places .mini').count()) === trip.length - 1, 'kept');
   await p3.locator('.places .go').nth(1).click();
   check('the list jumps to a place', await p3.waitForFunction((w) => window.__globe.engine.world?.id === w && !window.__globe.engine.jumping, trip[2], { timeout: 40000 }).then(() => true, () => false));
   await p3.click('.here');
