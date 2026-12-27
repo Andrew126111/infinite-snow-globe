@@ -4,6 +4,8 @@ import type { Rail } from '../src/core/math';
 import { Pose } from '../src/core/math';
 import { SHARE_WORLDS } from '../src/share/link';
 import { HomeWorld } from '../src/worlds/home';
+import { FAMILY, holdPose } from '../src/worlds/home/family';
+import { poseInput } from '../src/worlds/crowd/pose';
 import { BEATS, DESK, DOME, DOOR, eyeAt, groundAt, HALL, HOUSE, HOUSES, MID, POSTCARD, STAIRS, stairAt, STAND, TREMBLE, whirlAt, WINDOW } from '../src/worlds/home/plan';
 
 const YOU = { yaw: 0.05, pitch: -0.04 };
@@ -48,6 +50,28 @@ describe('the house', () => {
     expect(z + 0.075).toBeLessThan(STAND.z - 0.1);
     expect(z - 0.095).toBeGreaterThan(DESK.z - DESK.w / 2);
     expect(Math.abs(x - DESK.x) + 0.06).toBeLessThan(DESK.d / 2);
+  });
+});
+
+describe('the family', () => {
+  it('leaves the way free, and nobody stands in anybody', () => {
+    const rail: Rail = new HomeWorld().rail;
+    const pose = new Pose();
+    for (let t = 0.28; t <= 0.7; t += 0.002) {
+      rail.sample(t, pose);
+      if (pose.pos.y > 3.2) continue;
+      for (const p of FAMILY) expect(Math.hypot(p.x - pose.pos.x, p.z - pose.pos.z), `${p.room} ${p.doing} at ${t.toFixed(3)}`).toBeGreaterThan(1.3);
+    }
+    FAMILY.forEach((a, i) => FAMILY.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.4)));
+  });
+  it('sits on its seats and keeps its feet above the floor', () => {
+    FAMILY.forEach((p, i) => {
+      for (const time of [0, 3.3, 9.1]) {
+        const { hipY, footL, footR } = holdPose(p, i, time, 1, false, poseInput());
+        if (p.seat !== undefined) expect(hipY * p.scale).toBeGreaterThan(p.seat);
+        expect(Math.min(footL[1]!, footR[1]!)).toBeGreaterThan(0.08);
+      }
+    });
   });
 });
 

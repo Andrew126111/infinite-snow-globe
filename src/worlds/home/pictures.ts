@@ -130,3 +130,71 @@ export async function souvenirs(): Promise<THREE.CanvasTexture> {
   t.anisotropy = 8;
   return t;
 }
+
+export const FAMILY_PICTURES = 12;
+/** Simple paintings of the people of this house, 4 x 3 in one picture: somebody in the family paints. */
+export async function familyPictures(): Promise<THREE.CanvasTexture> {
+  const S = 192, c = document.createElement('canvas');
+  c.width = S * 4;
+  c.height = S * 3;
+  const g = c.getContext('2d')!;
+  const random = rng(77);
+  const back = (a: string, b: string, line = 0.62): void => {
+    g.fillStyle = a; g.fillRect(0, 0, S, S);
+    g.fillStyle = b; g.fillRect(0, S * line, S, S);
+  };
+  const oval = (fill: string, x: number, y: number, rx: number, ry: number, turn = 0): void => {
+    g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, 7); g.fill();
+  };
+  const shape = (fill: string, ...p: number[]): void => {
+    g.fillStyle = fill; g.beginPath();
+    for (let i = 0; i < p.length; i += 2) g.lineTo(p[i]!, p[i + 1]!);
+    g.fill();
+  };
+  /** head and shoulders, `s` pixels across the face */
+  const bust = (x: number, y: number, s: number, skin: string, hair: string, top: string, long = false): void => {
+    if (long) oval(hair, x, y + s * 0.35, s * 0.72, s * 1.05);
+    oval(top, x, y + s * 2.05, s * 1.25, s * 1.15);
+    shape(skin, x - s * 0.2, y + s * 0.4, x + s * 0.2, y + s * 0.4, x + s * 0.24, y + s * 1.15, x - s * 0.24, y + s * 1.15);
+    oval(skin, x, y, s * 0.5, s * 0.64);
+    g.fillStyle = hair; g.beginPath(); g.ellipse(x, y - s * 0.16, s * 0.57, s * 0.56, 0, Math.PI, 0); g.quadraticCurveTo(x + s * 0.1, y - s * 0.42, x - s * 0.57, y - s * 0.16); g.fill();
+    for (const k of [-1, 1]) oval('#241a16', x + k * s * 0.19, y + s * 0.02, s * 0.045, s * 0.06);
+    g.strokeStyle = '#8a3a30'; g.lineWidth = Math.max(1, s * 0.05); g.beginPath(); g.arc(x, y + s * 0.18, s * 0.17, 0.35, Math.PI - 0.35); g.stroke();
+  };
+  /** somebody small and whole, `s` pixels tall */
+  const figure = (x: number, y: number, s: number, skin: string, hair: string, top: string, legs = '#2b3140'): void => {
+    for (const k of [-1, 1]) { g.fillStyle = legs; g.fillRect(x + k * s * 0.07 - s * 0.045, y - s * 0.42, s * 0.09, s * 0.42); oval(top, x + k * s * 0.17, y - s * 0.58, s * 0.05, s * 0.18, k * -0.3); }
+    oval(top, x, y - s * 0.58, s * 0.15, s * 0.23);
+    oval(skin, x, y - s * 0.88, s * 0.085, s * 0.11);
+    oval(hair, x, y - s * 0.94, s * 0.09, s * 0.06);
+  };
+  const [pale, tan, brown] = ['#e6bc9c', '#cf9a72', '#a87150'];
+  const paint: (() => void)[] = [
+    () => { back('#6f8a92', '#59707a'); bust(66, 74, 40, pale, '#4a2417', '#34506e'); bust(126, 82, 38, tan, '#1c1512', '#8c2a3c', true); }, // the two of them
+    () => { back('#b9a06a', '#a58a58'); bust(96, 78, 52, brown, '#14100e', '#a8402f'); }, // the little one
+    () => { back('#a9bccb', '#e8edf2', 0.5); shape('#d3dde6', 0, 96, 70, 62, 150, 104, 192, 84, 192, 130, 0, 130); figure(70, 160, 84, pale, '#4a2417', '#b03024'); shape('#7a4a26', 96, 166, 164, 158, 166, 164, 98, 172); figure(130, 160, 52, tan, '#2a1d15', '#d0a03c'); }, // sledging
+    () => { back('#c8b48c', '#8c5a44', 0.7); oval('#b06a30', 92, 122, 48, 32); oval('#b06a30', 134, 92, 24, 22); shape('#b06a30', 114, 84, 118, 54, 134, 74); shape('#b06a30', 138, 74, 152, 56, 156, 86); for (const x of [126, 143]) oval('#1f2a16', x, 90, 3, 4); shape('#d8705a', 131, 98, 138, 98, 134.5, 102); g.strokeStyle = '#7a3f18'; g.lineWidth = 6; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(62 + i * 17, 124, 26, -2, -1.2); g.stroke(); } g.lineWidth = 11; g.strokeStyle = '#b06a30'; g.beginPath(); g.arc(50, 106, 30, 1.7, 3.6); g.stroke(); }, // the cat
+    () => { back('#d9a45e', '#3f6a78', 0.5); oval('#f3dc9a', 138, 78, 17, 17); shape('#4a5a4a', 0, 98, 50, 74, 110, 98); shape('#7a3a26', 40, 128, 150, 128, 132, 150, 58, 150); figure(76, 134, 44, pale, '#8a8580', '#e9e2d0'); figure(112, 134, 38, pale, '#4a2417', '#34568a'); g.strokeStyle = '#2a1d15'; g.lineWidth = 2; g.beginPath(); g.moveTo(118, 112); g.lineTo(168, 88); g.lineTo(170, 146); g.stroke(); }, // fishing
+    () => { back('#7a6a5a', '#6a5a4c'); bust(64, 78, 40, pale, '#a8a49c', '#4c5a48'); bust(128, 84, 38, pale, '#c8c4ba', '#6f7f9a', true); }, // grandparents
+    () => { back('#24304c', '#dfe6ee', 0.66); shape('#7b8a80', 52, 140, 52, 84, 140, 84, 140, 140); shape('#e8edf2', 42, 88, 96, 44, 150, 88); shape('#8c2c24', 88, 140, 88, 108, 104, 108, 104, 140); for (const x of [62, 114]) { g.fillStyle = '#ffce7a'; g.fillRect(x, 98, 17, 18); } for (let i = 0; i < 40; i++) oval('#ffffff', random() * S, random() * S, 1.6, 1.6); }, // this house
+    () => { back('#8aa0a8', '#6a8a5a', 0.6); figure(42, 160, 96, pale, '#4a2417', '#34506e'); figure(78, 160, 88, tan, '#1c1512', '#8c2a3c'); figure(112, 160, 56, pale, '#85633d', '#d49aa4'); figure(142, 160, 50, tan, '#2a1d15', '#d0a03c'); oval('#c79a5a', 168, 150, 13, 8); oval('#c79a5a', 178, 140, 6, 6); }, // all of them, and a dog that was before the cat
+    () => { back('#40524a', '#364840'); bust(96, 76, 50, tan, '#1c1512', '#d2c2a0', true); }, // a daughter
+    () => { back('#e2d8c0', '#c8b48c', 0.72); shape('#3e5a68', 76, 152, 116, 152, 122, 112, 70, 112); for (const [x, y, k] of [[96, 60, '#b03024'], [70, 76, '#d0a03c'], [122, 78, '#c07a8a'], [84, 92, '#e9e2d0'], [110, 98, '#b03024']] as const) { g.strokeStyle = '#4a6a3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(96, 114); g.lineTo(x, y); g.stroke(); for (let i = 0; i < 6; i++) oval(k, x + Math.cos(i) * 8, y + Math.sin(i) * 8, 7, 7); oval('#7a4a26', x, y, 4, 4); } }, // flowers
+    () => { back('#93a9b4', '#b9b09a', 0.58); shape('#66757c', 10, 112, 70, 34, 126, 112); shape('#e8edf2', 52, 58, 70, 34, 86, 58, 70, 66); shape('#566469', 90, 112, 138, 54, 186, 112); figure(80, 166, 62, brown, '#14100e', '#2f5a50'); figure(106, 166, 58, tan, '#1c1512', '#b8683c'); }, // a walk in the mountains
+    () => { back('#5c3c34', '#6b4326', 0.6); oval('#eee4d0', 96, 132, 42, 14); g.fillStyle = '#eee4d0'; g.fillRect(56, 104, 80, 28); oval('#f6efe0', 96, 104, 40, 13); for (let i = 0; i < 5; i++) { g.fillStyle = '#34568a'; g.fillRect(70 + i * 12, 80, 4, 24); oval('#ffd27a', 72 + i * 12, 74, 4, 7); } bust(150, 62, 26, pale, '#85633d', '#c07a8a'); }, // a birthday
+  ];
+  for (const [i, make] of paint.entries()) {
+    g.save();
+    g.translate((i % 4) * S, Math.floor(i / 4) * S);
+    g.beginPath(); g.rect(0, 0, S, S); g.clip();
+    make();
+    g.globalAlpha = 0.1;
+    for (let k = 0; k < 80; k++) { g.fillStyle = k % 2 ? '#fff0d0' : '#20140c'; g.fillRect(random() * S, random() * S, 6 + random() * 24, 1 + random() * 3); }
+    g.restore();
+    await breathe();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
