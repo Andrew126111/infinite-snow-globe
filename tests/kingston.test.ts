@@ -96,8 +96,10 @@ describe('the campus', () => {
       if (x < 90 && x > -540) expect(Math.abs(z - AVENUE.z), `${x},${z}`).toBeGreaterThan(AVENUE.half);
     }
   });
-  it('hides the umbrella away from the path', () => {
-    expect(Math.min(...steps.map((p) => Math.hypot(p.x - FIGURE.x, p.z - FIGURE.z)))).toBeGreaterThan(10);
+  it('leads past the traveller, near enough to see them and not through them', () => {
+    const near = Math.min(...steps.map((p) => Math.hypot(p.x - FIGURE.x, p.z - FIGURE.z)));
+    expect(near).toBeGreaterThan(2);
+    expect(near).toBeLessThan(8);
   });
 });
 

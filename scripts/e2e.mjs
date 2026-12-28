@@ -198,36 +198,28 @@ if (part('year')) {
   await p3.context().close();
 }
 
-// --- the keeper tells the story and walks for you, until you turn that off
+// --- the traveller's note, their cards, and the last one that is yours; and nobody hears two places at once
 if (part('story')) {
   const { page: p4, problems: more } = await openSite(browser, server.url, { size, gl });
-  const caption = () => p4.evaluate(() => document.querySelector('.caption.on')?.textContent ?? '');
-  const where = () => p4.evaluate(() => window.__globe.engine.place.t);
-  await p4.waitForSelector('.begin.on', { timeout: 15000 });
-  await p4.click('.begin');
-  await p4.waitForSelector('.caption.on', { timeout: 5000 });
-  check('the button on the desk begins the story', (await caption()).startsWith('Come closer'), await caption());
-  await p4.evaluate(() => window.__globe.seek('city', 0.015));
-  const heard = new Set();
-  const from = await where();
-  for (let i = 0; i < 48; i++) {
-    heard.add(await caption());
-    await p4.waitForTimeout(250);
+  const slip = () => p4.evaluate(() => document.querySelector('.offered.on')?.textContent ?? '');
+  const shown = (words) => p4.waitForFunction((w) => document.querySelector('.offered.on')?.textContent.includes(w), words, { timeout: 15000 }).then(() => true, () => false);
+  check('a note lies on the desk', await shown('Save me a chair'), await slip());
+  for (const [here, words] of [['desk', 'Times Square'], ['kingston', 'the seventh'], ['egypt', 'come home']]) {
+    await p4.evaluate((w) => window.__globe.seek(w, 0.95), here);
+    check(`the traveller's words can be read beside the globe in ${here}`, await shown(words), await slip());
   }
-  const walked = (await where()) - from;
-  check('the story explains the place and walks on by itself', walked > 0.03 && [...heard].some((x) => x.includes('Times Square')), `${walked.toFixed(3)} ${[...heard].join(' | ')}`);
-  // racing on: one voice at most, no pile of shouts, and what belongs to a place stays there
+  await p4.evaluate(() => window.__globe.seek('desk1', 0.02));
+  check('back at the desk they have made it home', await shown('you had kept my chair'), await slip());
+  await p4.click('.offered');
+  await p4.fill('dialog.postcard textarea', 'We eat twelve grapes');
+  await p4.click('dialog.postcard .main');
+  check('the last card is yours to write and send', (await p4.locator('input[name="world"]:checked').getAttribute('value')) === 'home' && (await p4.evaluate(() => [...document.querySelectorAll('dialog[open] textarea, dialog[open] input')].some((e) => e.value === 'We eat twelve grapes'))));
+  await p4.keyboard.press('Escape');
+
+  await p4.mouse.click(size === 'phone' ? 200 : 700, 60);
+  await p4.waitForFunction(() => window.__globe.audio.running, null, { timeout: 5000 }).catch(() => {});
   await p4.evaluate(() => {
-    const { audio } = window.__globe, { speak, shout, leave } = audio, seen = (window.__heard = { now: 0, most: 0, voices: 0, shouts: [], left: 0 });
-    audio.speak = (b, from, to, gain) => {
-      const v = speak.call(audio, b, from, to, gain);
-      let on = true;
-      const over = () => on && ((on = false), seen.now--);
-      setTimeout(over, (to - from) * 1000);
-      seen.voices++;
-      seen.most = Math.max(seen.most, ++seen.now);
-      return { ...v, stop: (fade) => (over(), v.stop(fade)) };
-    };
+    const { audio } = window.__globe, { shout, leave } = audio, seen = (window.__heard = { shouts: [], left: 0 });
     audio.shout = (...x) => (seen.shouts.push(performance.now()), shout.apply(audio, x));
     audio.leave = () => (seen.left++, leave.call(audio));
   });
@@ -238,14 +230,8 @@ if (part('story')) {
   }
   const heardFast = await p4.evaluate(() => window.__heard);
   const gaps = heardFast.shouts.slice(1).map((t, i) => t - heardFast.shouts[i]);
-  check('racing through, only one voice speaks at a time', heardFast.voices > 1 && heardFast.most === 1, `${heardFast.voices} recordings, at most ${heardFast.most} at once`);
   check('racing through, the countdown does not shout on top of itself', heardFast.shouts.length > 0 && gaps.every((g) => g > 400), `${heardFast.shouts.length} shouts`);
   check('leaving a place leaves its sounds behind', heardFast.left > 0, `${heardFast.left} times`);
-  await p4.keyboard.press('n');
-  await p4.waitForTimeout(2500);
-  const stopped = await where();
-  await p4.waitForTimeout(1500);
-  check('N turns the storyteller off, and you stand still', (await caption()) === '' && Math.abs((await where()) - stopped) < 0.003);
   check('no console errors in the story part', more.length === 0, [...new Set(more)].slice(0, 4).join());
   await p4.context().close();
 }

@@ -17,19 +17,19 @@ It is a website. It runs on WebGPU, and on WebGL2 where that is missing.
 | ![A river full of lanterns bending through the night sky above golden stilt houses](docs/river.jpg) | ![A riverside street packed with people under strings of silk lanterns](docs/hoian.jpg) |
 | **Chongqing.** At midnight the river leaves its bed and flows over the roofs. | **Hội An.** The river goes still, and shows another century. |
 | ![A giant horse made of sand galloping over a lantern-lit camp near the pyramids](docs/horse.jpg) | ![A family in party hats round a kitchen table with a cake](docs/home.jpg) |
-| **Giza.** Midnight beside the pyramids, until the sand gets up and runs. | **Home.** They kept a chair free for you. |
+| **Giza.** Midnight beside the pyramids, until the sand gets up and runs. | **Home.** Somebody made it back, a few minutes late. |
 
 ## What people do
 
-Beside every globe stands a postcard from the place inside it. Pick it up to read how people there celebrate, something to try yourself, and how to say Happy New Year. The cards you find are yours to keep, and you can send one to a friend with a globe of that place and your own words in it. The last card is empty: it is for what your family does.
+Beside every globe stands a postcard from the place inside it. Pick it up to read what the traveller wrote, how people there celebrate, something to try yourself, and how to say Happy New Year. The cards you find are yours to keep, and you can send one to a friend with a globe of that place and your own words in it. The last card is empty: it is for what your family does.
 
 The sources are in [`docs/POSTCARDS.md`](docs/POSTCARDS.md). The pronunciations are written for English readers and have not been checked by native speakers.
 
 ## The story
 
-Press **Tell me the story** on the desk. The keeper of the globe walks you through all eight places, explains what you see, and gives you one thing to carry from each midnight. At Home you find out who has been talking. It takes about 15 minutes, and you can scroll at any time.
+Someone left a note on the desk: they have gone to see how everyone else does midnight, and would you save them a chair. You follow them. They stand under a red umbrella somewhere in every place, and the postcard beside each globe is from them. Whether they make it home, you find out at the end.
 
-The words appear as captions. The voice is an AI voice, George from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). To read it yourself instead, open `record.html` on the dev server: it shows every passage, records it and saves it. [`docs/STORY.md`](docs/STORY.md) has the script and explains how.
+The words are in [`letters.ts`](src/letters.ts).
 
 ## Run it
 
@@ -50,10 +50,9 @@ You need Node 22 or newer. Click or press a key once and the sound starts.
 | Touch things (people, lamps, cars, windows, the bus, fish) | click | tap | |
 | Let your own giant hand shake the world | click the sky | tap the sky | `Space` |
 | Go straight in | | | `Enter` |
-| Storyteller on or off | button | button | `N` |
 | Mute | button | button | `M` |
 
-The name of the place, top left, opens a list of all places: jump to one, or read your postcards again. The buttons top right make a globe, open the settings (quality, calm mode), turn the storyteller off and mute. A red umbrella is hidden in every place. The dive also runs backwards: scroll back and the glass puts itself together again.
+The name of the place, top left, opens a list of all places: jump to one, or read your postcards again. The buttons top right make a globe, open the settings (quality, calm mode) and mute. The dive also runs backwards: scroll back and the glass puts itself together again.
 
 ## How it works
 
@@ -111,11 +110,7 @@ Every world has the same five functions: `preload`, `enter`, `update`, `exit`, `
 
 ### Lens and sound
 
-[`lens.ts`](src/post/lens.ts) gathers depth of field and motion blur in one pass, then adds bloom, exposure, AgX tone mapping and a little grain. All sound except the storyteller's voice is synthesised in the browser ([`synth.ts`](src/audio/synth.ts)), with no audio files. Every world plays the same four chords on its own instruments, so they blend while you fall from one into the next.
-
-### The storyteller
-
-[`teller.ts`](src/story/teller.ts) decides what is told when. A passage begins at its spot on the walk, a sentence is never cut, and whoever hurries past two spots hears about the one in front of them. If the story walks for you, it goes just as fast as the words need. [`cut.ts`](src/story/cut.ts) finds the pauses in a recording, so the captions change with the voice.
+[`lens.ts`](src/post/lens.ts) gathers depth of field and motion blur in one pass, then adds bloom, exposure, AgX tone mapping and a little grain. All sound is synthesised in the browser ([`synth.ts`](src/audio/synth.ts)), with no audio files. Every world plays the same four chords on its own instruments, so they blend while you fall from one into the next.
 
 ### Globes in a link
 

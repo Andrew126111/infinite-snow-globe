@@ -156,7 +156,7 @@ export class RioWorld implements World {
     const nut = new THREE.Mesh(openCoconut(BERTH, GLASS).geometry(), space.painted({ small: true }));
     nut.name = 'open coconut';
     const umbrella = redUmbrella(space as unknown as EgyptSpace, () => 0);
-    umbrella.position.set(74, groundAt(74, 52), 52);
+    umbrella.position.set(48.5, groundAt(48.5, 59.8), 59.8);
     umbrella.rotation.y = 0.5;
     near.add(this.small.group, nut, this.sea.close, this.drift.group, umbrella);
     scene.add(this.sky, place.group, this.fleet, place.lamps, floor, ...things, this.throng.mesh, this.sea.group, this.plate, this.giant.mesh, this.fireworks.group, space.night, near);

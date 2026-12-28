@@ -3,7 +3,7 @@ import { clamp, smoothstep } from '../../core/math';
 import { type N, Fn, abs, attribute, cameraPosition, clamp as nclamp, dot, float, fract, length, mix, normalMap, normalWorld, normalize, positionWorld, pow, smoothstep as sstep, step, texture, uv, varying, vec2, vec3, vec4 } from '../../core/tsl';
 import type { TextureSet } from '../../materials/assets';
 import { noise } from '../../materials/noise';
-import { CARS, clearedAt, DOME, DOOR, FIR, groundAt, HOUSE, HOUSES, LAMPS, SNOWMAN, TREES, UMBRELLA, WINDOW } from './plan';
+import { CARS, clearedAt, DOME, DOOR, FIR, groundAt, HOUSE, HOUSES, LAMPS, SNOWMAN, TREES, WINDOW } from './plan';
 import type { HomeSpace } from './space';
 
 /** The square of ground the light picture covers. */
@@ -15,7 +15,7 @@ interface Post { x: number; z: number; r: number; h: number }
 /** What throws a shadow on the snow: round things of some height. */
 const POSTS: Post[] = [
   ...TREES.map(([x, z, s]) => ({ x, z, r: 0.13 * s, h: 6 })),
-  { x: SNOWMAN.x, z: SNOWMAN.z, r: 0.46, h: 1.75 }, { x: FIR.x, z: FIR.z, r: 1.3, h: 4.4 }, { x: UMBRELLA.x, z: UMBRELLA.z, r: 0.35, h: 1.9 },
+  { x: SNOWMAN.x, z: SNOWMAN.z, r: 0.46, h: 1.75 }, { x: FIR.x, z: FIR.z, r: 1.3, h: 4.4 },
   ...CARS.flatMap(([x, z]) => [-1.3, 0, 1.3].map((d) => ({ x, z: z + d, r: 0.85, h: d ? 1 : 1.5 }))),
 ];
 

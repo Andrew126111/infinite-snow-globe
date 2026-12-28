@@ -12,14 +12,13 @@ Open the address it prints in Chrome. Click once for sound.
 1. **The dive.** Grab the globe, shake it hard, then scroll. Halfway through, scroll back and watch the glass mend.
 2. **The street folding** into the sky, in New York, in the last second before midnight. Then press `Space`.
 3. **Make a globe** (first button, top right). Open the link and walk under your own words.
-4. **The story.** Press "Tell me the story" on the desk and lean back.
-5. **The postcards.** One stands beside every globe. Pick it up and read it.
+4. **The story.** Read the note on the desk, then look for the red umbrella in every place, all the way home.
+5. **The postcards.** One stands beside every globe. Pick it up and read it. At the end, back at the desk, you write the last one.
 
 The name of the place, top left, opens a list of all places, so you can jump to one. The drowned city with the whale is no longer on the way. Only globes that were shared with it still open it.
 
 ## What is not good enough yet
 - **Speed:** on this Mac, one frame of a dive takes 9 to 19 ms when each is finished before the next starts. 60 fps allows 16.7 ms. The dive from Tokyo to Kingston is the heaviest. Two dives scrolled at normal speed ran at 60 fps, with 4 and 1 late frames out of about 840 each. Only your eyes on a real screen can confirm it.
-- **The story is read by an AI voice** (George, from Kokoro). No native speaker has checked how it says the names. To replace it with a person, run `npm run dev` and open http://localhost:5173/record.html.
 - **Nobody has heard the sound.** Tests show it plays, doesn't clip and mutes. Whether it is beautiful is up to your ears.
 - **No real phone was used,** only a phone-sized window on this Mac.
 - **New York against the real thing:** compare it with the five photographs linked in `src/worlds/newyork/REFERENCE.md`. That file also lists what differs on purpose.

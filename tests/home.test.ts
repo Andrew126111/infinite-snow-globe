@@ -59,7 +59,10 @@ describe('the family', () => {
     for (let t = 0.28; t <= 0.7; t += 0.002) {
       rail.sample(t, pose);
       if (pose.pos.y > 3.2) continue;
-      for (const p of FAMILY) expect(Math.hypot(p.x - pose.pos.x, p.z - pose.pos.z), `${p.room} ${p.hair} at ${t.toFixed(3)}`).toBeGreaterThan(2.2);
+      FAMILY.forEach((p, i) => {
+        // the traveller, the last of them, sits in the chair next to which you walk by
+        expect(Math.hypot(p.x - pose.pos.x, p.z - pose.pos.z), `${p.room} ${p.hair} at ${t.toFixed(3)}`).toBeGreaterThan(i === FAMILY.length - 1 ? 1.1 : 2.2);
+      });
     }
     FAMILY.forEach((a, i) => FAMILY.slice(i + 1).forEach((b) => expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.33)));
   });

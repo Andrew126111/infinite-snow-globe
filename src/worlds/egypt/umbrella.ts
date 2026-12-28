@@ -2,10 +2,10 @@ import * as THREE from 'three/webgpu';
 import { type N, abs, float, fract, mix, positionGeometry, smoothstep, vec3 } from '../../core/tsl';
 import type { EgyptSpace } from './space';
 
-/** Where somebody stands under a red umbrella: between the camp and the first tombs, small at the left of the arrival. */
-export const UMBRELLA = { x: -40, z: -88 } as const;
+/** Where the traveller stands: at the edge of the camp, looking at the pyramids. */
+export const UMBRELLA = { x: -4.6, z: -17.4 } as const;
 
-/** One small person in a long coat, with a red umbrella in a place without rain. Every world has one. */
+/** One small person in a long coat, with a red umbrella in a place without rain. They are the traveller of the story, and every place has them. */
 export function redUmbrella(space: EgyptSpace, ground: (x: number, z: number) => number): THREE.Group {
   const g = new THREE.Group();
   const lathe = (points: readonly (readonly [number, number])[], seg: number): THREE.LatheGeometry => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), seg);
@@ -38,6 +38,7 @@ export function redUmbrella(space: EgyptSpace, ground: (x: number, z: number) =>
   g.add(person, umbrella, pole);
   g.position.set(UMBRELLA.x, ground(UMBRELLA.x, UMBRELLA.z), UMBRELLA.z);
   g.rotation.y = 0.9;
+  g.name = 'traveller';
   g.traverse((o) => (o.castShadow = o.receiveShadow = true));
   return g;
 }

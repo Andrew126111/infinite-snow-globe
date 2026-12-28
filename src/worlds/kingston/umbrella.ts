@@ -6,9 +6,7 @@ import { FIGURE, groundAt } from './plan';
 import type { CampusSpace } from './space';
 
 /**
- * Someone under a red umbrella, standing aside and looking up at the clock.
- *
- * Small and out of the light on purpose. When time stops for everything else, this umbrella
+ * The traveller under the red umbrella, looking up at the clock. When time stops for everything else, this umbrella
  * keeps turning: it runs on real time.
  */
 export class Umbrella {
@@ -87,6 +85,7 @@ export class Umbrella {
     person.add(await mesh(coat, cloth([0.05, 0.052, 0.062])), await mesh(dark, cloth([0.022, 0.02, 0.02])), held);
     person.position.set(FIGURE.x, y - 0.03, FIGURE.z);
     person.rotation.y = -0.95; // towards the tower
+    person.name = 'traveller';
     this.group.add(person);
   }
 

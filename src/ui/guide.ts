@@ -16,7 +16,7 @@ export class Guide {
   private wished = -1;
   private readonly touch = matchMedia('(pointer: coarse)').matches;
 
-  constructor(private readonly engine: Engine, private readonly ui: Ui, private readonly journey: JourneyUi, private readonly card: GlobeCard | null, private readonly walks: () => boolean) {}
+  constructor(private readonly engine: Engine, private readonly ui: Ui, private readonly journey: JourneyUi, private readonly card: GlobeCard | null) {}
 
   private once(key: string, text: string, seconds?: number): void {
     if (this.said.has(key)) return;
@@ -39,7 +39,9 @@ export class Guide {
       if (t < 0.5) journey.arrive(id);
       else journey.at(id);
     }
-    journey.offer(inside && t > 0.9 ? engine.next : null);
+    // the note waits until the title is gone; back at the desk the last card is yours
+    const atDesk = id === 'desk' && inside && (step > 0 || t < 0.9);
+    journey.offer(atDesk ? (step > 0 ? 'desk' : this.stay > 5 ? 'note' : null) : inside && t > 0.86 && engine.next !== 'desk' ? engine.next : null);
     const info = PLACES[id];
     if (!info || !inside) return void journey.counting(null);
     const world = engine.world;
@@ -67,7 +69,6 @@ export class Guide {
     this.idle = Math.abs(engine.journey.velocity) > 0.05 ? 0 : this.idle + dt;
     this.newYear(id, phase, t, step);
     if (phase === 'dive') return;
-    if (this.walks()) for (const k of ['enter', 'go']) this.said.add(k); // the story does the walking
 
     if (id === 'desk') {
       const globe = engine.globe;

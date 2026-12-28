@@ -6,7 +6,7 @@ Text to paste into Devpost, and a script for the video. Everything in **[bracket
 
 **Name:** Infinite Snow Globe
 
-**Tagline:** Dive through snow globes into New Year's midnight around the world.
+**Tagline:** Follow a red umbrella through New Year's midnight around the world, one snow globe inside the next.
 
 ### The goal
 
@@ -18,15 +18,15 @@ You start at a desk with a snow globe. Shake it, scroll, and the camera smashes 
 
 In most places the crowd counts down in its own language, and in every place one impossible thing happens. In Rio, people jump seven waves and the seventh stays standing.
 
-Beside every globe is a postcard: how people there celebrate, something to try yourself, and how to say Happy New Year. You keep the cards you find and can send one to a friend. The last card is empty, for what your own family does.
+Beside every globe is a postcard: a few words from the traveller you are following, how people there celebrate, something to try yourself, and how to say Happy New Year. You keep the cards you find and can send one to a friend. The last card is empty, for what your own family does.
 
 ### The story
 
-Press "Tell me the story" and the keeper of the globe walks you through it: you have lost the way home, and it leads through seven midnights. Each one gives you something to carry, and at Home you find out who has been talking. It takes about 15 minutes. You can also explore at your own pace, or jump to any place from the list at the top left.
+On the desk lies a note: "I've gone to see how everyone else does midnight. Save me a chair." You follow whoever wrote it. They stand under a red umbrella somewhere in every place, and every postcard is from them. The first ones are excited, the later ones homesick. In Rio they jump the seven waves and save the last wish. At Home you find out what they used it for.
 
 ### How it was built
 
-It runs in the browser with three.js on WebGPU, and on WebGL2 where that is missing. The world inside each globe is a full-size scene seen through a portal, so the camera can cross the glass without a cut. The music and sound effects are made in the browser. The storyteller is an AI voice (Kokoro, "George").
+It runs in the browser with three.js on WebGPU, and on WebGL2 where that is missing. The world inside each globe is a full-size scene seen through a portal, so the camera can cross the glass without a cut. All sound is made in the browser, without audio files.
 
 I chose the idea, the places and the direction, and gave feedback on each version. Claude wrote the code and ran the automated tests.
 
@@ -35,6 +35,7 @@ I chose the idea, the places and the direction, and gave feedback on each versio
 - **The places looked empty.** They gained crowds, stalls and street life.
 - **Kingston did not look like the real campus.** It was rebuilt from photographs and maps of University Avenue, with Stauffer Library at the centre.
 - **It was not clear that these were real places at New Year.** Place names, countdowns and postcards were added.
+- **The narrator got in the way.** A voice used to explain each place. It talked over the scenes, and piled up when you scrolled fast. Now a traveller's note and postcards tell the story.
 - **The picture went soft after a dive.** The automatic sharpness was corrected.
 - **[What the people who tried it got stuck on, and what you changed]**
 
@@ -46,7 +47,7 @@ It has not been tried on a real phone. The pronunciations have not been checked 
 
 ### Credits
 
-three.js. Models and textures: Poly Haven (CC0). Map data used as reference: OpenStreetMap contributors. Built with Claude. Narration: Kokoro-82M (Apache 2.0). Sources for the traditions are in `docs/POSTCARDS.md`.
+three.js. Models and textures: Poly Haven (CC0). Map data used as reference: OpenStreetMap contributors. Built with Claude. Sources for the traditions are in `docs/POSTCARDS.md`.
 
 ### Team
 
@@ -64,13 +65,13 @@ Record in Chrome, full screen, charger connected, sound on. Do one practice lap 
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00 | Press "Tell me the story", shake the globe, then dive | Nothing. Let George say "Come closer", and let the glass break. |
+| 0:00 | The note on the desk. Shake the globe, then dive | Read the note out loud: "I've gone to see how everyone else does midnight. Save me a chair." Then let the glass break. |
 | 0:12 | Times Square, countdown, midnight | "Everyone celebrates New Year, but most of us only see our own. So I built a way to visit everyone else's." |
-| 0:35 | Pick up a postcard | "Each globe has a postcard: what people do there, something to try, and how to say Happy New Year." |
+| 0:35 | The red umbrella in Tokyo, then pick up a postcard | "You're following someone. They're under the red umbrella in every place, and they leave you a postcard: what people do there, something to try, and how to say Happy New Year." |
 | 0:50 | Rio's seventh wave | "In Rio you jump seven waves. Here, the seventh one stays." |
 | 1:05 | Kingston | "This is Queen's University in Kingston **[your link to it, if you want to say it]**. The first version didn't look like it, so it was rebuilt from photos and maps." |
 | 1:20 | A friend trying it for the first time | **[What they got stuck on, and what you changed]** |
-| 1:45 | Home, then the empty postcard | "The last card is empty. It's for what your family does." |
+| 1:45 | Home: the umbrella in the hall, the table, then the last postcard | "They made it home. The last card is empty. It's for what your family does." |
 | 1:55 | Back at the desk | "Happy New Year." |
 
 Use the list at the top left to jump between places, and cut the video where you jump.

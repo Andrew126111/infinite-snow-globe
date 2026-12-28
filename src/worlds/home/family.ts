@@ -36,7 +36,7 @@ export interface Relative {
   skirt?: boolean;
 }
 const E = Math.PI / 2;
-/** Everybody who is up. The chair on the near side of the table is empty: it is yours. */
+/** Everybody who is up. The last one is the traveller, in the chair that was kept free, still in their winter coat. */
 export const FAMILY: readonly Relative[] = [
   { room: 'hall', x: -13.68, z: -2.42, yaw: E - 0.1, look: [-13.7, -1.8], scale: 0.97, arms: ['down', 'wave'], hat: 0, hair: 'long', hairColour: 0x4a2c1a, skin: 0xe0ac86, eyes: 'dots', mouth: 'smile', top: 0xa63a2a, trim: 0xe6d9bd, legs: 0x2b3448, skirt: true },
   { room: 'hall', x: -13.76, z: -1.86, yaw: E - 0.05, look: [-13.6, -2.4], scale: 1.0, child: true, arms: ['down', 'down'], hat: 3, hair: 'short', hairColour: 0x4a2c1a, skin: 0xe0ac86, eyes: 'dots', mouth: 'laugh', top: 0xd0a03c, trim: 0x34568a, legs: 0x3a4a5c },
@@ -48,6 +48,7 @@ export const FAMILY: readonly Relative[] = [
   { room: 'kitchen', x: -17.16, z: 2.9, yaw: Math.PI - 0.55, look: [-16.45, 2.8], scale: 1.05, arms: ['down', 'toast'], hat: 3, hair: 'short', hairColour: 0x7a3c1e, skin: 0xe8bd9c, eyes: 'dots', mouth: 'smile', top: 0x3a5a80, trim: 0xe0d4b8, legs: 0x2e2a28 },
   { room: 'kitchen', x: -16.42, z: 2.84, yaw: Math.PI + 0.2, look: [-17.5, 1.9], scale: 0.95, arms: ['down', 'toast'], hat: 4, hair: 'long', hairColour: 0x22160f, skin: 0xc98f66, eyes: 'happy', mouth: 'smile', top: 0x8a2c40, trim: 0xe6c9a0, legs: 0x3a2a30, skirt: true },
   { room: 'kitchen', x: -16.0, z: 2.49, yaw: Math.PI + 0.15, look: [-17.5, 1.86], scale: 0.92, seat: 0.47, arms: ['toast', 'table'], hat: 1, hair: 'bun', hairColour: 0xcfcac0, skin: 0xe8bd9c, eyes: 'dots', mouth: 'smile', spectacles: true, top: 0x8a82a8, trim: 0xe6d9bd, legs: 0x4a4450 },
+  { room: 'kitchen', x: -16.92, z: 1.06, yaw: 0.95, look: [-16.4, 2.2], scale: 1.0, seat: 0.47, arms: ['toast', 'table'], hat: 1, hair: 'short', hairColour: 0x2a1a12, skin: 0xc08a62, eyes: 'happy', mouth: 'laugh', top: 0x23262f, trim: 0xb01a14, legs: 0x1c1e26 },
 ];
 
 /** Measures of the toy, metres: a child is not a small grown-up. */

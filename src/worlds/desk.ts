@@ -6,7 +6,7 @@ import {
   type N, Fn, abs, dot, float, floor, fract, hash, instanceIndex, length, max, mix, normalize, positionLocal, positionWorld, sin, smoothstep, step, uniform, uv, vec2,
   vec3, vec4,
 } from '../core/tsl';
-import { anglepoise, curtain, deskTop, dust, metricBox, metricUv, mug, notebook, pencil, plaster, shadowed, steam } from './room/props';
+import { anglepoise, curtain, deskTop, dust, leftNote, metricBox, metricUv, mug, notebook, pencil, plaster, shadowed, steam } from './room/props';
 import type { FrameInfo, World, WorldContext } from './types';
 
 const LAMP_HEAD = new THREE.Vector3(-0.2, 0.47, -0.02);
@@ -85,14 +85,17 @@ export class DeskWorld implements World {
     pad.position.set(-0.29, 0, 0.13);
     pad.rotation.y = 0.32;
     const pen = pencil();
-    pen.position.set(-0.17, 0.0085, 0.2);
+    pen.position.set(-0.17, 0.0085, 0.29);
     pen.rotation.y = 0.9;
     const cup = mug();
     cup.position.set(0.235, 0, 0.055);
     cup.rotation.y = -0.6;
     this.steamMesh = steam(0.2, 0.1, 0.16, this.time);
     this.steamMesh.position.set(0.235, 0.068, 0.055);
-    scene.add(pad, pen, cup, this.steamMesh);
+    const note = leftNote(scope);
+    note.position.set(-0.1, 0, 0.2);
+    note.rotation.y = 0.16;
+    scene.add(pad, pen, cup, this.steamMesh, note);
 
     // a run of old encyclopedias, one tipped over
     const row = new THREE.Group();

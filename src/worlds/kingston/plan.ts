@@ -118,8 +118,8 @@ export const TREES: readonly Tree[] = (() => {
 /** the maple that shakes off its snow when you touch it */
 export const LOOSE_TREE = TREES.findIndex((t) => t.x < -205 && t.x > -219 && t.z > 20 && t.z < 35);
 
-/** Alone at the far side of the avenue, against the low wall, out of the lamp light. */
-export const FIGURE = { x: -203.6, z: -3.1 } as const;
+/** The traveller: alone in the avenue, below the clock, where you pass just after midnight. */
+export const FIGURE = { x: -204.4, z: 15.4 } as const;
 
 /** The town is flat; south of the campus the street runs down to the water. */
 export function terrain(x: number): number {

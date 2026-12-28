@@ -41,7 +41,7 @@
 - **The snow's shape is worked out once, while loading**: the ground never changes, but the graphics chip rebuilt it from noise in every frame (`surfaceAt` in `street/ground.ts`). Its slopes stay out of the lighting, as before; with them the wheel tracks looked lumpy.
 - **Buried streets are not drawn**: what does not fit in the globe lies under the snow until the edge of the ground reaches it (`street/stretches.ts`). Long merged meshes are cut into 40 m stretches so that this, and normal culling, can work.
 - **Lights that are off are skipped in the shader**, not multiplied by zero: bus, car alarm, fireworks, dead lamps under water, confetti too far away to see.
-- **The storyteller is an AI voice, saved as files**: George from Kokoro, chosen by ear from three. The voice built into a browser differs from visitor to visitor. The files can be replaced one by one with a real person.
-- **The story walks for you only when you press its button**: otherwise the visitor keeps the pace, and passages wait at their spots.
-- **The recording page exists only in the dev server** (`scripts/recorder.mjs`): it writes files, so it must never be part of the published site.
-- **One voice, and every place keeps its own sounds**: scrolling fast used to pile up recordings, cheers and countdown shouts. Now a dropped passage stops, the storyteller waits until you slow down, long sounds fade when you leave their place, and a raced countdown shouts at most every 0.6 seconds.
+- **The story is told by a traveller, without a voice**: narration was built and taken out again. It talked over the scenes and piled up when somebody scrolled fast. A note, postcards and a red umbrella in every place wait for the visitor instead.
+- **The traveller's words show in the corner beside each globe**: most people never pick up a card, and without the words there is no story. Picking it up adds the customs.
+- **Every place keeps its own sounds**: long sounds fade when you leave, and a raced countdown shouts at most every 0.6 seconds.
+- **The traveller is at the table when you get Home**, in the chair that used to be empty, and the umbrella dries in the hall. The one outside is gone, since nobody can be in two places.

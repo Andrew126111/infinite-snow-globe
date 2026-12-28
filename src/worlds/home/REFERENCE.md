@@ -39,5 +39,5 @@ Marks: **S** a published standard or measurement, **C** common practice, not loo
 The people indoors are made up, and so are the paintings of them. They are toys of their own, not the
 figures of the crowds: you come within two to three metres of them, and round heads with painted smiles stay friendly
 at that distance. They sit and stand at least 2.2 m from the way: the table at the sink side, the sofa, the window, the hall. The
-chair on the near side of the table is empty on purpose. Upstairs nobody is awake. They drink to the new year and do not
+person in the dark coat on the near side is the traveller, in the chair that was kept free. Upstairs nobody is awake. They drink to the new year and do not
 count down, because it is already some minutes old here: the kitchen clock says twenty past twelve.

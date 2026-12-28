@@ -9,7 +9,7 @@ import { steam } from '../room/props';
 import { CEIL, G, IN, type Rooms } from './house';
 import { Maker, type Paint } from './maker';
 import { FAMILY_PICTURES, familyPictures } from './pictures';
-import { HALL, MID } from './plan';
+import { HALL, MID, UMBRELLA } from './plan';
 import type { HomeSpace } from './space';
 import type { Lights } from './street';
 import { books, boot, bottle, BRASS, candle, chair, CHINA, clay, coat, confetti, cup, cushion, drape, frame, glass, hat, OAK, PAPER, plate, scarf, stack, STEEL, streamer, type V3, WALNUT } from './things';
@@ -134,6 +134,20 @@ export async function rooms(space: HomeSpace, scope: AssetScope, set: Rooms, glo
   h.box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.44, 0.02, 0.32, -16.5, G + 0.02, -1.68);
   for (const s of [-1, 1]) for (const y of [0.09, 0.2]) h.box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.44, 0.07, 0.014, -16.5, G + y, -1.68 + s * 0.16).box({ c: 0x9a7448, rough: 0.8, kind: 'wood' }, 0.014, 0.07, 0.32, -16.5 + s * 0.22, G + y, -1.68);
   for (let i = 0; i < 9; i++) bottle(h, -16.64 + (i % 3) * 0.14, G + 0.03, -1.78 + Math.floor(i / 3) * 0.1, i % 3 ? 0x1d3a26 : 0x3a2414);
+  // the red umbrella, open to dry, on its side in its own puddle: whoever carried it is home
+  h.group(UMBRELLA.x, G + 0.47, UMBRELLA.z, [0.98, 0.5, -0.42], () => {
+    const red: Paint = { c: 0xb01a14, rough: 0.6, kind: 'cloth' };
+    const spot = (u: number, k: number, out: number): V3 => {
+      const a = u * Math.PI * 2, sag = Math.abs(Math.sin(a * 4)) * 0.045 * k * k, r = (0.56 * Math.sin(k * 1.35)) / Math.sin(1.35) - sag * 0.6 + out;
+      return [Math.cos(a) * r, 0.24 * Math.cos(k * 1.5) - sag + out, Math.sin(a) * r];
+    };
+    h.sheet(red, 64, 10, (u, v) => spot(1 - u, v, 0.002)).sheet({ ...red, c: 0x7a120e }, 64, 10, (u, v) => spot(u, v, -0.002));
+    h.bar(STEEL, [0, 0.3, 0], [0, -0.55, 0], 0.007).tube(WALNUT, [[0, -0.52, 0], [0, -0.64, 0], [0.03, -0.7, 0], [0.075, -0.68, 0], [0.085, -0.63, 0]], 0.012, 14);
+    for (let i = 0; i < 8; i++) { const p = spot(i / 8, 0.98, -0.004); h.bar(STEEL, [0, -0.05, 0], [p[0] * 0.55, 0.11, p[2] * 0.55], 0.003);
+      // the seams over the ribs, and their tips
+      h.tube({ c: 0x5e0d0a, rough: 0.7 }, [0.02, 0.25, 0.5, 0.75, 1].map((k) => spot(i / 8, k, 0.004)), 0.0045, 14).ball(STEEL, 0.009, ...spot(i / 8, 1.01, 0.004)); }
+  });
+  for (const [x, z, r] of [[0.32, 0.02, 0.24], [0.1, 0.3, 0.12], [0.55, -0.2, 0.09]] as const) h.add(new THREE.CircleGeometry(r, 20).scale(1, 0.7, 1).rotateX(-Math.PI / 2), { c: 0x2c2218, rough: 0.05 }, UMBRELLA.x + x, G + 0.012, UMBRELLA.z + z);
   await put(h, 'hall', 'hall things');
 
   // ================================================================ living room

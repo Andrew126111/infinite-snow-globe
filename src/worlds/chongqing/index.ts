@@ -131,7 +131,7 @@ export class ChongqingWorld implements World {
 
     await ctx.breathe();
     const umbrella = redUmbrella(space as unknown as EgyptSpace, () => 0);
-    umbrella.position.set(23, groundAt(23, 26.6), 26.9);
+    umbrella.position.set(17.6, groundAt(17.6, 23.3), 23.3);
     umbrella.rotation.y = 2.4;
     near.add(this.street.group, this.street.boat, this.river.close, this.drift.group, umbrella);
     scene.add(this.sky, houses.group, city, span, floor, this.bed, this.plate, wall, queue, words, this.river.group, this.mist, this.giant.mesh, space.cloud, near);

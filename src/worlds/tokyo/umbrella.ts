@@ -38,6 +38,7 @@ export function redUmbrella(space: TokyoSpace, ground: (x: number, z: number) =>
   g.add(person, umbrella, pole);
   g.position.set(UMBRELLA.x, ground(UMBRELLA.x, UMBRELLA.z), UMBRELLA.z);
   g.rotation.y = 0.9;
+  g.name = 'traveller';
   g.traverse((o) => (o.castShadow = o.receiveShadow = true));
   return g;
 }

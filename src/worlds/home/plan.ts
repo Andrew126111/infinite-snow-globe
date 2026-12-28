@@ -108,8 +108,8 @@ export const LAMPS: readonly { x: number; z: number; y: number }[] = [
 ];
 export const SNOWMAN = new Vector3(10.3, 0, -3.1);
 export const FIR = new Vector3(13.4, 0, 5.4);
-/** The visitor of every world waits by the green, small under a red umbrella. */
-export const UMBRELLA = new Vector3(6.4, 0, 4.6);
+/** The traveller is home: their red umbrella stands open in the hall to dry. */
+export const UMBRELLA = new Vector3(-12.2, HOUSE.ground, -3.05);
 export const TREES: readonly (readonly [number, number, number])[] = [[-7.2, 7.4, 1], [6.9, -11, 0.92], [-6.9, -9.4, 0.8], [7.3, 11.3, 0.95], [-6.8, 21.6, 1.05], [-7, -22.6, 1], [6.9, 27, 0.8], [6.8, -27.4, 0.85], [-24, 6, 1.1], [-25, -8, 1], [-23.5, 21, 0.9], [-24, -22, 1.05], [-6.7, 35, 0.8], [-6.7, -36, 0.8], [15.4, -9.4, 0.7]];
 /** Cars asleep at the kerb: x, z, heading 1 or -1. */
 export const CARS: readonly (readonly [number, number, 1 | -1])[] = [[-2.35, 16.2, 1], [2.35, -14.6, -1], [-2.35, -12.4, 1], [2.35, 13, -1], [-2.35, 27.6, 1], [-2.35, -31, 1], [-41.9, 5, 1], [-41.9, -18, 1]];

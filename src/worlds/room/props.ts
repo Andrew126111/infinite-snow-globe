@@ -280,6 +280,48 @@ function pageTexture(side: 1 | -1): THREE.CanvasTexture {
   return t;
 }
 
+/** The note the traveller left: a sheet torn from the notebook, with a small red umbrella drawn on it. */
+export function leftNote(scope: AssetScope): THREE.Mesh {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 860;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#e4d9c0';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(28,30,58,0.92)';
+  ['I’ve gone to see how', 'everyone else does', 'midnight.', 'Save me a chair.'].forEach((line, i) => {
+    g.font = '62px "Bradley Hand", "Segoe Print", "Ink Free", "Noteworthy", "Comic Sans MS", cursive';
+    g.fillText(line, 58 + (i % 2) * 6, 150 + i * 92 + (i === 3 ? 26 : 0));
+  });
+  g.lineCap = 'round';
+  g.fillStyle = '#b3201a';
+  g.beginPath();
+  g.moveTo(330, 700);
+  g.quadraticCurveTo(345, 575, 455, 560);
+  g.quadraticCurveTo(570, 570, 585, 700);
+  for (const x of [540, 497, 457, 415, 372]) g.quadraticCurveTo(x + 22, 668, x, 700);
+  g.quadraticCurveTo(350, 668, 330, 700);
+  g.fill();
+  g.strokeStyle = 'rgba(28,30,58,0.92)';
+  g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(457, 545);
+  g.lineTo(457, 790);
+  g.quadraticCurveTo(455, 822, 425, 815);
+  g.stroke();
+  const t = scope.own(new THREE.CanvasTexture(c));
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: 0.92, sheen: 0.2 });
+  m.colorNode = texture(t, uv()).rgb.mul(noise(uv().mul(vec2(5, 8))).g.sub(0.5).mul(0.07).add(0.98));
+  const geo = new THREE.PlaneGeometry(0.1, 0.134, 14, 18).rotateX(-Math.PI / 2);
+  const p = geo.attributes.position!;
+  // it has been folded once, and one corner stands up
+  for (let i = 0; i < p.count; i++) p.setY(i, 0.0012 + 0.004 * Math.exp(-(((p.getZ(i) + 0.004) / 0.012) ** 2)) + 0.009 * Math.max(0, p.getX(i) / 0.05 + p.getZ(i) / 0.067 - 1.1) ** 2);
+  geo.computeVertexNormals();
+  return shadowed(new THREE.Mesh(geo, m));
+}
+
 /** A sharpened pencil, lying down along x. */
 export function pencil(): THREE.Group {
   const g = new THREE.Group();
