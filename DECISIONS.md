@@ -44,3 +44,4 @@
 - **The storyteller is an AI voice, saved as files**: George from Kokoro, chosen by ear from three. The voice built into a browser differs from visitor to visitor. The files can be replaced one by one with a real person.
 - **The story walks for you only when you press its button**: otherwise the visitor keeps the pace, and passages wait at their spots.
 - **The recording page exists only in the dev server** (`scripts/recorder.mjs`): it writes files, so it must never be part of the published site.
+- **One voice, and every place keeps its own sounds**: scrolling fast used to pile up recordings, cheers and countdown shouts. Now a dropped passage stops, the storyteller waits until you slow down, long sounds fade when you leave their place, and a raced countdown shouts at most every 0.6 seconds.

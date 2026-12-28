@@ -15,6 +15,12 @@ export interface SoundState {
   /** how fast you travel, 0..1 */
   speed: number;
 }
+/** a sound that can be faded as a whole */
+type Bus = { dry: GainNode; echo: GainNode };
+/** Sounds of several seconds. A new one fades the one before, instead of piling up on it. */
+const LASTING = new Set(['midnight', 'hurray', 'whale', 'river-rise', 'sandfall', 'stands', 'settles', 'stillness', 'tremble', 'swirl', 'eye', 'smile', 'pet', 'voices', 'paperfly']);
+/** seconds between two shouted numbers: whoever races through a countdown hears one shout, not ten at once */
+const COUNT_GAP = 0.6;
 type Vec = { x: number; y: number; z: number };
 
 /** Four chords in D minor. Every world plays the same ones, each on its own instrument, so crossing the glass never clashes. */
@@ -58,6 +64,13 @@ export class GlobeAudio {
   private glass!: BiquadFilterNode;
   private effects!: GainNode;
   private echo!: GainNode;
+  /** where the one-off sounds of the current place go, dry and with its echo; both are swapped when you leave */
+  private scene!: Bus;
+  private stage!: GainNode;
+  private stageEcho!: GainNode;
+  /** the long sounds that are going on, by name */
+  private readonly lasting = new Map<string, Bus>();
+  private lastCount = 0;
   private layers!: Partial<Record<WorldId, Layer>>;
   private clock!: PannerNode;
   private clockGain!: GainNode;
@@ -158,6 +171,7 @@ export class GlobeAudio {
     this.effects = c.createGain();
     this.effects.gain.value = CONFIG.audio.effects;
     this.effects.connect(this.master);
+    this.scene = this.bus();
 
     this.layers = { desk: this.desk(), city: this.city(), drowned: this.drowned(), egypt: this.egypt(), chongqing: this.chongqing(), kingston: this.kingston(), tokyo: this.tokyo(), hoian: this.hoian(), rio: this.rio(), home: this.home() };
 
@@ -195,6 +209,24 @@ export class GlobeAudio {
     g.gain.value = value;
     g.connect(to);
     return g;
+  }
+  private bus(dry: AudioNode = this.effects, echo: AudioNode = this.echo): Bus {
+    return { dry: this.amp(1, dry), echo: this.amp(1, echo) };
+  }
+  private fadeOut({ dry, echo }: Bus, seconds: number): void {
+    for (const g of [dry, echo]) g.gain.setTargetAtTime(0, this.ctx!.currentTime, seconds / 4);
+    setTimeout(() => {
+      dry.disconnect();
+      echo.disconnect();
+    }, seconds * 2000);
+  }
+  /** You leave a place: whatever still sounds there stays behind. */
+  leave(): void {
+    if (!this.ctx) return;
+    this.fadeOut(this.scene, 0.9);
+    this.scene = this.bus();
+    this.lasting.clear();
+    this.lastCount = 0;
   }
   /** A slow wobble added to a parameter. */
   private wobble(target: AudioParam, frequency: number, depth: number): void {
@@ -371,17 +403,17 @@ export class GlobeAudio {
       // the twelfth stroke, and with it the world: its echo runs up instead of dying
       this.toll(t, 0.75, out);
       for (const [n, k] of [[74, 1], [81, 1.003], [86, 0.998]] as const) {
-        const g = this.envelope(t + 0.5, 3.2, 0.045, 3.5, this.effects);
+        const g = this.envelope(t + 0.5, 3.2, 0.045, 3.5, this.stage);
         this.tone('sine', hz(n) * k, t + 0.5, 16).connect(g);
       }
     } else if (name === 'go') {
       const f = this.filter('lowpass', 200, 0.6);
       f.frequency.setValueAtTime(180, t);
       f.frequency.exponentialRampToValueAtTime(3600, t + 0.45);
-      this.burst('white', t, 0.8, 0.4, f, this.effects);
+      this.burst('white', t, 0.8, 0.4, f, this.stage);
       const o = this.tone('sine', 70, t, 1);
       o.frequency.exponentialRampToValueAtTime(38, t + 0.6);
-      o.connect(this.envelope(t, 0.01, 0.4, 0.22, this.effects));
+      o.connect(this.envelope(t, 0.01, 0.4, 0.22, this.stage));
     } else if (name === 'branch') {
       this.burst('white', t, 0.02, 0.35, this.filter('bandpass', 1300, 3), out);
       this.burst('white', t + 0.12, 1.1, 0.4, this.filter('lowpass', 1500), out);
@@ -530,17 +562,17 @@ export class GlobeAudio {
       f.frequency.setValueAtTime(260, t);
       f.frequency.exponentialRampToValueAtTime(900 + 1700 * strength, t + 1.1);
       f.frequency.exponentialRampToValueAtTime(320, t + 2.2);
-      this.burst('white', t, 1.5, 0.22 + 0.2 * strength, f, this.effects);
-      this.burst('brown', t + 0.2, 1.4, 0.7, this.filter('lowpass', 160 + 120 * strength), this.effects);
+      this.burst('white', t, 1.5, 0.22 + 0.2 * strength, f, this.stage);
+      this.burst('brown', t + 0.2, 1.4, 0.7, this.filter('lowpass', 160 + 120 * strength), this.stage);
       this.shout(t + 0.35, 0.4 + 0.4 * strength);
     } else if (name === 'stands') { // the seventh stays: no crash, a chord of glass
-      [62, 69, 74, 81, 86].forEach((n, i) => this.tone('sine', hz(n) * (1 + i * 0.0006), t + i * 0.22, 14).connect(this.envelope(t + i * 0.22, 2, 0.045, 3.2, this.effects)));
+      [62, 69, 74, 81, 86].forEach((n, i) => this.tone('sine', hz(n) * (1 + i * 0.0006), t + i * 0.22, 14).connect(this.envelope(t + i * 0.22, 2, 0.045, 3.2, this.stage)));
     } else if (name === 'settles') {
       const f = this.filter('lowpass', 1500, 0.4);
       f.frequency.setValueAtTime(1500, t);
       f.frequency.exponentialRampToValueAtTime(420, t + 7);
-      this.burst('white', t, 6, 0.3, f, this.effects);
-      for (let i = 0; i < 40; i++) this.blip(t + 1 + this.random() * 6, 0.03, this.effects);
+      this.burst('white', t, 6, 0.3, f, this.stage);
+      for (let i = 0; i < 40; i++) this.blip(t + 1 + this.random() * 6, 0.03, this.stage);
     } else if (name === 'offering') [74, 81].forEach((n, i) => this.bell(n, t + i * 0.12, 0.13, out));
     else if (name === 'candle') this.burst('white', t, 0.12, 0.3, this.filter('bandpass', 700, 0.8), out);
     else if (name === 'bulbs') [81, 84, 88, 86, 93].forEach((n, i) => this.bell(n, t + i * 0.08, 0.06, out));
@@ -648,23 +680,23 @@ export class GlobeAudio {
     }
     else if (name === 'tremble') {
       // everything on the shelves begins to speak; under it something too large to hear
-      for (let i = 0; i < 46; i++) this.bell(84 + Math.floor(this.random() * 16), t + 0.3 + this.random() ** 1.4 * 6, 0.02 * this.random(), this.effects);
+      for (let i = 0; i < 46; i++) this.bell(84 + Math.floor(this.random() * 16), t + 0.3 + this.random() ** 1.4 * 6, 0.02 * this.random(), this.stage);
       const o = this.tone('sine', 34, t, 9);
       o.frequency.linearRampToValueAtTime(27, t + 7);
-      const g = this.envelope(t, 2.2, 0.5, 2.4, this.effects);
+      const g = this.envelope(t, 2.2, 0.5, 2.4, this.stage);
       o.connect(g);
-      this.burst('brown', t + 0.2, 5, 0.5, this.filter('lowpass', 90), this.effects);
+      this.burst('brown', t + 0.2, 5, 0.5, this.filter('lowpass', 90), this.stage);
     } else if (name === 'swirl') {
       const f = this.filter('bandpass', 420, 0.8);
       f.frequency.setValueAtTime(320, t);
       f.frequency.linearRampToValueAtTime(1900, t + 2.2);
       f.frequency.linearRampToValueAtTime(500, t + 5.5);
-      this.burst('white', t, 6.5, 0.2, f, this.effects);
+      this.burst('white', t, 6.5, 0.2, f, this.stage);
     } else if (name === 'eye') {
       // the four chords once more, breathed: low strings of air when it finds you
-      this.pad([38, 45, 50, 57, 65], t, 0.05, 520, this.effects);
-      this.burst('white', t + 0.4, 2.6, 0.11, this.filter('bandpass', 340, 0.7), this.effects); // somebody breathes in, very near
-    } else if (name === 'smile') [62, 69, 77, 81, 86].forEach((n, i) => this.upright(n, t + i * 0.24, 0.2 - i * 0.02, this.effects));
+      this.pad([38, 45, 50, 57, 65], t, 0.05, 520, this.stage);
+      this.burst('white', t + 0.4, 2.6, 0.11, this.filter('bandpass', 340, 0.7), this.stage); // somebody breathes in, very near
+    } else if (name === 'smile') [62, 69, 77, 81, 86].forEach((n, i) => this.upright(n, t + i * 0.24, 0.2 - i * 0.02, this.stage));
     else if (name === 'door') {
       this.burst('white', t, 0.01, 0.5, this.filter('bandpass', 1700, 3), out);
       const o = this.tone('sawtooth', 190, t + 0.15, 1.4);
@@ -907,7 +939,7 @@ export class GlobeAudio {
   }
 
   /** Plays a recorded voice: warm and close, with a long room behind it and a faint second voice an instant later. */
-  speak(buffer: AudioBuffer, from: number, to: number, gain: number): { stop(fade: number): void } {
+  speak(buffer: AudioBuffer, from: number, to: number, gain: number): { stop(fade: number): void; clock(): number } {
     const c = this.ctx!;
     const s = c.createBufferSource();
     s.buffer = buffer;
@@ -918,9 +950,11 @@ export class GlobeAudio {
     warm.connect(out);
     const later = c.createDelay(1);
     later.delayTime.value = 0.23;
-    warm.connect(later).connect(this.filter('bandpass', 1700, 0.5)).connect(this.amp(0.22 * CONFIG.story.voice, this.spell));
+    warm.connect(later).connect(this.filter('bandpass', 1700, 0.5)).connect(this.amp(0.22, out));
     s.start(0, from, to - from);
+    const begun = c.currentTime;
     return {
+      clock: () => c.currentTime - begun,
       stop: (fade) => {
         out.gain.setTargetAtTime(0, c.currentTime, fade / 3);
         s.stop(c.currentTime + fade * 2);
@@ -995,14 +1029,25 @@ export class GlobeAudio {
   /** One-off sounds from things in a world. Position is relative to the camera. */
   cue(name: string, p: Vec, strength = 1): void {
     if (!this.running) return;
+    if (name === 'count') {
+      if (this.ctx!.currentTime - this.lastCount < COUNT_GAP) return;
+      this.lastCount = this.ctx!.currentTime;
+    }
+    let bus = this.scene;
+    if (LASTING.has(name)) {
+      const before = this.lasting.get(name);
+      if (before) this.fadeOut(before, 0.5);
+      this.lasting.set(name, (bus = this.bus(bus.dry, bus.echo)));
+    }
+    ({ dry: this.stage, echo: this.stageEcho } = bus);
     if (name.startsWith('fw-')) return this.firework(name, p, strength);
     const t = this.ctx!.currentTime;
     const out = this.panner(name === 'whale' ? 16 : name === 'hoof' || name === 'sandfall' || name === 'toll' || name === 'stop' ? 60 : 5);
     out.positionX.value = p.x;
     out.positionY.value = p.y;
     out.positionZ.value = p.z;
-    out.connect(this.amp(strength, this.effects));
-    if (['whale', 'tram', 'bus', 'car', 'hoof', 'flood', 'toll', 'stop'].includes(name)) out.connect(this.amp(0.8, this.echo));
+    out.connect(this.amp(strength, this.stage));
+    if (['whale', 'tram', 'bus', 'car', 'hoof', 'flood', 'toll', 'stop'].includes(name)) out.connect(this.amp(0.8, this.stageEcho));
     if (this.kingstonCue(name, t, out)) return;
     if (this.rioCue(name, t, strength, out)) return;
     if (this.homeCue(name, t, out)) return;
@@ -1081,8 +1126,8 @@ export class GlobeAudio {
           f.frequency.setValueAtTime(from, t);
           f.frequency.exponentialRampToValueAtTime(to, t + 7);
           f.frequency.exponentialRampToValueAtTime(from * 3, t + 15);
-          const g = this.amp(0, this.effects);
-          g.connect(this.amp(0.5, this.echo));
+          const g = this.amp(0, this.stage);
+          g.connect(this.amp(0.5, this.stageEcho));
           g.gain.setValueAtTime(0, t);
           g.gain.linearRampToValueAtTime(loud * 0.45, t + 4.5);
           g.gain.setTargetAtTime(0, t + 9, 2.8);
@@ -1093,7 +1138,7 @@ export class GlobeAudio {
           s.stop(t + 20);
           s.connect(f).connect(g);
         }
-        for (let i = 0; i < 40; i++) this.blip(t + 2 + this.random() * 12, 0.05 * this.random(), this.effects);
+        for (let i = 0; i < 40; i++) this.blip(t + 2 + this.random() * 12, 0.05 * this.random(), this.stage);
         break;
       }
       case 'drop':
@@ -1140,11 +1185,11 @@ export class GlobeAudio {
       case 'templebell': { // a very large bronze bell struck with a log: a dull blow, then a hum that beats slowly
         const low = 82;
         for (const [k, a, r] of [[1, 0.5, 5], [1.012, 0.42, 5.2], [2.01, 0.3, 2.6], [2.72, 0.16, 1.5], [3.76, 0.1, 0.8], [5.1, 0.05, 0.4]] as const) {
-          const v = this.envelope(t, 0.012, a, r, this.effects);
+          const v = this.envelope(t, 0.012, a, r, this.stage);
           this.tone('sine', low * k, t, 16).connect(v);
-          v.connect(this.amp(0.5, this.echo));
+          v.connect(this.amp(0.5, this.stageEcho));
         }
-        this.burst('brown', t, 0.09, 0.8, this.filter('lowpass', 320), this.effects);
+        this.burst('brown', t, 0.09, 0.8, this.filter('lowpass', 320), this.stage);
         break;
       }
       case 'crease': // stiff paper gives way along a fold: a snap, a rustle, the sheet ringing
@@ -1208,15 +1253,15 @@ export class GlobeAudio {
     out.positionY.value = p.y;
     out.positionZ.value = p.z;
     s.connect(this.filter('lowpass', airCutoff(distance))).connect(out);
-    out.connect(this.amp(0.55 * strength, this.effects));
-    out.connect(this.amp(0.3 * strength, this.echo));
+    out.connect(this.amp(0.55 * strength, this.stage));
+    out.connect(this.amp(0.3 * strength, this.stageEcho));
     s.start();
   }
 
   /** One number, shouted by a street full of people: many throats around the same vowel, never quite together. */
   private shout(t: number, strength: number): void {
-    const out = this.amp(0.5 * Math.min(1, strength), this.effects);
-    out.connect(this.amp(0.5, this.echo));
+    const out = this.amp(0.5 * Math.min(1, strength), this.stage);
+    out.connect(this.amp(0.5, this.stageEcho));
     const vowel = [this.filter('bandpass', 560, 4), this.filter('bandpass', 1150, 5)];
     vowel.forEach((f, i) => f.connect(this.amp(i ? 0.5 : 1, out)));
     for (let i = 0; i < 14; i++) {
@@ -1240,8 +1285,8 @@ export class GlobeAudio {
       s.buffer = this.buffers.get('white')!;
       s.loop = true;
       const band = this.filter('bandpass', f, q);
-      const g = this.amp(0, this.effects);
-      g.connect(this.amp(0.35, this.echo));
+      const g = this.amp(0, this.stage);
+      g.connect(this.amp(0.35, this.stageEcho));
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(loud, t + 0.35);
       // voices come and go, so it breathes instead of hissing
@@ -1252,8 +1297,8 @@ export class GlobeAudio {
       s.stop(t + 9.7);
     }
     if (!bells) return;
-    [62, 69, 74, 77, 81].forEach((n, i) => { for (let k = 0; k < 3; k++) this.bell(n, t + 0.05 + i * 0.27 + k * 1.75, 0.2 * (1 - k * 0.22), this.effects); });
-    for (const [n, at] of [[58, 0.7], [62, 1.6], [57, 3.1]] as const) this.tone('sawtooth', hz(n), t + at, 1).connect(this.filter('lowpass', 700)).connect(this.envelope(t + at, 0.09, 0.05, 0.6, this.echo));
+    [62, 69, 74, 77, 81].forEach((n, i) => { for (let k = 0; k < 3; k++) this.bell(n, t + 0.05 + i * 0.27 + k * 1.75, 0.2 * (1 - k * 0.22), this.stage); });
+    for (const [n, at] of [[58, 0.7], [62, 1.6], [57, 3.1]] as const) this.tone('sawtooth', hz(n), t + at, 1).connect(this.filter('lowpass', 700)).connect(this.envelope(t + at, 0.09, 0.05, 0.6, this.stageEcho));
   }
 
   /** Humpback phrases: long glides with a throaty edge. */

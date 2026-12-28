@@ -14,6 +14,8 @@ class Fake implements Speaker {
   said: string[] = [];
   left = 0;
   cut = 0;
+  /** stopped in the middle of a sentence */
+  cutShort = 0;
   get busy(): boolean {
     return this.left > 0;
   }
@@ -23,6 +25,7 @@ class Fake implements Speaker {
   }
   stop(): void {
     this.cut++;
+    if (this.busy) this.cutShort++;
     this.left = 0;
   }
 }
@@ -89,7 +92,22 @@ describe('the teller', () => {
     expect(v.said).toEqual(['city-1.0']);
     run(t, v, 'city', { step: 1, phase: 'world', t: 0.72 }, 40);
     expect(v.said).toEqual(['city-1.0', 'city-6.0', 'city-6.1']);
-    expect(v.cut).toBe(0);
+    expect(v.cut).toBe(2); // both only once their sentence was over
+  });
+  it('stops a recording when its passage is dropped, so that two never sound at once', () => {
+    const v = new Fake(), t = new Teller(v);
+    run(t, v, 'city', { step: 1, phase: 'world', t: 0.03 }, 1);
+    run(t, v, 'tokyo', { step: 2, phase: 'world', t: 0 }, DT); // through the glass, in the middle of a word
+    expect(v.cut).toBe(1);
+    run(t, v, 'tokyo', { step: 2, phase: 'world', t: 0.03 }, 3);
+    expect(v.said).toEqual(['city-1.0', 'tokyo-1.0']);
+  });
+  it('waits until somebody who races past slows down', () => {
+    const v = new Fake(), t = new Teller(v), place: Place = { step: 1, phase: 'world', t: 0.4 };
+    for (let i = 0; i < 90; i++) t.update(DT, 'city', place, 5);
+    expect(v.said).toEqual([]);
+    for (let i = 0; i < 9; i++) t.update(DT, 'city', place, 1.5);
+    expect(v.said).toHaveLength(1);
   });
   it('says nothing new while the glass breaks', () => {
     const v = new Fake(), t = new Teller(v);
@@ -117,6 +135,7 @@ describe('the teller', () => {
     }
     const all = [...route.map((id) => STORY[id]), EPILOGUE].flat().reduce((n, p) => n + p.text.length, 0);
     expect(v.said).toHaveLength(all);
+    expect(v.cutShort).toBe(0);
     expect(clock / 60).toBeLessThan(16);
     console.info(`with ${who} the whole story takes ${(clock / 60).toFixed(1)} minutes`);
   });

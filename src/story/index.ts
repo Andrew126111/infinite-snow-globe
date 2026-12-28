@@ -66,7 +66,7 @@ export class Story {
       this.voice.prepare(chapter(id, place.step));
       this.voice.prepare(chapter(engine.next, place.step + 1));
     }
-    this.teller.update(dt, id, place);
+    this.teller.update(dt, id, place, engine.journey.velocity);
     this.voice.update(dt, this.teller.telling);
     if (!this.carrying) return;
     if (id === 'desk' && place.step > 0 && this.teller.finished) {

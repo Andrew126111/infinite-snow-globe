@@ -730,6 +730,7 @@ export class Engine {
         this.lens.resetMotion(this.m.clone());
       } else this.lens.resetMotion();
       this.mainStep = mainStep;
+      this.o.audio.leave();
     }
     const mainSlot = this.slots.get(mainStep)!;
     if (this.entered !== mainStep) {

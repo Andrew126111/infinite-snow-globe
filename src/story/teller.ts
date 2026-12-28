@@ -7,17 +7,22 @@ export interface Speaker {
   readonly busy: boolean;
   /** @param id passage, like `tokyo-3`; also the name of its recording */
   say(id: string, sentences: readonly string[], index: number): void;
-  /** @param now true cuts the word off, false lets the sentence end */
-  stop(now: boolean): void;
+  /** says no more of the current passage. @param fade seconds until it is silent */
+  stop(fade: number): void;
 }
 
 const PAUSE = { sentence: 0.3, passage: 1 };
+/** seconds in which the voice fades: when you turn it off, when you leave the place, and between two sentences */
+const FADE = { off: 0.2, left: 0.5, passed: 0.12 };
+/** faster than this you are rushing past, and the keeper waits until you slow down */
+const RUSH = 2.6;
 /** speed on the way to the next thing, and while the voice still has a lot to say */
 const WALK = { on: 1.9, most: 1.5 };
 
 /**
  * Decides what is told when. The visitor sets the pace: a passage begins at its spot, a sentence is
- * never cut, and somebody who hurries past two spots hears about the one in front of them.
+ * never cut while you are in the place, and somebody who hurries past two spots hears about the one in
+ * front of them, once they slow down. There is only ever one voice.
  */
 export class Teller {
   private step = -1;
@@ -48,13 +53,15 @@ export class Teller {
   }
 
   silence(): void {
-    this.speaker.stop(true);
+    this.speaker.stop(FADE.off);
     this.now = null;
     this.pause = PAUSE.passage;
   }
 
-  update(dt: number, id: WorldId, place: Place): void {
+  /** @param speed how fast you travel, 1 is walking */
+  update(dt: number, id: WorldId, place: Place, speed = 0): void {
     if (place.step !== this.step) {
+      if (this.telling) this.speaker.stop(FADE.left);
       this.step = place.step;
       ({ name: this.name, passages: this.passages } = chapter(id, place.step));
       this.now = null;
@@ -67,16 +74,17 @@ export class Teller {
       const { i, s } = this.now;
       if (place.phase === 'world' && s + 1 < this.passages[i]!.text.length && at < i + 2) return this.say(i, s + 1);
       this.now = null;
+      this.speaker.stop(FADE.passed);
       this.pause = PAUSE.passage;
       return;
     }
-    if (at > this.last) this.say(at, 0);
+    if (at > this.last && Math.abs(speed) < RUSH) this.say(at, 0);
   }
 
   private say(i: number, s: number): void {
     this.now = { i, s };
     this.told.set(this.step, Math.max(this.last, i));
-    this.pause = PAUSE.sentence;
+    this.pause = 0;
     this.speaker.say(`${this.name}-${i + 1}`, this.passages[i]!.text, s);
   }
 

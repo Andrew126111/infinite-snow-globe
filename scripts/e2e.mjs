@@ -216,6 +216,31 @@ if (part('story')) {
   }
   const walked = (await where()) - from;
   check('the story explains the place and walks on by itself', walked > 0.03 && [...heard].some((x) => x.includes('Times Square')), `${walked.toFixed(3)} ${[...heard].join(' | ')}`);
+  // racing on: one voice at most, no pile of shouts, and what belongs to a place stays there
+  await p4.evaluate(() => {
+    const { audio } = window.__globe, { speak, shout, leave } = audio, seen = (window.__heard = { now: 0, most: 0, voices: 0, shouts: [], left: 0 });
+    audio.speak = (b, from, to, gain) => {
+      const v = speak.call(audio, b, from, to, gain);
+      let on = true;
+      const over = () => on && ((on = false), seen.now--);
+      setTimeout(over, (to - from) * 1000);
+      seen.voices++;
+      seen.most = Math.max(seen.most, ++seen.now);
+      return { ...v, stop: (fade) => (over(), v.stop(fade)) };
+    };
+    audio.shout = (...x) => (seen.shouts.push(performance.now()), shout.apply(audio, x));
+    audio.leave = () => (seen.left++, leave.call(audio));
+  });
+  await p4.evaluate(() => window.__globe.seek('city', 0.2));
+  for (let i = 0; i < 26; i++) {
+    await p4.evaluate(() => { for (let k = 0; k < 8; k++) document.querySelector('canvas').dispatchEvent(new window.WheelEvent('wheel', { deltaY: 130, cancelable: true, bubbles: true })); });
+    await p4.waitForTimeout(700);
+  }
+  const heardFast = await p4.evaluate(() => window.__heard);
+  const gaps = heardFast.shouts.slice(1).map((t, i) => t - heardFast.shouts[i]);
+  check('racing through, only one voice speaks at a time', heardFast.voices > 1 && heardFast.most === 1, `${heardFast.voices} recordings, at most ${heardFast.most} at once`);
+  check('racing through, the countdown does not shout on top of itself', heardFast.shouts.length > 0 && gaps.every((g) => g > 400), `${heardFast.shouts.length} shouts`);
+  check('leaving a place leaves its sounds behind', heardFast.left > 0, `${heardFast.left} times`);
   await p4.keyboard.press('n');
   await p4.waitForTimeout(2500);
   const stopped = await where();
