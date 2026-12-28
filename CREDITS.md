@@ -74,3 +74,7 @@ Contains information from OpenStreetMap, © OpenStreetMap contributors, made ava
 (ODbL) 1.0: https://www.openstreetmap.org/copyright . The derived data, positions and sizes of 277 buildings, is in
 `src/worlds/rio/map.ts` and stays under the ODbL. The curve of the beach in `src/worlds/rio/plan.ts` and the peaks in
 `src/worlds/rio/town.ts` come from the same map.
+
+## The storyteller's voice
+
+The recordings in `src/story/recordings/` were generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) by hexgrad (Apache License 2.0), voice `bm_george`. It is an AI voice, not a recording of a person. The model itself is not part of this repository.

@@ -9,9 +9,11 @@ The words are in [`src/story/script.ts`](../src/story/script.ts). Each passage b
 - **Tell me the story**, the button on the desk, starts it and walks for you, at the speed of the words. Scroll whenever you like; it carries on when you stop. All of it takes about 15 minutes.
 - Without the button the keeper speaks as you travel yourself. A sentence is never cut off, and whoever hurries past something hears about the place they are at.
 - The book, top right, or `N` turns the storyteller off. Muted, the captions stay.
-- A passage without a recording has captions only. No computer voice is used anywhere.
+- The voice is George, an AI voice from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), saved as files, so it sounds the same for everybody. A passage without a recording has captions only.
 
-## Record the voice
+## Record the voice yourself
+
+A new recording replaces the AI voice for that passage. If you change the words of a passage, its recording has to be made again.
 
 1. Run `npm run dev` and open http://localhost:5173/record.html. Allow the microphone.
 2. Press Space, read the passage, press Space again. It is saved at once. `→` goes to the next one.
@@ -19,7 +21,7 @@ The words are in [`src/story/script.ts`](../src/story/script.ts). Each passage b
 
 Reading: slowly, almost whispering, as if to one child at bedtime, with a breath between the sentences. Close to the microphone, in a quiet room with soft things in it.
 
-Recorded somewhere else, on a phone for example? One file per passage, named after it (`tokyo-3.m4a`), into `src/story/recordings/`. `m4a` and `mp3` play in every browser.
+Recorded somewhere else, on a phone for example? One file per passage, named after it (`tokyo-3.m4a`), into `src/story/recordings/`, and delete the `.mp3` it replaces. `m4a` and `mp3` play in every browser.
 
 The recordings become part of the repository and the website, so everybody who visits can hear and copy them.
 

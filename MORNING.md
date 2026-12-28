@@ -19,7 +19,7 @@ The name of the place, top left, opens a list of all places, so you can jump to 
 
 ## What is not good enough yet
 - **Speed:** on this Mac, one frame of a dive takes 9 to 19 ms when each is finished before the next starts. 60 fps allows 16.7 ms. The dive from Tokyo to Kingston is the heaviest. Two dives scrolled at normal speed ran at 60 fps, with 4 and 1 late frames out of about 840 each. Only your eyes on a real screen can confirm it.
-- **The story has no voice yet,** only captions and small bells. It should be a real person: run `npm run dev`, open http://localhost:5173/record.html and read it in. [`docs/STORY.md`](docs/STORY.md) explains how.
+- **The story is read by an AI voice** (George, from Kokoro). No native speaker has checked how it says the names. To replace it with a person, run `npm run dev` and open http://localhost:5173/record.html.
 - **Nobody has heard the sound.** Tests show it plays, doesn't clip and mutes. Whether it is beautiful is up to your ears.
 - **No real phone was used,** only a phone-sized window on this Mac.
 - **New York against the real thing:** compare it with the five photographs linked in `src/worlds/newyork/REFERENCE.md`. That file also lists what differs on purpose.

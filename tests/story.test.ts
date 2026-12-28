@@ -8,6 +8,8 @@ import { type Speaker, Teller } from '../src/story/teller';
 import type { WorldId } from '../src/worlds/types';
 
 const DT = 1 / 30;
+/** the recordings as base64, by the name of their passage */
+const RECORDINGS = new Map(Object.entries(import.meta.glob<string>('../src/story/recordings/*.*', { query: '?inline', import: 'default', eager: true })).map(([path, data]) => [path.replace(/^.*\/|\.\w+$/g, ''), data]));
 class Fake implements Speaker {
   said: string[] = [];
   left = 0;
@@ -22,6 +24,15 @@ class Fake implements Speaker {
   stop(): void {
     this.cut++;
     this.left = 0;
+  }
+}
+/** Takes as long as the recordings do: they are mp3 files of 64 kbit/s, so 8000 bytes are one second. Others count as captions. */
+class Recorded extends Fake {
+  override say(id: string, sentences: readonly string[], index: number): void {
+    super.say(id, sentences, index);
+    const all = sentences.reduce((sum, s) => sum + secondsFor(s), 0);
+    const [type, data] = RECORDINGS.get(id)!.split(',');
+    if (type!.includes('audio/mpeg')) this.left *= (data!.length * 0.75) / 8000 / all;
   }
 }
 const run = (teller: Teller, voice: Fake, id: WorldId, place: Place, seconds: number): void => {
@@ -40,6 +51,11 @@ describe('the script', () => {
         if (i) expect(p.at).toBeGreaterThan(passages[i - 1]!.at);
       });
     }
+  });
+  it('has one recording for every passage, and none too many', () => {
+    const names = [...Object.entries(STORY), ['epilogue', EPILOGUE] as const].flatMap(([id, ps]) => ps.map((_, i) => `${id}-${i + 1}`));
+    expect([...RECORDINGS.keys()].sort()).toEqual(names.sort());
+    expect(RECORDINGS.get('city-1')).toMatch(/^data:audio\/\w+;base64,/);
   });
   it('keeps every sentence short enough for one caption and one breath', () => {
     for (const p of [...Object.values(STORY).flat(), ...EPILOGUE]) for (const s of p.text) {
@@ -86,10 +102,10 @@ describe('the teller', () => {
     expect(v.said).toHaveLength(EPILOGUE[0]!.text.length);
     expect(t.finished).toBe(true);
   });
-  it('can walk the whole way by itself and leaves nothing out', () => {
+  it.each(['captions', 'the recorded voice'])('can walk the whole way by itself and leaves nothing out, with %s', (who) => {
     const route: WorldId[] = ['desk', 'city', 'tokyo', 'kingston', 'rio', 'chongqing', 'hoian', 'egypt', 'home'];
     const seconds = [4, 38, 70, 56, 72, 52, 66, 50, 64];
-    const j = new Journey(seconds), v = new Fake(), t = new Teller(v);
+    const j = new Journey(seconds), v = who === 'captions' ? new Fake() : new Recorded(), t = new Teller(v);
     let clock = 0;
     for (; clock < 1500 && !(j.locate().step === 9 && t.finished && v.said.at(-1)!.startsWith('epilogue-1.4')); clock += DT) {
       const place = j.locate(), k = place.step % route.length;
@@ -102,7 +118,7 @@ describe('the teller', () => {
     const all = [...route.map((id) => STORY[id]), EPILOGUE].flat().reduce((n, p) => n + p.text.length, 0);
     expect(v.said).toHaveLength(all);
     expect(clock / 60).toBeLessThan(16);
-    console.info(`the whole story takes ${(clock / 60).toFixed(1)} minutes`);
+    console.info(`with ${who} the whole story takes ${(clock / 60).toFixed(1)} minutes`);
   });
 });
 

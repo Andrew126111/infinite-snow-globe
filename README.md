@@ -29,7 +29,7 @@ The sources are in [`docs/POSTCARDS.md`](docs/POSTCARDS.md). The pronunciations 
 
 Press **Tell me the story** on the desk. The keeper of the globe walks you through all eight places, explains what you see, and gives you one thing to carry from each midnight. At Home you find out who has been talking. It takes about 15 minutes, and you can scroll at any time.
 
-The words appear as captions. The voice is only ever a real person: `record.html` on the dev server shows every passage, records it and saves it. [`docs/STORY.md`](docs/STORY.md) has the script and explains how.
+The words appear as captions. The voice is an AI voice, George from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). To read it yourself instead, open `record.html` on the dev server: it shows every passage, records it and saves it. [`docs/STORY.md`](docs/STORY.md) has the script and explains how.
 
 ## Run it
 
@@ -111,7 +111,7 @@ Every world has the same five functions: `preload`, `enter`, `update`, `exit`, `
 
 ### Lens and sound
 
-[`lens.ts`](src/post/lens.ts) gathers depth of field and motion blur in one pass, then adds bloom, exposure, AgX tone mapping and a little grain. All sound is synthesised in the browser ([`synth.ts`](src/audio/synth.ts)), with no audio files. Every world plays the same four chords on its own instruments, so they blend while you fall from one into the next.
+[`lens.ts`](src/post/lens.ts) gathers depth of field and motion blur in one pass, then adds bloom, exposure, AgX tone mapping and a little grain. All sound except the storyteller's voice is synthesised in the browser ([`synth.ts`](src/audio/synth.ts)), with no audio files. Every world plays the same four chords on its own instruments, so they blend while you fall from one into the next.
 
 ### The storyteller
 

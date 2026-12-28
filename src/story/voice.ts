@@ -4,8 +4,9 @@ import { secondsFor } from './script';
 import type { Speaker } from './teller';
 
 /**
- * The keeper is only ever a real person: files named after the passages, like `tokyo-3.m4a`, made with
- * record.html (see docs/STORY.md). A passage without a recording is told by its captions alone.
+ * The keeper's voice: files named after the passages, like `tokyo-3.mp3`. They were made with an AI voice;
+ * a person can replace any of them with record.html (see docs/STORY.md). A passage without a recording is
+ * told by its captions alone.
  */
 const FILES = import.meta.glob<string>('./recordings/*.{mp3,m4a,ogg,webm,wav}', { query: '?url', import: 'default', eager: true });
 const RECORDED = new Map(Object.entries(FILES).map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]));

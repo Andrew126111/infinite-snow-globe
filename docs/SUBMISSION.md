@@ -20,9 +20,13 @@ In most places the crowd counts down in its own language, and in every place one
 
 Beside every globe is a postcard: how people there celebrate, something to try yourself, and how to say Happy New Year. You keep the cards you find and can send one to a friend. The last card is empty, for what your own family does.
 
+### The story
+
+Press "Tell me the story" and the keeper of the globe walks you through it: you have lost the way home, and it leads through seven midnights. Each one gives you something to carry, and at Home you find out who has been talking. It takes about 15 minutes. You can also explore at your own pace, or jump to any place from the list at the top left.
+
 ### How it was built
 
-It runs in the browser with three.js on WebGPU, and on WebGL2 where that is missing. The world inside each globe is a full-size scene seen through a portal, so the camera can cross the glass without a cut. All sound is made in the browser.
+It runs in the browser with three.js on WebGPU, and on WebGL2 where that is missing. The world inside each globe is a full-size scene seen through a portal, so the camera can cross the glass without a cut. The music and sound effects are made in the browser. The storyteller is an AI voice (Kokoro, "George").
 
 I chose the idea, the places and the direction, and gave feedback on each version. Claude wrote the code and ran the automated tests.
 
@@ -42,7 +46,7 @@ It has not been tried on a real phone. The pronunciations have not been checked 
 
 ### Credits
 
-three.js. Models and textures: Poly Haven (CC0). Map data used as reference: OpenStreetMap contributors. Built with Claude. Sources for the traditions are in `docs/POSTCARDS.md`.
+three.js. Models and textures: Poly Haven (CC0). Map data used as reference: OpenStreetMap contributors. Built with Claude. Narration: Kokoro-82M (Apache 2.0). Sources for the traditions are in `docs/POSTCARDS.md`.
 
 ### Team
 
@@ -60,7 +64,7 @@ Record in Chrome, full screen, charger connected, sound on. Do one practice lap 
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00 | Shake the globe, then dive | Nothing. Let the glass break. |
+| 0:00 | Press "Tell me the story", shake the globe, then dive | Nothing. Let George say "Come closer", and let the glass break. |
 | 0:12 | Times Square, countdown, midnight | "Everyone celebrates New Year, but most of us only see our own. So I built a way to visit everyone else's." |
 | 0:35 | Pick up a postcard | "Each globe has a postcard: what people do there, something to try, and how to say Happy New Year." |
 | 0:50 | Rio's seventh wave | "In Rio you jump seven waves. Here, the seventh one stays." |
